@@ -406,6 +406,20 @@ export default function App() {
     setPageFocus((t) => t + 1);
   }, []);
 
+  // Adding several concepts from the atlas at once (Decision 58): the atlas takes the map's
+  // place, and a click picks a concept; the panel under the bar reviews and saves the picks.
+  const [picking, setPicking] = useState<{ ids: string[]; news: string } | null>(null);
+  const [pickDone, setPickDone] = useState('');
+  useEffect(() => setPicking(null), [mode, wantedMap]);
+  const startPicking = useCallback(() => {
+    setBarPanel(null);
+    setCommentsOpen(false);
+    setSelectedId(null);
+    setPickDone('');
+    setPicking({ ids: [], news: '' });
+    setMapPlace((p) => (p ? { ...p, view: 'map' } : p));
+  }, []);
+
   // Editing a map (Phase 2): its editor saves into the map; a page is written on the page, and
   // "Review and save" brings its draft back to the editor (as on the atlas, Decision 49).
   const mayEditMap = Boolean(savedMap && me?.user && canEdit(savedMap.role));
@@ -444,27 +458,15 @@ export default function App() {
         return save(changes);
       },
       onDelete: (id) => save(deleteConceptChanges(savedMap.map, id)),
+      onPickFromAtlas: () => startPicking(),
     };
-  }, [savedMap, mayEditMap, onMapSaved]);
+  }, [savedMap, mayEditMap, onMapSaved, startPicking]);
   // The editor opens once on arrival (ConceptMapView reads it when it mounts), not on every return to the map.
   useEffect(() => {
     if (mapDraftOnArrival && mapPlace?.view === 'map') setMapDraftOnArrival(false);
   }, [mapDraftOnArrival, mapPlace?.view]);
   const ownConcept = useCallback((id: string) => Boolean(mapEditing?.own.has(id)), [mapEditing]);
 
-  // Adding several concepts from the atlas at once (Decision 58): the atlas takes the map's
-  // place, and a click picks a concept; the panel under the bar reviews and saves the picks.
-  const [picking, setPicking] = useState<{ ids: string[]; news: string } | null>(null);
-  const [pickDone, setPickDone] = useState('');
-  useEffect(() => setPicking(null), [mode, wantedMap]);
-  const startPicking = useCallback(() => {
-    setBarPanel(null);
-    setCommentsOpen(false);
-    setSelectedId(null);
-    setPickDone('');
-    setPicking({ ids: [], news: '' });
-    setMapPlace((p) => (p ? { ...p, view: 'map' } : p));
-  }, []);
   const togglePick = useCallback(
     (id: string) => {
       const label = concepts.nodes.find((n) => n.id === id)?.label ?? id;
@@ -749,7 +751,6 @@ export default function App() {
               onSaved={onMapSaved}
               onLeft={leaveMap}
               onShow={showOnPersonalMap}
-              onPickFromAtlas={startPicking}
             />
           </Suspense>
         </div>

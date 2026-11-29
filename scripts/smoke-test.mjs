@@ -173,6 +173,31 @@ if (viewOn.zoom !== viewOff.zoom || Math.abs(viewOn.pan.x - viewOff.pan.x) > 0.5
   errors.push('clicking off a concept moved the view');
 if (!guide.hidden || guide.button !== 'Atlas guide') errors.push(`the map guide didn't step aside: ${JSON.stringify(guide)}`);
 
+// --- Filter by kind: one of the three families highlighted, the rest faded, nothing removed ---
+{
+  const before = await page.evaluate(() => window.__cy.nodes().length);
+  const pressLearning = () =>
+    page.evaluate(() => {
+      const b = [...document.querySelectorAll('.graph-controls button')].find((x) => x.textContent === 'Learning');
+      b?.click();
+      return Boolean(b);
+    });
+  const found = await pressLearning();
+  await page.waitForFunction(() => window.__cy.nodes('.type-match').length > 0, { timeout: 5000 }).catch(() => {});
+  const filtered = await page.evaluate(() => ({
+    pressed: [...document.querySelectorAll('.graph-controls button')].find((x) => x.textContent === 'Learning')?.getAttribute('aria-pressed'),
+    nodes: window.__cy.nodes().length,
+    wrongMatch: window.__cy.nodes('.type-match').filter((n) => !['learning_goal', 'resource', 'misconception'].includes(n.data('type'))).length,
+    matched: window.__cy.nodes('.type-match').length,
+    faded: window.__cy.nodes('.type-faded').length,
+  }));
+  await page.screenshot({ path: `${OUT}/concepts-filter.png` });
+  await pressLearning();
+  const cleared = await page.evaluate(() => window.__cy.nodes('.type-match, .type-faded').length);
+  if (!found || filtered.pressed !== 'true' || filtered.nodes !== before || filtered.wrongMatch || !filtered.matched || !filtered.faded || cleared)
+    errors.push(`the type filter: ${JSON.stringify({ found, filtered, cleared })}`);
+}
+
 // --- Fun mode: off by default; lonely concepts get speech bubbles, fluff appears,
 //     and nothing on the map moves ---
 await page.goto(`${URL}/?mode=concepts`, { waitUntil: 'networkidle0' });
@@ -904,7 +929,7 @@ if (guidePage.search !== '?mode=guide' || guidePage.sections < 2) errors.push(`t
   await pm.waitForFunction(() => !document.querySelector('.draft-editor'), { timeout: 10000 }).catch(() => {});
   const editorSave = sim.saves.at(-1)?.changes.map((c) => `${c.kind}:${c.body?.label ?? c.body?.target ?? ''}`);
   const afterEditor = await pm.evaluate(() => ({ nodes: window.__cy.nodes().length, editorOpen: Boolean(document.querySelector('.draft-editor')) }));
-  if (proposeLabel !== '＋ Add a concept to this map' || !saveButton || JSON.stringify(editorSave) !== JSON.stringify(['node:Sample week 2 goal', 'edge:tangent_vector']) || afterEditor.nodes !== 8 || afterEditor.editorOpen)
+  if (proposeLabel !== '＋ Create a new concept' || !saveButton || JSON.stringify(editorSave) !== JSON.stringify(['node:Sample week 2 goal', 'edge:tangent_vector']) || afterEditor.nodes !== 8 || afterEditor.editorOpen)
     errors.push(`the map's editor: ${JSON.stringify({ proposeLabel, editorProblems, editorSave, afterEditor })}`);
 
   // Tags (two layers): one picked from the suggestions, a new one typed in; the draft is then discarded.
@@ -951,8 +976,8 @@ if (guidePage.search !== '?mode=guide' || guidePage.sections < 2) errors.push(`t
   // Adding several from the atlas (Decision 58): the atlas takes the map's place and a click picks; a pick no
   // relation connects to the map is marked, with what would connect it, and the review offers to add that too.
   await pm.goto(`${URL}/?mode=map&map=sample-map`, { waitUntil: 'networkidle0' });
-  await pm.click('.map-bar-panel');
-  const severalButton = await pm.waitForFunction(() => [...document.querySelectorAll('.map-panel button')].find((b) => b.textContent === 'Add several from the atlas'));
+  // Under "Create a new concept": the second way to add.
+  const severalButton = await pm.waitForSelector('.concept-side .concept-pick-several');
   const inMapIds = [...sim.saved.map.refs, ...sim.saved.map.nodes.map((n) => n.id)];
   await severalButton.click();
   await pm.waitForSelector('.pick-panel');

@@ -1755,10 +1755,23 @@ input[type='checkbox'] {
 /* The map's two arrangements (Clustered / Even), one choice: framed together. */
 .graph-control-group {
   display: inline-flex;
+  align-items: center;
   gap: 2px;
   padding: 2px;
   border: 1px solid var(--border);
   border-radius: 10px;
+}
+
+/* The type filter's caption: "Highlight" before its three kinds. */
+.graph-control-caption {
+  padding: 0 4px 0 8px;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+/* A personal map's second way to add: under "Create a new concept". */
+.concept-pick-several {
+  margin-top: 8px;
 }
 
 /* The legend sits bottom-left and the controls bottom-right; on narrow screens

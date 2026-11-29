@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import cytoscape from 'cytoscape';
-import type { ConceptGraph, GraphEdge, GraphNode } from '../data/types';
+import type { ConceptGraph, GraphEdge, GraphNode, NodeType } from '../data/types';
 import type { ConceptOverlay } from '../community/proposals';
 import type { DraftShape } from '../community/draft';
 import { assumedConceptIds, buildConceptIndex, EDGE_LABEL_FONT, edgeWeight, labelSize, lonelyLine, relationFontSize, revealZoom } from '../graph/concepts';
@@ -64,6 +64,8 @@ const PINNED = [
   'pick-on',
   'pick-in',
   'pick-link',
+  // A type filter: the highlighted kinds show at any zoom, even the small ones.
+  'type-match',
 ];
 /** Neither layer of reviewed content: the proposals and the proposer's own draft. */
 const NOT_CONFIRMED = '.overlay, .draft';
@@ -171,6 +173,8 @@ interface GraphViewProps {
    * said in words in the concept's label as well as drawn.
    */
   picking?: Picking;
+  /** Highlight concepts of these types: the rest fade (and every relation not between two of them); null: none */
+  typeFilter?: Set<NodeType> | null;
   /** The relation whose card is open: drawn like a hovered one, its two concepts with it. */
   selectedEdgeId?: string | null;
   /** Clicking a line selects its relation (null: clicking off it). */
@@ -510,9 +514,23 @@ const styleFor = (light: boolean) => {
     },
   },
   { selector: 'node.pick-alone', style: { 'border-style': 'dashed' } },
+  // The map's concepts: a soft halo, wide and faint, around a thin outline.
   {
     selector: 'node.pick-in',
-    style: { 'text-max-width': 'data(labelWidthWide)', 'border-width': 2, 'border-color': ink, 'border-opacity': 0.8 },
+    style: {
+      'text-max-width': 'data(labelWidthWide)',
+      'border-width': 2,
+      'border-color': ink,
+      'border-opacity': 0.85,
+      'outline-width': 5,
+      'outline-color': ink,
+      'outline-opacity': 0.28,
+      'outline-offset': 2,
+      'underlay-color': ink,
+      'underlay-opacity': 0.14,
+      'underlay-padding': 16,
+      'underlay-shape': 'ellipse',
+    },
   },
   {
     selector: 'node.pick-link',
@@ -619,6 +637,13 @@ const styleFor = (light: boolean) => {
   // but sticky. Defined before hover so a live hover still wins on top.
   { selector: 'node.sel-soft', style: { opacity: 0.4 } },
   { selector: 'edge.sel-soft', style: { opacity: 0.14 } },
+  // A type filter: the chosen kinds keep full strength with a glow in their colour; the rest fade.
+  { selector: 'node.type-faded', style: { opacity: 0.18 } },
+  { selector: 'edge.type-faded', style: { opacity: 0.08 } },
+  {
+    selector: 'node.type-match',
+    style: { 'underlay-color': 'data(color)', 'underlay-opacity': 0.4, 'underlay-padding': 14, 'underlay-shape': 'ellipse' },
+  },
   {
     selector: 'node.sel-pre',
     style: { 'border-width': 2.5, 'border-color': silver, 'background-opacity': 0.3 },
@@ -1166,6 +1191,7 @@ export default function GraphView({
   marks,
   onMark,
   picking,
+  typeFilter = null,
 }: GraphViewProps) {
   // With the clustered arrangement switched off, every map shows Even.
   const arrangement: Arrangement = CLUSTERED_LAYOUT ? chosenArrangement : 'even';
@@ -1947,7 +1973,7 @@ export default function GraphView({
     if (!cy) return;
     cy.batch(() => {
       cy.elements().removeClass(
-        'chosen dimmed onpath done sel-soft sel-pre sel-post sel-assumed goal-node path-node draft-near conflict-match edge-selected edge-sel-end pick-on pick-alone pick-in pick-link',
+        'chosen dimmed onpath done sel-soft sel-pre sel-post sel-assumed goal-node path-node draft-near conflict-match edge-selected edge-sel-end pick-on pick-alone pick-in pick-link type-match type-faded',
       );
       const near = new Set(draftNearIds);
       const similar = new Set(draftConflictIds);
@@ -2012,6 +2038,16 @@ export default function GraphView({
         }
         if (goalId) cy.$id(goalId).addClass('goal-node');
       }
+      // Filtered by type: those of the chosen types stand out, the rest fade but stay.
+      if (typeFilter) {
+        const matches = (n: cytoscape.NodeSingular) => typeFilter.has(n.data('type') as NodeType);
+        cy.nodes().forEach((n) => {
+          if (n.data('type') !== undefined) n.addClass(matches(n) ? 'type-match' : 'type-faded');
+        });
+        cy.edges().forEach((e) => {
+          if (!matches(e.source()) || !matches(e.target())) e.addClass('type-faded');
+        });
+      }
       // A relation's card is open: it and its two concepts stand out, the rest recede.
       const picked = selectedEdgeId ? cy.$id(selectedEdgeId) : cy.collection();
       if (picked.nonempty() && picked.isEdge()) {
@@ -2037,6 +2073,7 @@ export default function GraphView({
     draftShapes,
     selectedEdgeId,
     picking,
+    typeFilter,
   ]);
 
   // Glide to the focused concept (search / home jumps) — a smooth pan+zoom

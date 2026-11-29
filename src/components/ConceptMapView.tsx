@@ -27,7 +27,7 @@ import { useDrafts } from '../community/useDraft';
 import { similarLabels } from '../graph/conflicts';
 import { buildConceptIndex, conceptPathFor, neighborsOf, splitFluff } from '../graph/concepts';
 import type { ConceptIndex, ConceptMap } from '../graph/concepts';
-import { TYPE_COLORS, TYPE_ORDER } from '../graph/typeColors';
+import { TYPE_COLORS, TYPE_GROUPS, TYPE_ORDER } from '../graph/typeColors';
 import type { Progress } from '../lib/useProgress';
 import ConceptCard, { CONCEPT_CARD_TITLE_ID, EDGE_CARD_TITLE_ID } from './ConceptCard';
 import GraphView from './GraphView';
@@ -116,7 +116,12 @@ export interface MapEditing {
   onSave: (proposal: Proposal) => ReturnType<MapSave['onSave']>;
   /** Takes one of the map's own concepts out, with its relations and page */
   onDelete: (id: string) => ReturnType<MapSave['onSave']>;
+  /** Opens the atlas to pick several of its concepts for the map (Decision 58) */
+  onPickFromAtlas?: () => void;
 }
+
+/** The type filter's three families (the legend's groups, without fun mode's). */
+const FILTER_GROUPS = ['knowledge', 'research', 'learning'].map((key) => TYPE_GROUPS.find((g) => g.key === key)!);
 
 interface ConceptMapViewProps {
   graph: ConceptGraph;
@@ -271,6 +276,12 @@ export default function ConceptMapView({
   const mapScope = useContext(MapScope);
   const [editorOpen, setEditorOpen] = useState(startEditing);
   const editing = community || Boolean(mapEditing);
+  // Highlight one or more families of types; the others fade but stay on the map.
+  const [typeFilter, setTypeFilter] = useState<string[]>([]);
+  const filterTypes = useMemo(
+    () => (typeFilter.length ? new Set(FILTER_GROUPS.filter((g) => typeFilter.includes(g.key)).flatMap((g) => g.types)) : null),
+    [typeFilter],
+  );
   const drafting = editing && editorOpen && drafts.drafts.length > 0;
   // What a save into the map did, said once the editor may have closed.
   const [mapNote, setMapNote] = useState('');
@@ -652,8 +663,14 @@ export default function ConceptMapView({
               {drafts.drafts.some(hasContent)
                 ? `Continue your drafts (${drafts.drafts.length})`
                 : mapEditing
-                  ? 'Add a concept to this map'
+                  ? 'Create a new concept'
                   : 'Propose a concept'}
+            </button>
+          )}
+          {editing && !drafting && mapEditing?.onPickFromAtlas && (
+            <button type="button" className="concept-propose concept-pick-several" onClick={mapEditing.onPickFromAtlas}>
+              <span aria-hidden>＋ </span>
+              Add several from the atlas
             </button>
           )}
           <details className="concept-index">
@@ -1077,10 +1094,28 @@ export default function ConceptMapView({
           draftRecall={draftRecall}
           arrangement={arrangement}
           picking={picking}
+          typeFilter={filterTypes}
           marks={commentMode?.marks}
           onMark={(m) => commentMode?.onPick(m.kind, m.id)}
           extraControls={
             <>
+              <span className="graph-control-group" role="group" aria-label="Highlight concepts by kind; the others fade">
+                <span className="graph-control-caption" aria-hidden>
+                  Highlight
+                </span>
+                {FILTER_GROUPS.map((g) => (
+                  <button
+                    key={g.key}
+                    type="button"
+                    className="graph-control graph-control-text"
+                    aria-pressed={typeFilter.includes(g.key)}
+                    onClick={() => setTypeFilter((f) => (f.includes(g.key) ? f.filter((k) => k !== g.key) : [...f, g.key]))}
+                    title={`Highlight ${g.label.toLowerCase()} concepts (${g.types.map((t) => NODE_TYPE_LABELS[t].toLowerCase()).join(', ')}); the others fade`}
+                  >
+                    {g.label}
+                  </button>
+                ))}
+              </span>
               {CLUSTERED_LAYOUT && <span className="graph-control-group" role="group" aria-label="Arrangement of the map">
                 {ARRANGEMENTS.map((a) => (
                   <button

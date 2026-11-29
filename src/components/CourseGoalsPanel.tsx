@@ -162,7 +162,7 @@ export default function CourseGoalsPanel({ resolved, saved, editable, view, onPi
           {target && <p className="map-panel-note">Tick the ones to add, then add them together.</p>}
           {learningGoals.length === 0 ? (
             <p className="map-panel-note">
-              This map has no learning goals yet.{editable ? ' Add one with “Add a concept to this map”, as the kind “Learning goal”.' : ''}
+              This map has no learning goals yet.{editable ? ' Add one with “Create a new concept”, as the kind “Learning goal”.' : ''}
             </p>
           ) : (
             <ul className="map-panel-list goals-all" aria-labelledby={ids.all}>

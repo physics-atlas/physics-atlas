@@ -6,6 +6,22 @@
 
 <!-- ROADMAP-INSERT-HERE: planner inserts new entries directly below this line, newest first -->
 
+## feature-87: highlight by kind; "Create a new concept"; adding several moved
+
+**Status:** ✅ Implemented <!-- status-line: feature-87 -->
+**Planned:** 2026-11-29 — requested: put "Add several from the atlas" under the map's add-a-concept button and rename that one "Create a new concept"; make concepts already in the map more distinguishable while picking (a glow); filter concepts by the three major types, fading the others rather than removing them
+**Implemented:** 2026-11-29
+
+### Implemented
+- `ConceptMapView`: **Create a new concept**, with **Add several from the atlas** under it (`MapEditing.onPickFromAtlas`); gone from `MapPanel`
+- `GraphView` `pick-in`: a soft halo (outline + wide underlay) around the map's concepts while picking
+- Decision 59: **Highlight** Knowledge / Research / Learning in the map controls; `GraphView` `typeFilter` (`type-match` glows and is pinned, `type-faded` fades)
+- Smoke: the type filter on the atlas; the new button place and name
+
+### Review
+Not run — direct session.
+
+
 ## feature-86: personal maps — several concepts picked on the atlas at once
 
 **Status:** ✅ Implemented <!-- status-line: feature-86 -->
