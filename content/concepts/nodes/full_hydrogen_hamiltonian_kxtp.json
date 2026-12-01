@@ -1,0 +1,10 @@
+{
+  "id": "full_hydrogen_hamiltonian_kxtp",
+  "label": "Full Hydrogen Hamiltonian",
+  "type": "formalism",
+  "importance": 6,
+  "generality": 4,
+  "attrs": {
+    "description": "The function describing the energy of the hydrogen atom. Without neglecting small effects."
+  }
+}

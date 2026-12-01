@@ -1,0 +1,6 @@
+{
+  "id": "full_hydrogen_hamiltonian_kxtp_e1",
+  "source": "full_hydrogen_hamiltonian_kxtp",
+  "target": "hydrogen_atom_v7fq",
+  "relationship": "describes"
+}
