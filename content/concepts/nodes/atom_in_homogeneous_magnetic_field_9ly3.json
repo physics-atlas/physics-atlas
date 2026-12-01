@@ -1,0 +1,10 @@
+{
+  "id": "atom_in_homogeneous_magnetic_field_9ly3",
+  "label": "Atom in homogeneous magnetic field",
+  "type": "physical_system",
+  "importance": 5,
+  "generality": 3,
+  "attrs": {
+    "description": "An atom which is in an area with an external homogeneous magnetic field"
+  }
+}
