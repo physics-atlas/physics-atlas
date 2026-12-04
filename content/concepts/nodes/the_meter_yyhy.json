@@ -1,0 +1,18 @@
+{
+  "id": "the_meter_yyhy",
+  "label": "The Meter",
+  "type": "property",
+  "importance": 7,
+  "generality": 5,
+  "tags": {
+    "semantic": [
+      "Measurement"
+    ],
+    "representation": [
+      "Scalar"
+    ]
+  },
+  "attrs": {
+    "description": "The SI unit of distance in space.\nOriginally determined by the length of a chosen stick. Now defined from the speed of light."
+  }
+}
