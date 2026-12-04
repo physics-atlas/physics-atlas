@@ -1,0 +1,10 @@
+{
+  "id": "clock_pxvh",
+  "label": "Clock",
+  "type": "experiment",
+  "importance": 8,
+  "generality": 6,
+  "attrs": {
+    "description": "A device which measures time. This requires something which oscillates periodically and a way of counting the number of oscillations"
+  }
+}

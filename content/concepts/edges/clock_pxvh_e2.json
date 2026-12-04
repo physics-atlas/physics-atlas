@@ -1,0 +1,6 @@
+{
+  "id": "clock_pxvh_e2",
+  "source": "atomic_clock_okw4",
+  "target": "clock_pxvh",
+  "relationship": "is a"
+}
