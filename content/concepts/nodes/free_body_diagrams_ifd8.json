@@ -1,0 +1,33 @@
+{
+  "id": "free_body_diagrams_ifd8",
+  "label": "Free Body Diagrams",
+  "type": "method",
+  "importance": 6,
+  "generality": 4,
+  "tags": {
+    "semantic": [
+      "Dynamical"
+    ],
+    "representation": [
+      "Vector"
+    ]
+  },
+  "assumes": [
+    {
+      "label": "All forces act on the same \"point\" which represents the object. (Point mechanics)",
+      "description": "To relate forces with each other via vector addition and trigonometric relations, they need to be applied to the same position. While free body diagrams are possible to draw for objects with extensions, they are the most powerful in the regime of point mechanics."
+    }
+  ],
+  "figures": [
+    {
+      "file": "free_body_diagrams_ifd8/iwannabefree.png",
+      "alt": "The picture shows a square with the letter m designated to it, representing the physical object with mass m. In the center of the square is a black point from which two arrows in opposite directions emerge. One pointing down, the other pointing up. The downwards arrow is labeled F with a subscript G, representing the gravitational force acting on the object, while the upwards arrow is labeled F with a subscript N representing a normal force.",
+      "caption": "example of a free body diagram showing an object under the influence of gravity being stopped by something.",
+      "credit": "Own work"
+    }
+  ],
+  "attrs": {
+    "description": "A technique to visualize all forces acting on an object in a system. The resulting force an object experiences can be computed visually through vector addition.",
+    "domain": "Classical mechanics"
+  }
+}
