@@ -6,5 +6,10 @@
   "generality": 5,
   "attrs": {
     "description": "How we describe the location of an object in \"space\" (our euclidean notion of space). Usually represented by a vector from the origin of a chose coordinate system."
+  },
+  "tags": {
+    "representation": [
+      "Vector"
+    ]
   }
 }
