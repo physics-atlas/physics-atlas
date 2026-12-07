@@ -1,0 +1,15 @@
+{
+  "id": "free_fall_3ioi",
+  "label": "Free fall",
+  "type": "phenomenon",
+  "importance": 5,
+  "generality": 3,
+  "tags": {
+    "semantic": [
+      "Dynamical"
+    ]
+  },
+  "attrs": {
+    "description": "A type of motion that takes place when the only force that acts on an object is Gravity"
+  }
+}
