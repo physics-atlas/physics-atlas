@@ -1,0 +1,6 @@
+{
+  "id": "kinematics_4ats_e2",
+  "source": "kinematics_4ats",
+  "target": "acceleration_vxlc",
+  "relationship": "describes"
+}
