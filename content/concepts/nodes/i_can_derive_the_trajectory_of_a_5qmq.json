@@ -1,0 +1,10 @@
+{
+  "id": "i_can_derive_the_trajectory_of_a_5qmq",
+  "label": "I can derive the trajectory of a particle in 1D being acted on with a constant force from Newton's second law",
+  "type": "learning_goal",
+  "importance": 5,
+  "generality": 2,
+  "attrs": {
+    "description": "I can derive the trajectory of a particle in 1D being acted on with a constant force from Newton's second law\n\nEquations of motion arise from Newton 2"
+  }
+}
