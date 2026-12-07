@@ -1,6 +1,7 @@
 import type { GraphNode } from '../data/types';
 import { tagsOf } from '../data/tags';
 import { MathText } from './RichText';
+import { PlainWords, Variables } from './FormulaParts';
 
 /** Whether a concept has any of layers 2 and 3 filled in; nothing is shown until it does. */
 const hasCharacterisation = (node: GraphNode) =>
@@ -45,6 +46,8 @@ export default function Characterisation({ node, level }: { node: GraphNode; lev
               <li key={i}>
                 <MathText tex={x.tex} />
                 {x.note && <span className="concept-via"> ({x.note})</span>}
+                <PlainWords text={x.plain} />
+                {x.variables && x.variables.length > 0 && <Variables variables={x.variables} />}
               </li>
             ))}
           </ul>

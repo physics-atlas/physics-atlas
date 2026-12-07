@@ -739,7 +739,13 @@ if (guidePage.search !== '?mode=guide' || guidePage.sections < 2) errors.push(`t
     if (!u.pathname.startsWith('/api/')) return req.continue();
     const reply = (data, status = 200) => req.respond({ status, contentType: 'application/json', body: JSON.stringify(data) });
     if (u.pathname === '/api/me') return reply({ configured: true, user: { login: 'sample-owner', id: 1, name: 'Sample owner' }, invited: false, maps: true, canMakeMaps: true });
-    if (u.pathname === '/api/maps') return reply({ maps: [{ id: 'sample-map', title: sample.title, role: 'owner', updatedAt: '2026-11-21T10:00:00Z' }] });
+    if (u.pathname === '/api/maps')
+      return reply({
+        maps: [
+          { id: 'sample-map', title: sample.title, role: 'owner', updatedAt: '2026-11-21T10:00:00Z', owner: 'sample-owner', concepts: 6, members: 2 },
+          { id: 'sample-shared-map', title: 'Sample shared map', role: 'editor', updatedAt: new Date().toISOString(), owner: 'sample-editor', concepts: 1, members: 3 },
+        ],
+      });
     if (u.pathname === '/api/maps/sample-map') return reply(sim.saved);
     if (u.pathname === '/api/maps/sample-map/save' && req.method() === 'POST') {
       const body = JSON.parse(req.postData());
@@ -803,6 +809,24 @@ if (guidePage.search !== '?mode=guide' || guidePage.sections < 2) errors.push(`t
   const ownPage = await pm.evaluate(() => ({
     written: [...document.querySelectorAll('.atlas-page h2')].some((h) => h.textContent === 'Before the session'),
   }));
+  // Where the map leaves off (Decision 60): stubs to the atlas's other relations; one opens its concept there.
+  await pm.goto(`${URL}/?mode=map&map=sample-map`, { waitUntil: 'networkidle0' });
+  await pm.waitForFunction(() => window.__cy && window.__cy.nodes().length === 6);
+  await pm.waitForFunction(() => document.querySelectorAll('.graph-exit:not([hidden])').length > 0, { timeout: 5000 }).catch(() => {});
+  const exitsShown = await pm.evaluate(() => ({
+    total: document.querySelectorAll('.graph-exit').length,
+    shown: document.querySelectorAll('.graph-exit:not([hidden])').length,
+    toggle: [...document.querySelectorAll('.graph-controls button')].find((b) => b.textContent === 'Atlas connections')?.getAttribute('aria-pressed'),
+    first: document.querySelector('.graph-exit:not([hidden]):not(.graph-exit-more)')?.getAttribute('aria-label'),
+  }));
+  await pm.screenshot({ path: `${OUT}/map-exits.png` });
+  await pm.evaluate(() => document.querySelector('.graph-exit:not([hidden]):not(.graph-exit-more)')?.click());
+  await pm.waitForFunction(() => !location.search.includes('mode=map'), { timeout: 5000 }).catch(() => {});
+  await pm.waitForSelector('.map-card-title', { timeout: 5000 }).catch(() => {});
+  const exitOpened = await pm.evaluate(() => ({ search: location.search, card: document.querySelector('.map-card-title')?.textContent?.trim() }));
+  if (!exitsShown.total || !exitsShown.shown || exitsShown.toggle !== 'true' || !exitOpened.card || !exitsShown.first?.startsWith(`${exitOpened.card}, related to`) || exitOpened.search.includes('mode=map'))
+    errors.push(`stubs to the atlas: ${JSON.stringify({ exitsShown, exitOpened })}`);
+
   // The panel: add an atlas concept by search; it's saved against the revision the map was opened at.
   await pm.goto(`${URL}/?mode=map&map=sample-map`, { waitUntil: 'networkidle0' });
   await pm.waitForFunction(() => window.__cy && window.__cy.nodes().length === 6);
@@ -814,6 +838,7 @@ if (guidePage.search !== '?mode=guide' || guidePage.sections < 2) errors.push(`t
     members: [...document.querySelectorAll('.map-panel-part:nth-child(3) .map-panel-list li')].map((li) => li.textContent),
     removable: document.querySelectorAll('[aria-label^="Remove "]').length,
   }));
+  await pm.screenshot({ path: `${OUT}/map-panel.png` });
   await pm.type('.map-panel [role="combobox"]', 'Four-velocity');
   await pm.keyboard.press('Enter');
   await pm.waitForFunction(() => window.__cy.nodes().length === 7, { timeout: 10000 });
@@ -1079,7 +1104,10 @@ if (guidePage.search !== '?mode=guide' || guidePage.sections < 2) errors.push(`t
     maps: [...document.querySelectorAll('.maps-list a')].map((a) => a.getAttribute('href')),
     create: Boolean(document.querySelector('.maps-view form')),
     header: [...document.querySelectorAll('.header-feedback')].some((a) => a.textContent === 'My maps'),
+    groups: [...document.querySelectorAll('.maps-group h2')].map((h) => h.textContent),
+    sharedMeta: document.querySelectorAll('.maps-group')[1]?.querySelector('.maps-row-meta')?.textContent,
   }));
+  await pm.screenshot({ path: `${OUT}/my-maps.png` });
   console.log('personal map:', { onMap, onPage, ownPage, panel, saves: sim.saves, added, myMaps });
   if (onMap.nodes !== 6 || onMap.h1 !== 'Sample course map, personal map' || onMap.pageLink !== '?mode=map&map=sample-map&view=pages&concept=tangent_vector')
     errors.push(`the saved map: ${JSON.stringify(onMap)}`);
@@ -1089,7 +1117,15 @@ if (guidePage.search !== '?mode=guide' || guidePage.sections < 2) errors.push(`t
   if (panel.expanded !== 'true' || panel.refs !== 5 || panel.members.length !== 2 || panel.removable !== 6) errors.push(`the map's panel: ${JSON.stringify(panel)}`);
   if (JSON.stringify(sim.saves[0]) !== JSON.stringify({ base: 0, changes: [{ kind: 'ref', id: 'four_velocity', body: {} }] }) || !added.onMap || !added.status?.includes('Four-velocity'))
     errors.push(`adding an atlas concept: ${JSON.stringify({ saves: sim.saves, added })}`);
-  if (myMaps.h1 !== 'My maps' || myMaps.maps[0] !== '?mode=map&map=sample-map' || !myMaps.create || !myMaps.header) errors.push(`My maps: ${JSON.stringify(myMaps)}`);
+  if (
+    myMaps.h1 !== 'My maps' ||
+    myMaps.maps[0] !== '?mode=map&map=sample-map' ||
+    !myMaps.create ||
+    !myMaps.header ||
+    JSON.stringify(myMaps.groups) !== JSON.stringify(['Your maps (1)', 'Shared with you (1)']) ||
+    myMaps.sharedMeta !== 'Editorby @sample-editor1 concept3 membersupdated today'
+  )
+    errors.push(`My maps: ${JSON.stringify(myMaps)}`);
   await pm.close();
 
   // A student opens the share link on a phone, signed out: the map, its pages and course goals; ticks stay in the browser.

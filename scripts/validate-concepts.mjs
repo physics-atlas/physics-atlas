@@ -274,7 +274,7 @@ function checkTags(where, tags) {
     }
     if (list.length > TAG_MAX_PER_LAYER) errors.push(`${where}: tags.${layer}: at most ${TAG_MAX_PER_LAYER}`);
     for (const t of list) {
-      if (!t.trim() || t !== t.trim().replace(/s+/g, ' ')) errors.push(`${where}: tags.${layer}: "${t}" must be trimmed, not empty`);
+      if (!t.trim() || t !== t.trim().replace(/\s+/g, ' ')) errors.push(`${where}: tags.${layer}: "${t}" must be trimmed, not empty`);
       if (t.length > TAG_MAX_LENGTH) errors.push(`${where}: tags.${layer}: "${t}" is longer than ${TAG_MAX_LENGTH} characters`);
     }
     if (new Set(list.map((t) => t.toLowerCase())).size !== list.length) errors.push(`${where}: tags.${layer} lists a tag twice`);
@@ -408,10 +408,12 @@ for (const n of data.nodes) {
   }
   n.expressions.forEach((x, i) => {
     const at = `${where}: expression ${i + 1}`;
-    for (const key of Object.keys(x)) if (!['tex', 'note'].includes(key)) errors.push(`${at}: unknown field "${key}"`);
+    for (const key of Object.keys(x)) if (!['tex', 'note', 'plain', 'variables'].includes(key)) errors.push(`${at}: unknown field "${key}"`);
     if (typeof x.tex !== 'string' || !x.tex.trim()) errors.push(`${at}: needs "tex", its LaTeX`);
     else checkLatex(where, `expression ${i + 1}`, x.tex);
     if (x.note !== undefined && (typeof x.note !== 'string' || !x.note.trim())) errors.push(`${at}: "note" must be text, or left out`);
+    if (x.plain !== undefined && (typeof x.plain !== 'string' || !x.plain.trim())) errors.push(`${at}: "plain" must be text, or left out`);
+    if (x.variables !== undefined) checkVariables(where, `expressions[${i}].variables`, x.variables);
   });
 }
 

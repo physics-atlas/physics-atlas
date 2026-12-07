@@ -91,7 +91,7 @@ export default function CourseGoalsPanel({ resolved, saved, editable, view, onPi
       </p>
       <div className="map-panel-columns">
         <div className="map-panel-part goals-main">
-          <h2 className="map-panel-heading">Course goals ({goals.length})</h2>
+          <h2 className="map-panel-heading map-section-title">Course goals ({goals.length})</h2>
           <p className="map-panel-note">
             What the course sets out to reach. Each is a set of the map’s learning goals. {pickHint}
             {!editable && ' Tick the ones you’ve completed: that’s kept in this browser only, never sent anywhere.'}
@@ -149,7 +149,7 @@ export default function CourseGoalsPanel({ resolved, saved, editable, view, onPi
           )}
         </div>
         <div className={`map-panel-part${target ? ' goals-picking' : ''}`}>
-          <h2 className="map-panel-heading" id={ids.all} ref={allHeading} tabIndex={-1}>
+          <h2 className="map-panel-heading map-section-title" id={ids.all} ref={allHeading} tabIndex={-1}>
             {target ? (
               <>Add learning goals to “{target.name}”</>
             ) : (

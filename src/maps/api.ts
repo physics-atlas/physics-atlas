@@ -32,6 +32,11 @@ export interface MapSummary {
   title: string;
   role: MapRole;
   updatedAt: string;
+  /** The owner's GitHub username (null if their account is gone) */
+  owner: string | null;
+  /** Concepts in it: its own and the atlas's it uses */
+  concepts: number;
+  members: number;
 }
 
 export type MapResult<T> =

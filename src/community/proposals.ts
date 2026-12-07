@@ -230,7 +230,16 @@ export interface FieldChange {
 
 const assumptionsText = (n: GraphNode) =>
   (n.assumes ?? []).map((a) => [a.label ?? a.concept, a.description].filter(Boolean).join(': ')).join('; ');
-const expressionsText = (n: GraphNode) => (n.expressions ?? []).map((x) => (x.note ? `${x.tex} (${x.note})` : x.tex)).join('; ');
+const expressionsText = (n: GraphNode) =>
+  (n.expressions ?? [])
+    .map((x) =>
+      [
+        x.note ? `${x.tex} (${x.note})` : x.tex,
+        x.plain ? `: ${x.plain}` : '',
+        x.variables?.length ? ` [${x.variables.map((v) => `${v.symbol}: ${v.meaning}`).join(', ')}]` : '',
+      ].join(''),
+    )
+    .join('; ');
 const figuresText = (n: GraphNode) =>
   (n.figures ?? []).map((f) => [f.file, f.alt, f.caption, f.credit].filter(Boolean).join(' — ')).join('; ');
 

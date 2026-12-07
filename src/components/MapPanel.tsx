@@ -7,6 +7,7 @@ import { mapHref, shareKey } from '../lib/pageLinks';
 import type { MapResult, MapRole, SavedMap } from '../maps/api';
 import type { MapChange } from '../maps/items';
 import SearchBox from './SearchBox';
+import TypeBadge from './TypeBadge';
 
 // A saved personal map's own panel (Decision 50, Phase 2), under its bar: what
 // it holds from the atlas — add and remove — its title, and who works on it.
@@ -93,7 +94,7 @@ export default function MapPanel({ saved, login, onSaved, onLeft, onShow }: MapP
       <div className="map-panel-columns">
         {editable && (
           <div className="map-panel-part">
-            <h2 className="map-panel-heading">Contents</h2>
+            <h2 className="map-panel-heading map-section-title">Contents</h2>
             <form
               className="map-panel-row"
               onSubmit={(e) => {
@@ -116,13 +117,14 @@ export default function MapPanel({ saved, login, onSaved, onLeft, onShow }: MapP
           </div>
         )}
         <div className="map-panel-part">
-          <h2 className="map-panel-heading" id={ids.refs}>
+          <h2 className="map-panel-heading map-section-title" id={ids.refs}>
             From the atlas ({refs.length})
           </h2>
           <ul className="map-panel-list" aria-labelledby={ids.refs}>
             {refs.map((n) => (
               <li key={n.id}>
-                <button type="button" className="draft-link" onClick={() => onShow(n.id)}>
+                <button type="button" className="draft-link map-panel-concept" onClick={() => onShow(n.id)}>
+                  <TypeBadge type={n.type} />
                   {n.label}
                 </button>
                 {editable && (
@@ -141,14 +143,14 @@ export default function MapPanel({ saved, login, onSaved, onLeft, onShow }: MapP
           </ul>
         </div>
         <div className="map-panel-part">
-          <h2 className="map-panel-heading" id={ids.members}>
+          <h2 className="map-panel-heading map-section-title" id={ids.members}>
             Members
           </h2>
           <ul className="map-panel-list" aria-labelledby={ids.members}>
             {members.map((m) => (
               <li key={m.login}>
                 <span>
-                  @{m.login} <span className="map-panel-role">({ROLE_LABELS[m.role]})</span>
+                  @{m.login} <span className={`role-chip role-chip-${m.role}`}>{ROLE_LABELS[m.role]}</span>
                 </span>
                 {m.role !== 'owner' && (role === 'owner' || m.login.toLowerCase() === login.toLowerCase()) && (
                   <button
@@ -209,7 +211,7 @@ export default function MapPanel({ saved, login, onSaved, onLeft, onShow }: MapP
           )}
           {editable && (
             <div className="map-panel-share">
-              <h2 className="map-panel-heading">Share with a link</h2>
+              <h2 className="map-panel-heading map-section-title">Share with a link</h2>
               <p className="map-panel-note" id={ids.linkHint}>
                 Anyone with the link can read the map, its pages and course goals (not its members or comments) without
                 signing in.{' '}

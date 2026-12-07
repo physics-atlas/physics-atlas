@@ -22,6 +22,7 @@ import type { MapChange } from './maps/items';
 import type { SavedMap } from './maps/api';
 import { resolveMap } from './maps/map';
 import { pickReport } from './maps/pick';
+import { atlasExits } from './maps/exits';
 import { anchorLabel, canComment, newSince, openThreadsByTarget, parseAnchor } from './maps/comments';
 import type { CommentPick } from './components/CommentsPanel';
 import type { CommentMark, Picking } from './components/GraphView';
@@ -171,6 +172,8 @@ export default function App() {
   const [barPanel, setBarPanel] = useState<'edit' | 'goals' | null>(null);
   const mapPanelOpen = barPanel === 'edit';
   const personal: ResolvedMap | null = useMemo(() => (savedMap ? resolveMap(savedMap.map, concepts) : null), [savedMap]);
+  // Where the map leaves off: its concepts' relations to atlas concepts it doesn't use (Decision 60).
+  const mapExits = useMemo(() => (personal ? atlasExits(personal, concepts) : undefined), [personal]);
   // Its comments (Phase 3): for members who aren't only viewers. They open beside the map, which is
   // then in comment mode: a click on a concept or relation picks it for a comment; marks show open threads.
   const commenting = Boolean(savedMap && me?.user && canComment(savedMap.role));
@@ -903,6 +906,8 @@ export default function App() {
                 completedIn={personal.map.id}
                 mapEditing={mapEditing}
                 commentMode={commentsOpen && commenting ? { marks: commentMarks, onPick: pickForComment } : undefined}
+                exits={mapExits}
+                onExit={(x) => showOnMap(x.to)}
                 startEditing={Boolean(mapEditing) && mapDraftOnArrival}
                 onEditPage={mapEditing ? editMapPage : undefined}
               />

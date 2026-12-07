@@ -101,6 +101,8 @@ export interface DraftRepresentation {
 export interface DraftExpression {
   tex: string;
   note: string;
+  plain: string;
+  variables: EquationVariable[];
 }
 
 /** One assumption in the editor: its words, more detail, and (optionally) the concept it is. */
@@ -255,7 +257,12 @@ export function newEditDraft(node: GraphNode, random: () => number = Math.random
       credit: f.credit,
     })),
     tags: { semantic: [...(node.tags?.semantic ?? [])], representation: [...(node.tags?.representation ?? [])] },
-    expressions: (node.expressions ?? []).map((x) => ({ tex: x.tex, note: x.note ?? '' })),
+    expressions: (node.expressions ?? []).map((x) => ({
+      tex: x.tex,
+      note: x.note ?? '',
+      plain: x.plain ?? '',
+      variables: (x.variables ?? []).map((v) => ({ ...v })),
+    })),
     // The page stays as it is until the editor loads it (DraftEditor's "Edit the page").
     page: null,
     pageBefore: 0,
@@ -307,11 +314,14 @@ const toDraftRepresentation = (r: EquationRepresentation | string): DraftReprese
 /** The longest a depth of a page may be. */
 export const PAGE_MAX = 100_000;
 
-/** Expressions with LaTeX, trimmed; a note without LaTeX is left out (draftProblems says so). */
+/** Expressions with LaTeX, trimmed; words or variables without LaTeX are left out (draftProblems says so). */
 export function cleanExpressions(list: DraftExpression[]): MathExpression[] {
   return list.flatMap((x) => {
-    const tex = x.tex.trim(), note = x.note.trim();
-    return tex ? [{ tex, ...(note ? { note } : {}) }] : [];
+    const tex = x.tex.trim(), note = x.note.trim(), plain = x.plain.trim();
+    const variables = cleanVariables(x.variables);
+    return tex
+      ? [{ tex, ...(note ? { note } : {}), ...(plain ? { plain } : {}), ...(variables.length ? { variables } : {}) }]
+      : [];
   });
 }
 
@@ -739,8 +749,14 @@ export function draftProblems(d: Draft, ctx: DraftContext): DraftProblem[] {
     });
   if (d.type && !UNCHARACTERISED_TYPES.includes(d.type))
     d.expressions.forEach((x, index) => {
-      if (!x.tex.trim() && x.note.trim())
+      if (!x.tex.trim() && (x.note.trim() || x.plain.trim() || cleanVariables(x.variables).length))
         out.push({ field: 'expressions', index, message: `Write expression ${index + 1} in LaTeX, or remove it.` });
+      if (cleanVariables(x.variables).some((v) => !v.symbol || !v.meaning))
+        out.push({
+          field: 'expressions',
+          index,
+          message: `In expression ${index + 1}, give every variable both its symbol and what it stands for.`,
+        });
     });
   const confirmedIds = new Set(ctx.confirmed.nodes.map((n) => n.id));
   (d.page ?? []).forEach((source, index) => {
@@ -1150,7 +1166,17 @@ export function parseDraft(raw: unknown): Draft | null {
   const oldCharacters = tagList(d.mathematicalCharacter);
   if (!semantic || !representation || !oldRoles || !oldCharacters) return null;
   const expressions = d.expressions ?? [];
-  const expressionOk = (x: unknown) => Boolean(x) && isString((x as DraftExpression).tex) && isString((x as DraftExpression).note);
+  // Added 2026-12: an expression's plain words and variables — older drafts have neither.
+  const expressionOk = (x: unknown) => {
+    const e = x as Partial<DraftExpression>;
+    return (
+      Boolean(x) &&
+      isString(e.tex) &&
+      isString(e.note) &&
+      (e.plain === undefined || isString(e.plain)) &&
+      (e.variables === undefined || (Array.isArray(e.variables) && e.variables.every(variableOk)))
+    );
+  };
   if (!Array.isArray(expressions) || !expressions.every(expressionOk)) return null;
   // Assumptions on relations (before 2026-10) became concepts; a draft's can't be carried over.
   const relations = (d.relations as Record<string, unknown>[]).map(({ conditions: _c, ...r }) => {
@@ -1188,7 +1214,12 @@ export function parseDraft(raw: unknown): Draft | null {
     link: (d.link as string | undefined) ?? '',
     mediaType: (d.mediaType as string | undefined) ?? '',
     figures: figures as DraftFigure[],
-    expressions: expressions as DraftExpression[],
+    expressions: (expressions as Partial<DraftExpression>[]).map((x) => ({
+      tex: x.tex!,
+      note: x.note!,
+      plain: x.plain ?? '',
+      variables: x.variables ?? [],
+    })),
     page: page as string[] | null,
     pageBefore,
     relations,

@@ -179,6 +179,10 @@ export interface MathExpression {
   tex: string;
   /** Plain words: "in a suitable mechanical model" */
   note?: string;
+  /** What it says, in plain words (Markdown) */
+  plain?: string;
+  /** Its symbols, each with what it stands for */
+  variables?: EquationVariable[];
 }
 
 /**

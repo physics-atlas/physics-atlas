@@ -23,6 +23,7 @@ import type { Me, SignInProblem, SubmitResult } from '../community/api';
 import type { Proposal } from '../community/types';
 import type { MapSave } from './DraftEditor';
 import type { CommentMark, Picking } from './GraphView';
+import type { MapExit } from '../maps/exits';
 import { useDrafts } from '../community/useDraft';
 import { similarLabels } from '../graph/conflicts';
 import { buildConceptIndex, conceptPathFor, neighborsOf, splitFluff } from '../graph/concepts';
@@ -168,6 +169,9 @@ interface ConceptMapViewProps {
    * its entry in the list, picks it or puts it back instead of opening its card.
    */
   picking?: Picking & { onPick: (id: string) => void };
+  /** A personal map's relations that continue on the atlas (Decision 60), shown as stubs; a switch hides them */
+  exits?: MapExit[];
+  onExit?: (exit: MapExit) => void;
 }
 
 export default function ConceptMapView({
@@ -195,6 +199,8 @@ export default function ConceptMapView({
   completedIn,
   commentMode,
   picking,
+  exits,
+  onExit,
 }: ConceptMapViewProps) {
   // Fluff is fun mode only. The map always lays out `base` and draws the
   // fluff as a layer on top; everything this view lists, searches and checks
@@ -276,6 +282,7 @@ export default function ConceptMapView({
   const mapScope = useContext(MapScope);
   const [editorOpen, setEditorOpen] = useState(startEditing);
   const editing = community || Boolean(mapEditing);
+  const [showExits, setShowExits] = useState(true);
   // Highlight one or more families of types; the others fade but stay on the map.
   const [typeFilter, setTypeFilter] = useState<string[]>([]);
   const filterTypes = useMemo(
@@ -1095,10 +1102,23 @@ export default function ConceptMapView({
           arrangement={arrangement}
           picking={picking}
           typeFilter={filterTypes}
+          exits={showExits ? exits : undefined}
+          onExit={onExit}
           marks={commentMode?.marks}
           onMark={(m) => commentMode?.onPick(m.kind, m.id)}
           extraControls={
             <>
+              {exits && exits.length > 0 && (
+                <button
+                  type="button"
+                  className="graph-control graph-control-text"
+                  aria-pressed={showExits}
+                  onClick={() => setShowExits((s) => !s)}
+                  title="Show where this map's concepts have more relations on the atlas: a short dashed line to a dot that opens the other concept there"
+                >
+                  Atlas connections
+                </button>
+              )}
               <span className="graph-control-group" role="group" aria-label="Highlight concepts by kind; the others fade">
                 <span className="graph-control-caption" aria-hidden>
                   Highlight

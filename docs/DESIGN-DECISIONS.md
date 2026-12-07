@@ -802,6 +802,29 @@ rules in BACKLOG feature-66 first).
 | Panning on a phone | A drag that starts on a concept pans the map, as one on the background does (an 8px slop keeps taps as taps). Cytoscape leaves such a drag still because the concepts can't be moved — and at the whole-map zoom on a phone the circles and their touch margin cover most of the screen, so a finger rarely found anywhere that panned. Also works around a Cytoscape 3.34 throw on a pinch that starts on a concept. |
 | Zoom-out limit | The map zooms out to half the whole-map view (`minZoom`, following the layout and the window). Past three quarters of it, or panned until none of the map is on screen, a **Take me back!** button returns to the first view. |
 
+## Decision 61 — My maps as rows in groups; quieter resources; fuller expressions (2026-12)
+
+| Piece | Rule |
+|---|---|
+| My maps | Two groups, **Your maps** (owned) and **Shared with you**. Each map is one row, all of it a single link (not a row of buttons): its title, then its role as a chip, its owner (shared ones), how many concepts and members, and when it last changed. `GET /api/maps` sends `owner`, `concepts`, `members`. A small preview per map (its concepts as dots in their colours) is kept for later (BACKLOG feature-90). |
+| Resources' lines | A relation to or from an educational resource is drawn at about half the strength of the others (`.resource-edge`): resources point to material, not the physics. Its name keeps full contrast, and hovering or selecting brings the line to full strength like any other. |
+| Learning goals | The editor no longer asks a learning goal for its importance and generality, nor for its importance and generality towards each concept it's a goal of (`SHOW_GOAL_RATINGS` off). Values already stored are kept. |
+| Expressions | A mathematical expression may also say what it says in plain words (`plain`) and list its variables (`variables`, as an equation's), edited like a formula's and shown under it on the card and page. |
+
+## Decision 60 — A personal map shows where it leaves off on the atlas (2026-12)
+
+| Piece | Rule |
+|---|---|
+| What | Each of the map's atlas concepts with relations on the atlas to concepts the map doesn't use gets short dashed stubs off its circle, ending in a dot in the other concept's type colour (`atlasExits` in `src/maps/exits.ts`; never fluff; the map's own concepts have none). |
+| How many | The 3 most important per concept (`EXITS_PER_CONCEPT`); more than 4 shows 3 and a **+N** stub for the rest. |
+| Where | Into the widest gaps between the concept's relations in the map, leaning away from the map's middle (`stubAngles` in `GraphView`); a fixed 44 px past the circle at any zoom; hidden with their concept. HTML over the canvas, like comment marks, so the map's layout never counts them. |
+| Click | Each dot is a button: it opens the atlas centred on that concept with its card open (**+N**: on the map's concept itself, its relations all there). Back returns to the map. Its name ("Velocity (on the atlas)") shows on hover and focus and is the button's name, so the colour never carries it alone. |
+| Switch | **Atlas connections** in the map controls (`aria-pressed`), on at first. |
+
+Also 2026-12-01: the map's panels take the concept card's look: section titles in terracotta capitals
+on a soft band, a type disc beside each concept's name, roles as chips (owner terracotta, editor sage,
+commenter creme, viewer plain), also on **My maps**.
+
 ## Decision 59 — Highlight concepts by kind (2026-11)
 
 | Piece | Rule |

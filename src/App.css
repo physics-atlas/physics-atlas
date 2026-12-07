@@ -1540,6 +1540,89 @@ a.map-hint-toggle[aria-current='page'] {
   display: none;
 }
 
+/* A personal map's relations that continue on the atlas (Decision 60): a dashed stub, a dot in the
+   other concept's type colour; its name shows on hover and focus (and is the button's name). */
+.graph-exit-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.graph-exit-lines line {
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+  stroke-opacity: 0.85;
+}
+
+.graph-exit {
+  position: absolute;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  transform: translate(-50%, -50%);
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.graph-exit[hidden] {
+  display: none;
+}
+
+.graph-exit-dot {
+  min-width: 14px;
+  height: 14px;
+  border: 2px solid var(--surface-solid);
+  border-radius: 999px;
+  background: var(--exit-color);
+  box-shadow: 0 0 0 1px var(--exit-color), 0 1px 4px rgba(2, 4, 10, 0.4);
+}
+
+.graph-exit-more .graph-exit-dot {
+  min-width: 22px;
+  height: 20px;
+  padding: 0 4px;
+  background: var(--surface-solid);
+  border-color: var(--exit-color);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+}
+
+.graph-exit-label {
+  position: absolute;
+  left: calc(100% + 2px);
+  top: 50%;
+  transform: translateY(-50%);
+  display: none;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--exit-color);
+  border-radius: 6px;
+  background: var(--surface-solid);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.graph-exit:hover .graph-exit-label,
+.graph-exit:focus-visible .graph-exit-label {
+  display: block;
+}
+
+.graph-exit:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 999px;
+}
+
 .graph-mark:hover,
 .graph-mark:focus-visible {
   outline: 2px solid var(--accent);
@@ -3849,6 +3932,130 @@ a.mode-tab {
   font-size: 16px;
 }
 
+/* A personal map's panels speak the concept card's language: section titles in terracotta
+   capitals on a soft band, type discs beside concept names, roles as coloured chips. */
+.map-section-title {
+  justify-self: start;
+  margin-left: -8px;
+  padding: 3px 10px 3px 8px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--terra-soft), rgba(var(--third-rgb), 0.06) 55%, transparent 85%);
+  color: var(--terra-ink);
+  font-size: 12.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+}
+
+.map-panel-concept {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+}
+
+/* My maps (Decision 61): one row per map, all of it a link, in groups. */
+.maps-group {
+  display: grid;
+  gap: 8px;
+  margin: 20px 0 8px;
+}
+
+.maps-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.maps-row {
+  display: grid;
+  gap: 4px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--terra);
+  border-radius: 10px;
+  background: rgba(var(--panel-rgb), 0.6);
+  color: var(--ink);
+  text-decoration: none;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.maps-row:hover,
+.maps-row:focus-visible {
+  background: linear-gradient(90deg, var(--terra-soft), rgba(var(--third-rgb), 0.06) 70%, rgba(var(--panel-rgb), 0.6));
+  border-color: rgba(var(--terra-rgb), 0.6);
+}
+
+.maps-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.maps-row-title {
+  font-family: var(--display);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--accent-ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.maps-row:hover .maps-row-title {
+  text-decoration-thickness: 2px;
+}
+
+.maps-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  font-size: 13.5px;
+}
+
+.maps-row-meta .role-chip {
+  margin-left: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .maps-row {
+    transition: none;
+  }
+}
+
+.role-chip {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  vertical-align: 1px;
+}
+
+.role-chip-owner {
+  border-color: rgba(var(--terra-rgb), 0.6);
+  background: var(--terra-soft);
+  color: var(--terra-ink);
+}
+
+.role-chip-editor {
+  border-color: rgba(var(--second-rgb), 0.6);
+  background: rgba(var(--second-rgb), 0.16);
+  color: var(--second-ink);
+}
+
+.role-chip-commenter {
+  border-color: rgba(var(--third-rgb), 0.6);
+  background: rgba(var(--third-rgb), 0.14);
+  color: var(--third-ink);
+}
+
 .map-panel .search {
   flex: none;
   margin-left: 0;
@@ -4103,12 +4310,6 @@ a.mode-tab {
   width: 100%;
   font-family: var(--font-mono, monospace);
   font-size: 13px;
-}
-
-.maps-list {
-  padding-left: 20px;
-  display: grid;
-  gap: 6px;
 }
 
 /* A concept a personal map uses from the atlas — said in words on its card and page. */

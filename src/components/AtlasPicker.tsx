@@ -7,6 +7,7 @@ import type { ConceptGraph } from '../data/types';
 import type { MapChange } from '../maps/items';
 import type { PickChoice, PickReport } from '../maps/pick';
 import SearchBox from './SearchBox';
+import TypeBadge from './TypeBadge';
 
 // Adding several atlas concepts to a personal map at once (Decision 58). The atlas
 // is shown beneath; clicking a concept picks it or puts it back, and so does this
@@ -29,6 +30,7 @@ interface AtlasPickerProps {
 }
 
 const labelOf = (id: string) => concepts.nodes.find((n) => n.id === id)?.label ?? id;
+const typeOf = (id: string) => concepts.nodes.find((n) => n.id === id)?.type;
 // Learning goals are sentences: their full stop goes, so a list of them reads.
 const listed = (ids: string[]) => ids.map((id) => labelOf(id).replace(/\.$/, '')).join('; ');
 
@@ -175,7 +177,7 @@ export default function AtlasPicker({ title, map, picked, report, news, onPick, 
           </div>
         </div>
         <div className="map-panel-part">
-          <h3 className="map-panel-heading" id={ids.picked}>
+          <h3 className="map-panel-heading map-section-title" id={ids.picked}>
             Picked ({picked.length})
           </h3>
           {picked.length === 0 ? (
@@ -184,7 +186,8 @@ export default function AtlasPicker({ title, map, picked, report, news, onPick, 
             <ul className="map-panel-list" aria-labelledby={ids.picked}>
               {picked.map((id) => (
                 <li key={id}>
-                  <span>
+                  <span className="map-panel-concept">
+                    {typeOf(id) && <TypeBadge type={typeOf(id)!} />}
                     {labelOf(id)}
                     {alone.has(id) && <span className="map-panel-role"> (not connected)</span>}
                   </span>

@@ -163,9 +163,14 @@ describe('what a draft becomes', () => {
         representation: ['Scalar', 'Extensive (for ordinary additive systems)'],
       },
       expressions: [
-        { tex: ' E ', note: '' },
-        { tex: 'E = mc^2', note: ' rest energy ' },
-        { tex: '', note: '' },
+        { tex: ' E ', note: '', plain: '', variables: [] },
+        {
+          tex: 'E = mc^2',
+          note: ' rest energy ',
+          plain: ' Sample words. ',
+          variables: [{ symbol: ' m ', meaning: ' sample mass ' }, { symbol: '', meaning: '' }],
+        },
+        { tex: '', note: '', plain: '', variables: [] },
       ],
     };
     const node = draftNode(d, concepts);
@@ -173,10 +178,17 @@ describe('what a draft becomes', () => {
       semantic: ['State characteristic', 'Conserved quantity (under appropriate conditions)'],
       representation: ['Scalar', 'Extensive (for ordinary additive systems)'],
     });
-    expect(node.expressions).toEqual([{ tex: 'E' }, { tex: 'E = mc^2', note: 'rest energy' }]);
+    expect(node.expressions).toEqual([
+      { tex: 'E' },
+      { tex: 'E = mc^2', note: 'rest energy', plain: 'Sample words.', variables: [{ symbol: 'm', meaning: 'sample mass' }] },
+    ]);
     expect(draftProblems(d, alone(d))).toEqual([]);
-    const noteOnly = { ...d, expressions: [{ tex: '', note: 'rest energy' }] };
+    const noteOnly = { ...d, expressions: [{ tex: '', note: 'rest energy', plain: '', variables: [] }] };
     expect(draftProblems(noteOnly, alone(noteOnly)).map((p) => [p.field, p.index])).toEqual([['expressions', 0]]);
+    const halfVariable = { ...d, expressions: [{ tex: 'E', note: '', plain: '', variables: [{ symbol: 'E', meaning: '' }] }] };
+    expect(draftProblems(halfVariable, alone(halfVariable)).map((p) => p.message)).toEqual([
+      'In expression 1, give every variable both its symbol and what it stands for.',
+    ]);
     const goal = draftNode({ ...d, type: 'learning_goal' }, concepts);
     expect([goal.tags, goal.expressions]).toEqual([undefined, undefined]);
     // Left empty, nothing is written.
@@ -186,7 +198,9 @@ describe('what a draft becomes', () => {
     const base = { ...vlasov(), tags: { semantic: ['Dynamical'] }, expressions: [{ tex: 'f(x, p, t)', note: 'the distribution' }] } as GraphNode;
     const graph = { ...concepts, nodes: concepts.nodes.map((n) => (n.id === base.id ? base : n)) };
     const e = newEditDraft(base, fixed, at);
-    expect(e.expressions).toEqual([{ tex: 'f(x, p, t)', note: 'the distribution' }]);
+    expect(e.expressions).toEqual([{ tex: 'f(x, p, t)', note: 'the distribution', plain: '', variables: [] }]);
+    // A draft kept before expressions had plain words and variables reads with none.
+    expect(parseDraft({ ...e, expressions: [{ tex: 'E', note: '' }] })?.expressions).toEqual([{ tex: 'E', note: '', plain: '', variables: [] }]);
     expect(draftNode(e, graph)).toEqual(base);
     expect(draftNode({ ...e, tags: { semantic: [], representation: [] } }, graph).tags).toBeUndefined();
     const { tags: _t, expressions: _x, ...older } = jeans();

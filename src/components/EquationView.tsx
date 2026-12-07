@@ -1,39 +1,11 @@
-import type { EquationAttrs, EquationVariable, Formula } from '../data/types';
-import { InlineText, MathText } from './RichText';
+import type { EquationAttrs, Formula } from '../data/types';
+import { MathText } from './RichText';
+import { PlainWords, Variables } from './FormulaParts';
 
 // An equation on the concept card, typeset like the editor's preview: the main
 // form with its variables, then every other representation with its own.
 // Loaded on demand (KaTeX is large), so the card shows the LaTeX source until
 // it arrives — see ConceptMapView.
-
-/** What a formula says without symbols; `empty` says so when it isn't written yet. */
-function PlainWords({ text, empty = false }: { text?: string; empty?: boolean }) {
-  if (!text?.trim() && !empty) return null;
-  return (
-    <p className="concept-plain">
-      <span className="concept-plain-label">In plain words: </span>
-      {text?.trim() ? <InlineText source={text} /> : <span className="concept-empty">not written yet.</span>}
-    </p>
-  );
-}
-
-function Variables({ variables }: { variables: EquationVariable[] }) {
-  return (
-    <dl className="concept-variables">
-      {variables.map((v, i) => (
-        <div key={`${v.symbol}-${i}`} className="concept-variable">
-          <dt>
-            <MathText tex={v.symbol} />
-          </dt>
-          <dd>
-            {v.meaning}
-            {v.plain && <span className="concept-variable-plain">{v.plain}</span>}
-          </dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
 
 export default function EquationView({ attrs }: { attrs: EquationAttrs }) {
   return (

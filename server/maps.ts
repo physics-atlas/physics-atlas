@@ -148,7 +148,14 @@ export async function handleMaps(request: Request, url: URL, { db, user, mayCrea
     if (method === 'GET') {
       const maps = (
         await db
-          .prepare('SELECT m.id AS id, m.title AS title, mm.role AS role, m.updated_at AS updatedAt FROM maps m JOIN map_members mm ON mm.map_id = m.id WHERE mm.user_id = ? ORDER BY m.updated_at DESC')
+          // With what My maps shows of each: who owns it, how many concepts (its own and the atlas's) and members.
+          .prepare(
+            `SELECT m.id AS id, m.title AS title, mm.role AS role, m.updated_at AS updatedAt,
+               (SELECT u.github_login FROM map_members o JOIN users u ON u.id = o.user_id WHERE o.map_id = m.id AND o.role = 'owner') AS owner,
+               (SELECT COUNT(*) FROM map_items i WHERE i.map_id = m.id AND i.kind IN ('node', 'ref')) AS concepts,
+               (SELECT COUNT(*) FROM map_members x WHERE x.map_id = m.id) AS members
+             FROM maps m JOIN map_members mm ON mm.map_id = m.id WHERE mm.user_id = ? ORDER BY m.updated_at DESC`,
+          )
           .bind(me)
           .all<MapSummary>()
       ).results;

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import cytoscape from 'cytoscape';
 import type { ConceptGraph, GraphEdge, GraphNode, NodeType } from '../data/types';
 import type { ConceptOverlay } from '../community/proposals';
+import type { MapExit } from '../maps/exits';
 import type { DraftShape } from '../community/draft';
 import { assumedConceptIds, buildConceptIndex, EDGE_LABEL_FONT, edgeWeight, labelSize, lonelyLine, relationFontSize, revealZoom } from '../graph/concepts';
 import type { ConceptIndex } from '../graph/concepts';
@@ -78,6 +79,44 @@ export interface Picking {
   inMap: Set<string>;
   unconnected: Set<string>;
   linkIds: Set<string>;
+}
+
+/** How far a stub to the atlas reaches past its concept's circle, in screen px. */
+const EXIT_STUB = 44;
+
+/**
+ * Directions (radians, model space) for k stubs off a concept: each in turn takes the
+ * widest gap from its relations on the map and the stubs before it, leaning away from
+ * the map's middle so stubs point outwards.
+ */
+function stubAngles(n: cytoscape.NodeSingular, k: number, middle: { x: number; y: number }): number[] {
+  const p = n.position();
+  const taken = n
+    .neighborhood('node')
+    .filter((m) => m.visible())
+    .map((m) => {
+      const q = (m as cytoscape.NodeSingular).position();
+      return Math.atan2(q.y - p.y, q.x - p.x);
+    });
+  const away = Math.atan2(p.y - middle.y, p.x - middle.x);
+  const apart = (a: number, b: number) => {
+    const d = Math.abs(a - b) % (2 * Math.PI);
+    return Math.min(d, 2 * Math.PI - d);
+  };
+  const out: number[] = [];
+  for (let i = 0; i < k; i++) {
+    let best = away;
+    let bestScore = -Infinity;
+    for (let c = 0; c < 48; c++) {
+      const a = (c / 48) * 2 * Math.PI - Math.PI;
+      const near = [...taken, ...out];
+      const gap = near.length ? Math.min(...near.map((b) => apart(a, b))) : Math.PI;
+      const score = Math.min(gap, Math.PI / 2) + 0.35 * Math.cos(a - away);
+      if (score > bestScore) [best, bestScore] = [a, score];
+    }
+    out.push(best);
+  }
+  return out;
 }
 
 export interface CommentMark {
@@ -173,6 +212,13 @@ interface GraphViewProps {
    * said in words in the concept's label as well as drawn.
    */
   picking?: Picking;
+  /**
+   * A personal map's relations that continue on the atlas (Decision 60): a short
+   * dashed stub off the concept, away from its relations in the map, ending in a
+   * button that opens the other concept on the atlas.
+   */
+  exits?: MapExit[];
+  onExit?: (exit: MapExit) => void;
   /** Highlight concepts of these types: the rest fade (and every relation not between two of them); null: none */
   typeFilter?: Set<NodeType> | null;
   /** The relation whose card is open: drawn like a hovered one, its two concepts with it. */
@@ -315,6 +361,8 @@ const styleFor = (light: boolean) => {
   const edge = light ? 'rgb(70, 90, 135)' : 'rgb(160, 180, 224)';
   const edgeArrow = light ? 'rgb(60, 78, 120)' : 'rgb(178, 196, 236)';
   const edgeOpacity = light ? 'mapData(strength, 0, 1, 0.42, 0.75)' : 'mapData(strength, 0, 1, 0.3, 0.65)';
+  // An educational resource's lines: about half as strong, so the academic content leads.
+  const resourceEdgeOpacity = light ? 'mapData(strength, 0, 1, 0.2, 0.38)' : 'mapData(strength, 0, 1, 0.14, 0.32)';
   const onpath = light ? 'rgba(47, 111, 196, 0.85)' : 'rgba(143, 183, 255, 0.85)';
   const onpathArrow = light ? 'rgba(47, 111, 196, 0.9)' : 'rgba(143, 183, 255, 0.9)';
   const silver = light ? '#7d8db0' : '#cdd6e8';
@@ -620,6 +668,7 @@ const styleFor = (light: boolean) => {
       'transition-duration': fadeDuration,
     },
   },
+  { selector: 'edge.concept-edge.resource-edge', style: { 'line-opacity': resourceEdgeOpacity } },
   {
     selector: 'edge.onpath',
     style: {
@@ -1080,9 +1129,11 @@ function conceptElements(
   index: ConceptIndex,
   iconColor: string,
 ): cytoscape.ElementDefinition[] {
+  // Educational resources' lines recede: they point to material, not the physics itself.
+  const resources = new Set(graph.nodes.filter((n) => n.type === 'resource').map((n) => n.id));
   return [
     ...graph.nodes.map((n) => conceptNodeElement(n, index.degree.get(n.id) ?? 0, iconColor)),
-    ...graph.edges.map((e) => conceptEdgeElement(e)),
+    ...graph.edges.map((e) => conceptEdgeElement(e, resources.has(e.source) || resources.has(e.target) ? 'resource-edge' : '')),
   ];
 }
 
@@ -1192,6 +1243,8 @@ export default function GraphView({
   onMark,
   picking,
   typeFilter = null,
+  exits,
+  onExit,
 }: GraphViewProps) {
   // With the clustered arrangement switched off, every map shows Even.
   const arrangement: Arrangement = CLUSTERED_LAYOUT ? chosenArrangement : 'even';
@@ -1215,6 +1268,8 @@ export default function GraphView({
   const bubbleRefs = useRef(new Map<string, HTMLButtonElement>());
   /** Comment marks, by "kind:id", placed with the bubbles. */
   const markRefs = useRef(new Map<string, HTMLButtonElement>());
+  const exitRefs = useRef(new Map<string, HTMLButtonElement>());
+  const exitLineRefs = useRef(new Map<string, SVGLineElement>());
   const placeBubblesRef = useRef<(() => void) | null>(null);
   /** Relation names a circle still covers, by edge id (with who covers them) — the safety net. */
   const coversRef = useRef(new Map<string, string[]>());
@@ -1511,6 +1566,43 @@ export default function GraphView({
         el.hidden = gone || x < insets.left || y < 0 || x > cy.width() - insets.right || y > cy.height();
         el.style.left = `${x}px`;
         el.style.top = `${y}px`;
+      }
+      // Stubs out to the atlas: from the circle's edge, into the widest gaps between its relations
+      // in the map (leaning away from the map's middle); hidden with their concept.
+      const byFrom = new Map<string, string[]>();
+      for (const key of exitRefs.current.keys()) {
+        const from = key.slice(0, key.indexOf('>'));
+        byFrom.set(from, [...(byFrom.get(from) ?? []), key]);
+      }
+      if (byFrom.size) {
+        const box = cy.nodes('.concept-node').boundingBox();
+        const middle = { x: (box.x1 + box.x2) / 2, y: (box.y1 + box.y2) / 2 };
+        for (const [from, keys] of byFrom) {
+          const n = cy.$id(from);
+          const gone =
+            n.empty() || !n.visible() || ['zoom-hidden', 'zoom-past', 'layer-hidden'].some((c) => n.hasClass(c));
+          const angles = gone ? [] : stubAngles(n, keys.length, middle);
+          const p = n.renderedPosition();
+          const r = ((n.data('radius') as number) ?? 0) * z;
+          keys.forEach((key, i) => {
+            const el = exitRefs.current.get(key)!;
+            const line = exitLineRefs.current.get(key);
+            const a = angles[i] ?? 0;
+            const [ux, uy] = [Math.cos(a), Math.sin(a)];
+            const [x2, y2] = [p.x + ux * (r + EXIT_STUB), p.y + uy * (r + EXIT_STUB)];
+            const off = gone || x2 < insets.left || y2 < 0 || x2 > cy.width() - insets.right || y2 > cy.height();
+            el.hidden = off;
+            el.style.left = `${x2}px`;
+            el.style.top = `${y2}px`;
+            if (line) {
+              line.setAttribute('visibility', off ? 'hidden' : 'visible');
+              line.setAttribute('x1', String(p.x + ux * r));
+              line.setAttribute('y1', String(p.y + uy * r));
+              line.setAttribute('x2', String(x2));
+              line.setAttribute('y2', String(y2));
+            }
+          });
+        }
       }
     };
     placeBubblesRef.current = placeBubbles;
@@ -1965,7 +2057,7 @@ export default function GraphView({
       applyFadeRef.current?.();
     }
     placeBubblesRef.current?.();
-  }, [lonely, marks]);
+  }, [lonely, marks, exits]);
 
   // Apply selection/path highlighting without re-layout
   useEffect(() => {
@@ -2177,6 +2269,50 @@ export default function GraphView({
               title={`${m.count} open ${m.count === 1 ? 'comment' : 'comments'}`}
             >
               {m.count}
+            </button>
+          ))}
+        </div>
+      )}
+      {exits && exits.length > 0 && (
+        <div className="graph-bubbles graph-exits" role="group" aria-label="Relations that continue on the atlas">
+          <svg className="graph-exit-lines" aria-hidden>
+            {exits.map((x) => (
+              <line
+                key={`${x.from}>${x.to}`}
+                visibility="hidden"
+                ref={(el) => {
+                  const key = `${x.from}>${x.to}`;
+                  if (el) exitLineRefs.current.set(key, el);
+                  else exitLineRefs.current.delete(key);
+                }}
+              />
+            ))}
+          </svg>
+          {exits.map((x) => (
+            <button
+              key={`${x.from}>${x.to}`}
+              type="button"
+              className={`graph-exit${x.more ? ' graph-exit-more' : ''}`}
+              hidden
+              style={{ ['--exit-color' as string]: TYPE_COLORS[x.type] }}
+              ref={(el) => {
+                const key = `${x.from}>${x.to}`;
+                if (el) exitRefs.current.set(key, el);
+                else exitRefs.current.delete(key);
+              }}
+              onClick={() => onExit?.(x)}
+              aria-label={
+                x.more
+                  ? `${x.fromLabel}: ${x.more} more relations on the atlas. Open it on the atlas`
+                  : `${x.label}, related to ${x.fromLabel} on the atlas. Open it on the atlas`
+              }
+            >
+              <span className="graph-exit-dot" aria-hidden>
+                {x.more ? `+${x.more}` : ''}
+              </span>
+              <span className="graph-exit-label" aria-hidden>
+                {x.more ? `${x.more} more on the atlas` : `${x.label} (on the atlas)`}
+              </span>
             </button>
           ))}
         </div>

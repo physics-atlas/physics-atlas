@@ -377,7 +377,12 @@ fluff. Layer 1 is the concept's kind; layers 2 and 3 are tags, several words per
 "expressions": [
   { "tex": "E" },
   { "tex": "E = T + V", "note": "in a suitable mechanical model" },
-  { "tex": "E = mc^2", "note": "rest energy" }
+  {
+    "tex": "E = mc^2",
+    "note": "rest energy",
+    "plain": "Mass at rest holds energy.",
+    "variables": [{ "symbol": "m", "meaning": "rest mass" }, { "symbol": "c", "meaning": "speed of light in vacuum" }]
+  }
 ]
 ```
 
@@ -394,7 +399,8 @@ with none. (Until 2026-11-25 these were `physicalRole` and `mathematicalCharacte
 validator now asks for `tags` instead.)
 
 `expressions`: how it's written. An expression's `tex` is LaTeX (checked to typeset), its
-`note` plain words; the list is non-empty when present. The physical domain is the
+`note` where that form applies; optionally `plain`, what it says in plain words (Markdown), and
+`variables`, as an equation's (`{ symbol, meaning, plain? }`). The list is non-empty when present. The physical domain is the
 concept's `attrs.domain`. The card and page show **Physical role**, **Mathematical
 character**, the physical domain and the expressions, only when there are any.
 

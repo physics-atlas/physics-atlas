@@ -499,6 +499,10 @@ describe.skipIf(!sqlite)('saved personal maps (Decision 50, Phase 2)', () => {
     expect((await req('Bob', 'POST', `/api/maps/${id}/members`, { login: 'cleo', role: 'editor' })).status).toBe(403);
     const saved = await (await req('Bob', 'POST', `/api/maps/${id}/save`, { base: 0, changes: [ref('velocity_7r85'), ref('four_velocity')] })).json();
     expect(saved).toMatchObject({ revision: 1, role: 'editor', map: { refs: ['four_velocity', 'velocity_7r85'] } });
+    // My maps: what each is, at a glance.
+    expect((await (await req('cleo', 'GET', '/api/maps')).json()).maps).toMatchObject([
+      { id, role: 'viewer', owner: 'ada', concepts: 2, members: 3 },
+    ]);
     expect((await req('cleo', 'POST', `/api/maps/${id}/save`, { base: 1, changes: [ref('force_q27c')] })).status).toBe(403);
     expect((await (await req('cleo', 'GET', `/api/maps/${id}`)).json()).map.refs).toEqual(['four_velocity', 'velocity_7r85']);
     expect(db.raw.prepare('SELECT revision, user_id, changed FROM map_revisions').all()).toEqual([

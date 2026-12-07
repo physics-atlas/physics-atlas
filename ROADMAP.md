@@ -6,6 +6,39 @@
 
 <!-- ROADMAP-INSERT-HERE: planner inserts new entries directly below this line, newest first -->
 
+## feature-89: My maps as rows; expressions with variables; quieter resources; learning goals without ratings
+
+**Status:** ✅ Implemented <!-- status-line: feature-89 -->
+**Planned:** 2026-12-07 — requested: My maps as option 1 (rich rows) with option 3 (grouped), option 2 (previews) kept on the backlog; mathematical expressions with variables and descriptions; no importance and generality when creating or editing learning goals; educational resources' lines fainter than the others
+**Implemented:** 2026-12-07
+
+### Implemented
+- Decision 61. `MapsView`: **Your maps** / **Shared with you**, a row per map (title; role chip, owner, concepts, members, last change); `GET /api/maps` sends `owner`, `concepts`, `members`; previews → BACKLOG feature-90
+- `MathExpression.plain` / `.variables`: the editor (`PlainWords`, `VariableRows` per expression), the draft (kept, cleaned, checked; older drafts read), proposals' change rows, the validator, the card (`FormulaParts`, shared with `EquationView`)
+- `DraftEditor`: no importance or generality for learning goals (the concept's own, and per relation: `SHOW_GOAL_RATINGS`)
+- `GraphView`: `.resource-edge` at about half strength
+- Fixed: the validator's tag check (`/s+/` for `/\s+/`) refused every tag with an "s" in it (Observational, Measurement, Tensor)
+- Tests: server list fields; draft expressions with plain words and variables; smoke: My maps' groups and row
+
+### Review
+Not run — direct session.
+
+
+## feature-88: stubs out to the atlas; the map's panels in the card's colours
+
+**Status:** ✅ Implemented <!-- status-line: feature-88 -->
+**Planned:** 2026-12-01 — requested: optionally show, at the edges of a personal map, stubs in the direction of its concepts' other connections, with a button to follow them on the atlas; more coloured elements in the personal map area, in the style of the concept card
+**Implemented:** 2026-12-01
+
+### Implemented
+- Decision 60: `src/maps/exits.ts` (`atlasExits`), `GraphView` `exits` / `onExit` (dashed stubs, type-coloured dots, **+N**), `ConceptMapView` **Atlas connections** switch; a dot opens the concept on the atlas
+- `.map-section-title` (Contents, From the atlas, Members, Share with a link, Course goals, Picked), `TypeBadge` beside concept names in the panel and the picker, `.role-chip` in the members list and on My maps
+- Tests: `src/maps/exits.test.ts`; smoke: the stubs show, one opens its concept on the atlas
+
+### Review
+Not run — direct session.
+
+
 ## feature-87: highlight by kind; "Create a new concept"; adding several moved
 
 **Status:** ✅ Implemented <!-- status-line: feature-87 -->

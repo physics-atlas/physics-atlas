@@ -6,7 +6,50 @@ import type { MapSummary } from '../maps/api';
 import { isPlainClick, mapHref } from '../lib/pageLinks';
 
 // "My maps" (Decision 50, Phase 2): the personal maps someone is a member of,
-// and — for those marked "maps" in community/experts.json — a new one.
+// and — for those marked "maps" in community/experts.json — a new one. Each map is
+// one row, all of it a link: its title, then its role, size and last change; those
+// they own first, then those shared with them (Decision 61).
+
+const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
+
+/** "today", "yesterday", "3 days ago", "2 months ago"… */
+function updatedAgo(iso: string, now = Date.now()): string {
+  const days = Math.floor((now - Date.parse(iso)) / 86_400_000);
+  if (!Number.isFinite(days)) return '';
+  const say = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
+  if (days < 30) return say.format(-Math.max(days, 0), 'day');
+  if (days < 365) return say.format(-Math.floor(days / 30), 'month');
+  return say.format(-Math.floor(days / 365), 'year');
+}
+
+function MapRows({ maps, onOpen, shared }: { maps: MapSummary[]; onOpen: (id: string) => void; shared: boolean }) {
+  return (
+    <ul className="maps-list">
+      {maps.map((m) => (
+        <li key={m.id}>
+          <a
+            className="maps-row"
+            href={mapHref(m.id)}
+            onClick={(e) => {
+              if (!isPlainClick(e)) return;
+              e.preventDefault();
+              onOpen(m.id);
+            }}
+          >
+            <span className="maps-row-title">{m.title}</span>
+            <span className="maps-row-meta">
+              <span className={`role-chip role-chip-${m.role}`}>{ROLE_LABELS[m.role]}</span>
+              {shared && m.owner && <span>by @{m.owner}</span>}
+              {typeof m.concepts === 'number' && <span>{plural(m.concepts, 'concept')}</span>}
+              {typeof m.members === 'number' && <span>{plural(m.members, 'member')}</span>}
+              {m.updatedAt && <span>updated {updatedAgo(m.updatedAt)}</span>}
+            </span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 interface MapsViewProps {
   /** Who is signed in; null while unknown or without a backend */
@@ -22,6 +65,9 @@ export default function MapsView({ me, onOpen }: MapsViewProps) {
   const titleId = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const signedIn = Boolean(me?.user);
+  const owned = maps?.filter((m) => m.role === 'owner') ?? [];
+  const shared = maps?.filter((m) => m.role !== 'owner') ?? [];
+  const ids = { owned: useId(), shared: useId() };
 
   useEffect(() => {
     document.title = 'My maps — Physics Atlas';
@@ -66,24 +112,21 @@ export default function MapsView({ me, onOpen }: MapsViewProps) {
         )}
         {signedIn && maps === null && !error && <p>Loading your maps…</p>}
         {maps && maps.length === 0 && <p>You’re not a member of any map yet.</p>}
-        {maps && maps.length > 0 && (
-          <ul className="maps-list">
-            {maps.map((m) => (
-              <li key={m.id}>
-                <a
-                  href={mapHref(m.id)}
-                  onClick={(e) => {
-                    if (!isPlainClick(e)) return;
-                    e.preventDefault();
-                    onOpen(m.id);
-                  }}
-                >
-                  {m.title}
-                </a>{' '}
-                <span className="map-panel-role">({ROLE_LABELS[m.role]})</span>
-              </li>
-            ))}
-          </ul>
+        {owned.length > 0 && (
+          <section className="maps-group" aria-labelledby={ids.owned}>
+            <h2 className="map-panel-heading map-section-title" id={ids.owned}>
+              Your maps ({owned.length})
+            </h2>
+            <MapRows maps={owned} onOpen={onOpen} shared={false} />
+          </section>
+        )}
+        {shared.length > 0 && (
+          <section className="maps-group" aria-labelledby={ids.shared}>
+            <h2 className="map-panel-heading map-section-title" id={ids.shared}>
+              Shared with you ({shared.length})
+            </h2>
+            <MapRows maps={shared} onOpen={onOpen} shared />
+          </section>
         )}
         {me?.canMakeMaps && (
           <form

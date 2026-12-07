@@ -116,6 +116,11 @@ export interface MapSave {
 
 const RELATION_TYPES = Object.keys(EDGE_SENTENCE_TEMPLATES) as EdgeType[];
 const EVIDENCE_KINDS = Object.keys(EVIDENCE_LABELS) as EvidenceKind[];
+/**
+ * A learning goal's importance and generality for each concept it's a goal of: no longer
+ * asked for (2026-12). Values a relation already has are kept; switch on to ask again.
+ */
+const SHOW_GOAL_RATINGS = false;
 const EVIDENCE_PLACEHOLDERS: Record<EvidenceKind, string> = {
   arxiv: '2101.01234',
   doi: '10.1103/PhysRevD.…',
@@ -675,7 +680,7 @@ export default function DraftEditor({
                     </Field>
                   </div>
                 )}
-                {[edge.source, edge.target].some((x) => kindOf(x) === 'learning_goal') && (
+                {SHOW_GOAL_RATINGS && [edge.source, edge.target].some((x) => kindOf(x) === 'learning_goal') && (
                   <fieldset className="draft-variables">
                     <legend className="draft-label">
                       For this goal <span className="draft-optional">optional</span>
@@ -842,45 +847,50 @@ export default function DraftEditor({
           </fieldset>
         )}
 
-        <Field
-          id={fieldId('generality')}
-          label={`Generality, 1–${GENERALITY_MAX}`}
-          hint={`How broad the idea is: 1 is very specific, ${GENERALITY_MAX} very general. On the map it sets the size of the circle, from small (1) to 40 times larger (${GENERALITY_MAX}) — watch your draft grow or shrink.`}
-          optional
-        >
-          <input
+        {/* A learning goal's size and zoom depth come from the concepts it's a goal of, not from the form. */}
+        {draft.type !== 'learning_goal' && (
+          <>
+          <Field
             id={fieldId('generality')}
-            className="draft-input draft-number"
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={GENERALITY_MAX}
-            step={1}
-            value={draft.generality ?? ''}
-            onChange={(e) => set('generality', e.target.value === '' ? undefined : Number(e.target.value))}
-            aria-describedby={fieldId('generality-hint')}
-          />
-        </Field>
-        <Field
-          id={fieldId('importance')}
-          label={`Importance, 1–${IMPORTANCE_MAX}`}
-          hint={`How much of a landmark it is. On the map it sets how close you have to zoom before it appears: ${IMPORTANCE_MAX} always shows, 8 shows on the whole map, and each step lower needs about a 1.5× closer look, so 1 only appears when you're right next to it.`}
-          optional
-        >
-          <input
+            label={`Generality, 1–${GENERALITY_MAX}`}
+            hint={`How broad the idea is: 1 is very specific, ${GENERALITY_MAX} very general. On the map it sets the size of the circle, from small (1) to 40 times larger (${GENERALITY_MAX}) — watch your draft grow or shrink.`}
+            optional
+          >
+            <input
+              id={fieldId('generality')}
+              className="draft-input draft-number"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={GENERALITY_MAX}
+              step={1}
+              value={draft.generality ?? ''}
+              onChange={(e) => set('generality', e.target.value === '' ? undefined : Number(e.target.value))}
+              aria-describedby={fieldId('generality-hint')}
+            />
+          </Field>
+          <Field
             id={fieldId('importance')}
-            className="draft-input draft-number"
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={IMPORTANCE_MAX}
-            step={1}
-            value={draft.importance ?? ''}
-            onChange={(e) => set('importance', e.target.value === '' ? undefined : Number(e.target.value))}
-            aria-describedby={fieldId('importance-hint')}
-          />
-        </Field>
-        <p className="draft-hint">Leave either empty and the curator sets it.</p>
+            label={`Importance, 1–${IMPORTANCE_MAX}`}
+            hint={`How much of a landmark it is. On the map it sets how close you have to zoom before it appears: ${IMPORTANCE_MAX} always shows, 8 shows on the whole map, and each step lower needs about a 1.5× closer look, so 1 only appears when you're right next to it.`}
+            optional
+          >
+            <input
+              id={fieldId('importance')}
+              className="draft-input draft-number"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={IMPORTANCE_MAX}
+              step={1}
+              value={draft.importance ?? ''}
+              onChange={(e) => set('importance', e.target.value === '' ? undefined : Number(e.target.value))}
+              aria-describedby={fieldId('importance-hint')}
+            />
+          </Field>
+          <p className="draft-hint">Leave either empty and the curator sets it.</p>
+          </>
+        )}
       </section>
 
       <section className="rel-block draft-section" aria-labelledby={fieldId('h-assumes')}>
@@ -1948,7 +1958,10 @@ function CharacterFields({
         <legend className="draft-label">
           Mathematical expressions <span className="draft-optional">optional</span>
         </legend>
-        <p className="draft-hint">How it is written, in LaTeX, each with where that form applies when it doesn’t always.</p>
+        <p className="draft-hint">
+          How it is written, in LaTeX, each with where that form applies when it doesn’t always, what it says in plain words
+          and its variables.
+        </p>
         {draft.expressions.map((x, i) => (
           <div key={i} className="draft-relation draft-representation">
             <Field id={fieldId(`expressions-${i}`)} label={`Expression ${i + 1} (LaTeX)`}>
@@ -1963,6 +1976,15 @@ function CharacterFields({
                 onChange={(e) => setExpression(i, { note: e.target.value })}
               />
             </Field>
+            <PlainWords id={fieldId(`expression-plain-${i}`)} value={x.plain} onChange={(plain) => setExpression(i, { plain })} />
+            <VariableRows
+              title="Its variables"
+              equation={x.tex}
+              variables={x.variables}
+              onChange={(variables) => setExpression(i, { variables })}
+              idBase={fieldId(`expression-${i}-var`)}
+              focusId={fieldId(`expression-${i}-variables`)}
+            />
             <div className="draft-row-actions">
               <button
                 type="button"
@@ -1977,7 +1999,7 @@ function CharacterFields({
         <button
           type="button"
           className="draft-button"
-          onClick={() => update((d) => ({ ...d, expressions: [...d.expressions, { tex: '', note: '' }] }))}
+          onClick={() => update((d) => ({ ...d, expressions: [...d.expressions, { tex: '', note: '', plain: '', variables: [] }] }))}
         >
           Add an expression
         </button>
