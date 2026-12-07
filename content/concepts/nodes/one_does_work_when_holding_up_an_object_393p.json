@@ -1,0 +1,10 @@
+{
+  "id": "one_does_work_when_holding_up_an_object_393p",
+  "label": "One does work when holding up an object against gravity",
+  "type": "misconception",
+  "importance": 6,
+  "generality": 2,
+  "attrs": {
+    "description": "In everyday life we relate the word \"work\" to putting in effort for something to happen. This leads us to imagine that it would have a similar meaning in physics. However Work has more to do with *transfer* of energy in relation to the objects you are considering. so if you are holding an object still its energy doesn't change so no work is done. (although there is energy being transferred inside your body to keep your arm up this is a more complex process that cannot be decribed using Work.\n\nExamples:  When accelerating horizontally the accelerating force does work on the object. When moving at a constant speed the force you are using to move the object is doing work against the air particles."
+  }
+}
