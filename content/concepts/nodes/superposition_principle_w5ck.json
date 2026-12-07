@@ -1,0 +1,10 @@
+{
+  "id": "superposition_principle_w5ck",
+  "label": "Superposition principle",
+  "type": "learning_goal",
+  "importance": 5,
+  "generality": 2,
+  "attrs": {
+    "description": "I can apply the \"Superpositionsprinzip\" to split the motion into independent directions in order to determine trajectories of a falling object in 2D."
+  }
+}
