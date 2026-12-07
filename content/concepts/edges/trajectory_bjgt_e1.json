@@ -1,0 +1,6 @@
+{
+  "id": "trajectory_bjgt_e1",
+  "source": "trajectory_bjgt",
+  "target": "position_28im",
+  "relationship": "depends on"
+}
