@@ -1,0 +1,22 @@
+{
+  "id": "kinematics_4ats",
+  "label": "Kinematics",
+  "type": "method",
+  "importance": 8,
+  "generality": 6,
+  "tags": {
+    "semantic": [
+      "Geometrical"
+    ],
+    "representation": [
+      "Vector",
+      "Scalar",
+      "Function",
+      "Field"
+    ]
+  },
+  "attrs": {
+    "description": "The geometric description of movement, i.e. describing change of position with vectors.\n\nThe categorization of this node is not perfect at time of creation, but its closest to a methodology.",
+    "domain": "Astrophysics / Classical mechanics / Cosmology / General relativity / Kinetic theory / Nuclear physics / Quantum mechanics / Relativistic fluid dynamics / Relativity / Special relativity / Statistical physics / Wave physics"
+  }
+}
