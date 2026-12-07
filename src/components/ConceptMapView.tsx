@@ -28,7 +28,7 @@ import { useDrafts } from '../community/useDraft';
 import { similarLabels } from '../graph/conflicts';
 import { buildConceptIndex, conceptPathFor, neighborsOf, splitFluff } from '../graph/concepts';
 import type { ConceptIndex, ConceptMap } from '../graph/concepts';
-import { TYPE_COLORS, TYPE_GROUPS, TYPE_ORDER } from '../graph/typeColors';
+import { FILTER_GROUPS, TYPE_COLORS, TYPE_ORDER } from '../graph/typeColors';
 import type { Progress } from '../lib/useProgress';
 import ConceptCard, { CONCEPT_CARD_TITLE_ID, EDGE_CARD_TITLE_ID } from './ConceptCard';
 import GraphView from './GraphView';
@@ -41,6 +41,7 @@ import { resourceMeta } from '../graph/cardSections';
 import { fittingRelation } from '../community/relationRules';
 import type { SearchEntry } from './SearchBox';
 import TypeBadge from './TypeBadge';
+import TypeFilterMenu from './TypeFilterMenu';
 import { isPlainClick, pageHref } from '../lib/pageLinks';
 import { MapScope } from '../lib/mapScope';
 import { completedPrefix } from '../maps/map';
@@ -122,7 +123,6 @@ export interface MapEditing {
 }
 
 /** The type filter's three families (the legend's groups, without fun mode's). */
-const FILTER_GROUPS = ['knowledge', 'research', 'learning'].map((key) => TYPE_GROUPS.find((g) => g.key === key)!);
 
 interface ConceptMapViewProps {
   graph: ConceptGraph;
@@ -1119,23 +1119,7 @@ export default function ConceptMapView({
                   Atlas connections
                 </button>
               )}
-              <span className="graph-control-group" role="group" aria-label="Highlight concepts by kind; the others fade">
-                <span className="graph-control-caption" aria-hidden>
-                  Highlight
-                </span>
-                {FILTER_GROUPS.map((g) => (
-                  <button
-                    key={g.key}
-                    type="button"
-                    className="graph-control graph-control-text"
-                    aria-pressed={typeFilter.includes(g.key)}
-                    onClick={() => setTypeFilter((f) => (f.includes(g.key) ? f.filter((k) => k !== g.key) : [...f, g.key]))}
-                    title={`Highlight ${g.label.toLowerCase()} concepts (${g.types.map((t) => NODE_TYPE_LABELS[t].toLowerCase()).join(', ')}); the others fade`}
-                  >
-                    {g.label}
-                  </button>
-                ))}
-              </span>
+              <TypeFilterMenu value={typeFilter} onChange={setTypeFilter} />
               {CLUSTERED_LAYOUT && <span className="graph-control-group" role="group" aria-label="Arrangement of the map">
                 {ARRANGEMENTS.map((a) => (
                   <button

@@ -94,6 +94,8 @@ sophie_scicom/
   **For now Even is the only one** (`CLUSTERED_LAYOUT = false` in `conceptLayout.ts`): the clustered
   search is skipped at build time and its switch hidden; the code stays. Even's last step takes out
   crossings between relations of the same standing, zoom level by zoom level (Decision 54).
+  Learning concepts (goals, resources, misconceptions) are left out of the search and placed
+  afterwards around the concept they hang off (`src/graph/satellites.ts`, Decision 62).
 
 ## Subsystems (scope selection for the live-qa agent)
 

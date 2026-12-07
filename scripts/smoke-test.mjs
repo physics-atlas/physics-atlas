@@ -173,29 +173,69 @@ if (viewOn.zoom !== viewOff.zoom || Math.abs(viewOn.pan.x - viewOff.pan.x) > 0.5
   errors.push('clicking off a concept moved the view');
 if (!guide.hidden || guide.button !== 'Atlas guide') errors.push(`the map guide didn't step aside: ${JSON.stringify(guide)}`);
 
-// --- Filter by kind: one of the three families highlighted, the rest faded, nothing removed ---
+// --- Filter by: a menu of the three families; the chosen ones and their direct
+//     connections stand out, the rest fades, nothing is removed, and clearing
+//     leaves nothing marked (Learning on, off, then Knowledge on, off) ---
 {
   const before = await page.evaluate(() => window.__cy.nodes().length);
-  const pressLearning = () =>
-    page.evaluate(() => {
-      const b = [...document.querySelectorAll('.graph-controls button')].find((x) => x.textContent === 'Learning');
-      b?.click();
-      return Boolean(b);
-    });
-  const found = await pressLearning();
+  await page.evaluate(() => document.querySelector('.graph-filter-button')?.click());
+  await new Promise((r) => setTimeout(r, 300));
+  const opened = await page.evaluate(() => document.querySelector('.graph-filter-button')?.getAttribute('aria-expanded'));
+  const menuShown = await page.evaluate(() => getComputedStyle(document.querySelector('.graph-filter-menu')).visibility);
+  const choose = (label) =>
+    page.evaluate((l) => {
+      const box = [...document.querySelectorAll('.graph-filter-option')].find((o) => o.textContent.startsWith(l))?.querySelector('input');
+      box?.click();
+      return Boolean(box);
+    }, label);
+  const found = await choose('Learning');
   await page.waitForFunction(() => window.__cy.nodes('.type-match').length > 0, { timeout: 5000 }).catch(() => {});
-  const filtered = await page.evaluate(() => ({
-    pressed: [...document.querySelectorAll('.graph-controls button')].find((x) => x.textContent === 'Learning')?.getAttribute('aria-pressed'),
+  const learning = ['learning_goal', 'resource', 'misconception'];
+  const filtered = await page.evaluate((learning) => ({
+    button: document.querySelector('.graph-filter-button')?.textContent,
     nodes: window.__cy.nodes().length,
-    wrongMatch: window.__cy.nodes('.type-match').filter((n) => !['learning_goal', 'resource', 'misconception'].includes(n.data('type'))).length,
+    wrongMatch: window.__cy.nodes('.type-match').filter((n) => !learning.includes(n.data('type'))).length,
     matched: window.__cy.nodes('.type-match').length,
+    near: window.__cy.nodes('.type-near').length,
+    links: window.__cy.edges('.type-link').length,
+    strayLinks: window.__cy.edges('.type-link').filter((e) => !e.source().hasClass('type-match') && !e.target().hasClass('type-match')).length,
     faded: window.__cy.nodes('.type-faded').length,
-  }));
+  }), learning);
   await page.screenshot({ path: `${OUT}/concepts-filter.png` });
-  await pressLearning();
-  const cleared = await page.evaluate(() => window.__cy.nodes('.type-match, .type-faded').length);
-  if (!found || filtered.pressed !== 'true' || filtered.nodes !== before || filtered.wrongMatch || !filtered.matched || !filtered.faded || cleared)
-    errors.push(`the type filter: ${JSON.stringify({ found, filtered, cleared })}`);
+  await choose('Learning');
+  await choose('Knowledge');
+  await new Promise((r) => setTimeout(r, 300));
+  const knowledge = await page.evaluate((learning) => ({
+    matched: window.__cy.nodes('.type-match').length,
+    learningMatched: window.__cy.nodes('.type-match').filter((n) => learning.includes(n.data('type'))).length,
+  }), learning);
+  await choose('Knowledge');
+  await page.keyboard.press('Escape');
+  await new Promise((r) => setTimeout(r, 300));
+  const cleared = await page.evaluate(() => ({
+    marked: window.__cy.elements('.type-match, .type-near, .type-link, .type-faded').length,
+    expanded: document.querySelector('.graph-filter-button')?.getAttribute('aria-expanded'),
+    button: document.querySelector('.graph-filter-button')?.textContent,
+  }));
+  if (
+    opened !== 'true' ||
+    menuShown !== 'visible' ||
+    !found ||
+    filtered.button !== 'Filter by: Learning▾' ||
+    filtered.nodes !== before ||
+    filtered.wrongMatch ||
+    !filtered.matched ||
+    !filtered.near ||
+    !filtered.links ||
+    filtered.strayLinks ||
+    !filtered.faded ||
+    !knowledge.matched ||
+    knowledge.learningMatched ||
+    cleared.marked ||
+    cleared.expanded !== 'false' ||
+    cleared.button !== 'Filter by▾'
+  )
+    errors.push(`the type filter: ${JSON.stringify({ opened, menuShown, found, filtered, knowledge, cleared })}`);
 }
 
 // --- Fun mode: off by default; lonely concepts get speech bubbles, fluff appears,

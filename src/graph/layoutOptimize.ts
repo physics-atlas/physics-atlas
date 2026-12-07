@@ -90,7 +90,7 @@ const LINK_GAP = SPACING * EDGE_ROOM;
 export const labelRoom = (radiusA: number, radiusB: number, label: SegmentLabel | undefined): number =>
   radiusA + radiusB + (label ? label.length + (label.arrow ?? 0) + 2 * LABEL_MARGIN : 0);
 
-interface LabelFrame {
+export interface LabelFrame {
   cx: number;
   cy: number;
   ux: number;
@@ -102,7 +102,7 @@ interface LabelFrame {
   visible: number;
 }
 
-function labelFrame(a: Pos, b: Pos, ra: number, rb: number, label: SegmentLabel): LabelFrame | null {
+export function labelFrame(a: Pos, b: Pos, ra: number, rb: number, label: SegmentLabel): LabelFrame | null {
   const d = Math.hypot(b.x - a.x, b.y - a.y);
   if (d < 1e-6) return null;
   const ux = (b.x - a.x) / d, uy = (b.y - a.y) / d;
@@ -146,7 +146,7 @@ function frameHitsRect(f: LabelFrame, x1: number, y1: number, x2: number, y2: nu
 const NAME_BELOW_MIN = 4;
 
 /** Does this node — its circle, or its own name under it — cover the relation name? */
-const coversName = (f: LabelFrame, p: Pos, b: NodeBox): boolean =>
+export const coversName = (f: LabelFrame, p: Pos, b: NodeBox): boolean =>
   frameHitsCircle(f, p, b.radius) ||
   // A name under the circle — not just its border, which a measured box includes.
   (b.bottom > b.radius + NAME_BELOW_MIN && frameHitsRect(f, p.x + b.left, p.y + b.radius, p.x + b.right, p.y + b.bottom));

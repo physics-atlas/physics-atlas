@@ -19,6 +19,9 @@ import {
 } from './concepts';
 import { arrangeComponent, better, clearance, createRng, layoutKey, packComponents, scoreLayout, SPACING, untangle } from './layoutOptimize';
 import { clearLines } from './evenLayout';
+import { placeSatellites } from './satellites';
+import type { Satellite } from './satellites';
+import { LEARNING_TYPES } from './typeColors';
 import type { NodeBox, Positions, Segment, SegmentLabel, SegmentLabels } from './layoutOptimize';
 
 /** A line's width in model px when zoomed in. */
@@ -44,6 +47,7 @@ export const SEARCH_SEEDS = 24;
 export const CLUSTERED_LAYOUT = false;
 const COMPONENT_GAP = 120 * SPACING;
 const LONE_NODE_GAP = 40 * SPACING;
+const LEARNING = new Set<string>(LEARNING_TYPES);
 
 type Measure = (line: string, font: number, italic: boolean) => number;
 
@@ -182,6 +186,8 @@ export interface ConceptComponent {
   labels: SegmentLabels;
   /** Concept → what it assumes: pulled close, never drawn */
   ties: Segment[];
+  /** Learning concepts set around the group once it's laid out (Decision 62), in placing order */
+  satellites?: Satellite[];
 }
 
 export interface ConceptLayoutInput {
@@ -206,38 +212,85 @@ export function conceptLayoutInput(graph: ConceptGraph): ConceptLayoutInput {
     assumedConceptIds(n).filter((a) => index.byId.has(a)).map((a) => [n.id, a] as Segment),
   );
   const edges = graph.edges.filter((e) => index.byId.has(e.source) && index.byId.has(e.target));
+  const pairs: Segment[] = [...edges.map((e) => [e.source, e.target] as Segment), ...ties];
   // Components join through relations and through assumptions (ties): an
   // assumed concept is laid out next to what assumes it, though no line is drawn.
-  const parent = new Map(graph.nodes.map((n) => [n.id, n.id]));
-  const find = (x: string): string => {
-    while (parent.get(x) !== x) {
-      parent.set(x, parent.get(parent.get(x)!)!);
-      x = parent.get(x)!;
-    }
-    return x;
+  const groupsOf = (ids: string[]) => {
+    const parent = new Map(ids.map((id) => [id, id]));
+    const find = (x: string): string => {
+      while (parent.get(x) !== x) {
+        parent.set(x, parent.get(parent.get(x)!)!);
+        x = parent.get(x)!;
+      }
+      return x;
+    };
+    for (const [a, b] of pairs) if (parent.has(a) && parent.has(b)) parent.set(find(a), find(b));
+    const groups = new Map<string, string[]>();
+    for (const id of ids) groups.set(find(id), [...(groups.get(find(id)) ?? []), id]);
+    return [...groups.values()];
   };
-  for (const [a, b] of [...edges.map((e) => [e.source, e.target]), ...ties]) parent.set(find(a), find(b));
-  const groups = new Map<string, string[]>();
-  for (const n of graph.nodes) groups.set(find(n.id), [...(groups.get(find(n.id)) ?? []), n.id]);
-  const all = [...groups.values()].sort((a, b) => b.length - a.length);
-  const ends = (e: GraphEdge) => [index.byId.get(e.source)!, index.byId.get(e.target)!];
-  const components = all
+  // Learning concepts are left out of the search (Decision 62): a group of the
+  // others is laid out alone, and the learning concepts reachable from it are
+  // its satellites, placed around it afterwards (placeSatellites).
+  const learning = new Set<string>(graph.nodes.filter((n) => LEARNING.has(n.type)).map((n) => n.id));
+  const neighbours = new Map<string, string[]>();
+  for (const [a, b] of pairs) {
+    neighbours.set(a, [...(neighbours.get(a) ?? []), b]);
+    neighbours.set(b, [...(neighbours.get(b) ?? []), a]);
+  }
+  const cores = groupsOf(graph.nodes.filter((n) => !learning.has(n.id)).map((n) => n.id))
     .filter((ids) => ids.length > 1)
-    .map((ids) => {
+    .sort((a, b) => b.length - a.length);
+  const claimed = new Set(cores.flat());
+  const satelliteIds = cores.map((ids) => {
+    const order: string[] = [];
+    const queue = [...ids];
+    while (queue.length) {
+      const id = queue.shift()!;
+      for (const n of neighbours.get(id) ?? [])
+        if (learning.has(n) && !claimed.has(n)) {
+          claimed.add(n);
+          order.push(n);
+          queue.push(n);
+        }
+    }
+    return order;
+  });
+  // The rest (concepts alone but for learning concepts, and learning concepts
+  // on their own) are laid out as before.
+  const rest = groupsOf(graph.nodes.map((n) => n.id).filter((id) => !claimed.has(id)));
+  const all = [
+    ...cores.map((ids, i) => ({ ids, satellites: satelliteIds[i] })),
+    ...rest.map((ids) => ({ ids, satellites: [] as string[] })),
+  ].sort((a, b) => b.ids.length + b.satellites.length - a.ids.length - a.satellites.length);
+  const l = (n: GraphNode) => nodeLabelLayout(n, degree(n.id));
+  const nameBox = (e: GraphEdge) => {
+    const [s, t] = [index.byId.get(e.source)!, index.byId.get(e.target)!];
+    return relationLabelBox(relationText(e), [l(s).radius, l(t).radius], [l(s).importance, l(t).importance]);
+  };
+  const components = all
+    .filter(({ ids }) => ids.length > 1)
+    .map(({ ids, satellites }) => {
       const inside = new Set(ids);
-      const own = edges.filter((e) => inside.has(e.source));
+      const own = edges.filter((e) => inside.has(e.source) && inside.has(e.target));
       return {
         ids,
         segments: own.map((e) => [e.source, e.target] as Segment),
-        labels: own.map((e) => {
-          const [s, t] = ends(e);
-          const l = (n: GraphNode) => nodeLabelLayout(n, degree(n.id));
-          return relationLabelBox(relationText(e), [l(s).radius, l(t).radius], [l(s).importance, l(t).importance]);
+        labels: own.map(nameBox),
+        ties: ties.filter(([a, b]) => inside.has(a) && inside.has(b)),
+        satellites: satellites.map((id) => {
+          const lines = edges
+            .filter((e) => (e.source === id || e.target === id) && e.source !== e.target)
+            .map((e) => ({ id: e.source === id ? e.target : e.source, out: e.source === id, label: nameBox(e) }));
+          // An assumption draws no line, but may still be what it's set beside.
+          const assumed = (neighbours.get(id) ?? [])
+            .filter((n) => !lines.some((l) => l.id === n))
+            .map((n) => ({ id: n, out: true }));
+          return { id, links: [...lines, ...assumed] };
         }),
-        ties: ties.filter(([a]) => inside.has(a)),
       };
     });
-  const loneIds = all.filter((ids) => ids.length === 1).map((ids) => ids[0]);
+  const loneIds = all.filter(({ ids }) => ids.length === 1).map(({ ids }) => ids[0]);
   // The key is built from the data the sizes come from, never from measured
   // sizes: Node (the build) and a browser can differ in a float's last digit.
   const shape = graph.nodes.map((n) => [n.type, n.generality, n.importance, degree(n.id), n.label].join('/'));
@@ -302,5 +355,8 @@ export function packConceptLayout(input: ConceptLayoutInput, components: Positio
   // Between groups too: two big circles on facing edges keep their clearance.
   const biggest = Math.max(0, ...Object.values(boxes).map((b) => b.radius));
   const gap = Math.max(COMPONENT_GAP, clearance(biggest, biggest) - 2 * biggest);
-  return packComponents([...components, ...(input.loneIds.length ? [row] : [])], boxes, aspect, gap);
+  const full = components.map((pos, i) =>
+    placeSatellites(pos, input.components[i]?.satellites ?? [], boxes, input.components[i]?.segments, input.components[i]?.labels),
+  );
+  return packComponents([...full, ...(input.loneIds.length ? [row] : [])], boxes, aspect, gap);
 }

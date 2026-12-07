@@ -6,6 +6,40 @@
 
 <!-- ROADMAP-INSERT-HERE: planner inserts new entries directly below this line, newest first -->
 
+## feature-92: "Filter by" menu; filtered concepts with their connections
+
+**Status:** ✅ Implemented <!-- status-line: feature-92 -->
+**Planned:** 2026-12-07 — requested: fix a concept (Newtonian Mechanics) staying marked after Learning on/off then Knowledge; clearer controls: a **Filter by** button opening a small sliding menu of the categories; highlight the filtered concepts' first-degree connections too
+**Implemented:** 2026-12-07
+
+### Implemented
+- Decision 63. `TypeFilterMenu` (button + sliding menu, checkboxes, Clear filter, Escape / click away); `FILTER_GROUPS` moved to `typeColors.ts`
+- `GraphView`: `type-match` (ring, no underlay), `type-near` (one relation away), `type-link` (their relations), the rest `type-faded`
+- The stuck mark: not reproduced in headless Chrome (the classes cleared every time); the underlay that drew it is gone
+- Smoke: the menu opens, Learning marks only learning concepts plus neighbours and links, Learning off → Knowledge on/off leaves nothing marked, Escape closes
+- Guide: **Filter by** under "In the map view"
+- Learning concepts (feature-91) now also keep clear of relation names, theirs and others' (the smoke test found two covered); `labelFrame`, `coversName` exported from `layoutOptimize`
+
+### Review
+Not run — direct session.
+
+
+## feature-91: learning concepts placed after the layout; learning goals' lines quieter
+
+**Status:** ✅ Implemented <!-- status-line: feature-91 -->
+**Planned:** 2026-12-07 — requested: broad category filters (Learning, Knowledge, Research) that fade the others; learning goals' lines as faint as resources'; Learning concepts left out of the layout and placed afterwards close around the concept they connect to
+**Implemented:** 2026-12-07
+
+### Implemented
+- Decision 62. `conceptLayoutInput`: learning concepts leave the groups the search sees and become each group's `satellites`; `placeSatellites` (`src/graph/satellites.ts`) sets them around their concept when the layout is packed
+- `GraphView`: `.quiet-edge` (was `.resource-edge`) for learning goals' and resources' relations
+- The category filter was already there (feature-87, **Highlight** in the control bar)
+- Tests: `satellites.test.ts` (placement clear of the rest, left out of the search, placed when packed, concepts with only learning neighbours as before)
+
+### Review
+Not run — direct session.
+
+
 ## feature-89: My maps as rows; expressions with variables; quieter resources; learning goals without ratings
 
 **Status:** ✅ Implemented <!-- status-line: feature-89 -->

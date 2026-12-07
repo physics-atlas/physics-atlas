@@ -65,8 +65,9 @@ const PINNED = [
   'pick-on',
   'pick-in',
   'pick-link',
-  // A type filter: the highlighted kinds show at any zoom, even the small ones.
+  // A type filter: the chosen kinds and what they connect to show at any zoom, even the small ones.
   'type-match',
+  'type-near',
 ];
 /** Neither layer of reviewed content: the proposals and the proposer's own draft. */
 const NOT_CONFIRMED = '.overlay, .draft';
@@ -362,7 +363,7 @@ const styleFor = (light: boolean) => {
   const edgeArrow = light ? 'rgb(60, 78, 120)' : 'rgb(178, 196, 236)';
   const edgeOpacity = light ? 'mapData(strength, 0, 1, 0.42, 0.75)' : 'mapData(strength, 0, 1, 0.3, 0.65)';
   // An educational resource's lines: about half as strong, so the academic content leads.
-  const resourceEdgeOpacity = light ? 'mapData(strength, 0, 1, 0.2, 0.38)' : 'mapData(strength, 0, 1, 0.14, 0.32)';
+  const quietEdgeOpacity = light ? 'mapData(strength, 0, 1, 0.2, 0.38)' : 'mapData(strength, 0, 1, 0.14, 0.32)';
   const onpath = light ? 'rgba(47, 111, 196, 0.85)' : 'rgba(143, 183, 255, 0.85)';
   const onpathArrow = light ? 'rgba(47, 111, 196, 0.9)' : 'rgba(143, 183, 255, 0.9)';
   const silver = light ? '#7d8db0' : '#cdd6e8';
@@ -668,7 +669,7 @@ const styleFor = (light: boolean) => {
       'transition-duration': fadeDuration,
     },
   },
-  { selector: 'edge.concept-edge.resource-edge', style: { 'line-opacity': resourceEdgeOpacity } },
+  { selector: 'edge.concept-edge.quiet-edge', style: { 'line-opacity': quietEdgeOpacity } },
   {
     selector: 'edge.onpath',
     style: {
@@ -686,13 +687,24 @@ const styleFor = (light: boolean) => {
   // but sticky. Defined before hover so a live hover still wins on top.
   { selector: 'node.sel-soft', style: { opacity: 0.4 } },
   { selector: 'edge.sel-soft', style: { opacity: 0.14 } },
-  // A type filter: the chosen kinds keep full strength with a glow in their colour; the rest fade.
+  // A type filter (Decision 63): the chosen kinds get a ring in their colour; they
+  // and what they connect to keep full strength, their lines too (even quiet ones); the
+  // rest fade. No underlay: it could stay drawn after the filter was cleared.
   { selector: 'node.type-faded', style: { opacity: 0.18 } },
   { selector: 'edge.type-faded', style: { opacity: 0.08 } },
   {
     selector: 'node.type-match',
-    style: { 'underlay-color': 'data(color)', 'underlay-opacity': 0.4, 'underlay-padding': 14, 'underlay-shape': 'ellipse' },
+    style: {
+      'border-width': 2,
+      'border-color': ink,
+      'border-opacity': 0.9,
+      'outline-width': 4,
+      'outline-color': 'data(color)',
+      'outline-opacity': 0.9,
+      'outline-offset': 2,
+    },
   },
+  { selector: 'edge.type-link', style: { 'line-opacity': 1 } },
   {
     selector: 'node.sel-pre',
     style: { 'border-width': 2.5, 'border-color': silver, 'background-opacity': 0.3 },
@@ -1129,11 +1141,12 @@ function conceptElements(
   index: ConceptIndex,
   iconColor: string,
 ): cytoscape.ElementDefinition[] {
-  // Educational resources' lines recede: they point to material, not the physics itself.
-  const resources = new Set(graph.nodes.filter((n) => n.type === 'resource').map((n) => n.id));
+  // Learning goals' and educational resources' lines recede: they point to
+  // aims and material, not the physics itself (Decisions 61, 62).
+  const quiet = new Set(graph.nodes.filter((n) => n.type === 'resource' || n.type === 'learning_goal').map((n) => n.id));
   return [
     ...graph.nodes.map((n) => conceptNodeElement(n, index.degree.get(n.id) ?? 0, iconColor)),
-    ...graph.edges.map((e) => conceptEdgeElement(e, resources.has(e.source) || resources.has(e.target) ? 'resource-edge' : '')),
+    ...graph.edges.map((e) => conceptEdgeElement(e, quiet.has(e.source) || quiet.has(e.target) ? 'quiet-edge' : '')),
   ];
 }
 
@@ -2065,7 +2078,7 @@ export default function GraphView({
     if (!cy) return;
     cy.batch(() => {
       cy.elements().removeClass(
-        'chosen dimmed onpath done sel-soft sel-pre sel-post sel-assumed goal-node path-node draft-near conflict-match edge-selected edge-sel-end pick-on pick-alone pick-in pick-link type-match type-faded',
+        'chosen dimmed onpath done sel-soft sel-pre sel-post sel-assumed goal-node path-node draft-near conflict-match edge-selected edge-sel-end pick-on pick-alone pick-in pick-link type-match type-near type-link type-faded',
       );
       const near = new Set(draftNearIds);
       const similar = new Set(draftConflictIds);
@@ -2130,14 +2143,18 @@ export default function GraphView({
         }
         if (goalId) cy.$id(goalId).addClass('goal-node');
       }
-      // Filtered by type: those of the chosen types stand out, the rest fade but stay.
+      // Filtered by type: those of the chosen types and their direct connections
+      // stand out, the rest fade but stay.
       if (typeFilter) {
-        const matches = (n: cytoscape.NodeSingular) => typeFilter.has(n.data('type') as NodeType);
+        const matched = cy.nodes().filter((n) => typeFilter.has(n.data('type') as NodeType));
+        const links = matched.connectedEdges();
+        const near = links.connectedNodes();
         cy.nodes().forEach((n) => {
-          if (n.data('type') !== undefined) n.addClass(matches(n) ? 'type-match' : 'type-faded');
+          if (n.data('type') === undefined) return;
+          n.addClass(matched.has(n) ? 'type-match' : near.has(n) ? 'type-near' : 'type-faded');
         });
         cy.edges().forEach((e) => {
-          if (!matches(e.source()) || !matches(e.target())) e.addClass('type-faded');
+          e.addClass(links.has(e) ? 'type-link' : 'type-faded');
         });
       }
       // A relation's card is open: it and its two concepts stand out, the rest recede.

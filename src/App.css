@@ -1845,11 +1845,140 @@ input[type='checkbox'] {
   border-radius: 10px;
 }
 
-/* The type filter's caption: "Highlight" before its three kinds. */
-.graph-control-caption {
-  padding: 0 4px 0 8px;
+/* "Filter by": a button and the small menu that slides up from it (Decision 63). */
+.graph-filter {
+  position: relative;
+  display: inline-flex;
+}
+
+.graph-filter-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.graph-filter-caret {
+  font-size: 11px;
+  transition: transform 0.2s ease;
+}
+
+.graph-filter-button[aria-expanded='true'] .graph-filter-caret {
+  transform: rotate(180deg);
+}
+
+.graph-filter-menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  width: min(320px, calc(100vw - 32px));
+  padding: 12px;
+  background: var(--surface);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(8px);
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease,
+    visibility 0s linear 0.18s;
+}
+
+.graph-filter-menu[data-open='true'] {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease;
+}
+
+.graph-filter-menu fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.graph-filter-menu legend {
+  padding: 0;
   font-size: 13px;
+  font-weight: 600;
   color: var(--ink);
+}
+
+.graph-filter-note {
+  margin: 4px 0 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.graph-filter-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.graph-filter-option:hover {
+  background: var(--accent-soft);
+}
+
+.graph-filter-option input {
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  accent-color: var(--accent);
+}
+
+.graph-filter-text {
+  display: grid;
+  gap: 2px;
+}
+
+.graph-filter-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.graph-filter-dots {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.graph-filter-dots span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.graph-filter-description {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.graph-filter-clear {
+  margin: 6px 0 0 8px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.graph-filter-clear:hover {
+  background: var(--accent-soft);
 }
 
 /* A personal map's second way to add: under "Create a new concept". */

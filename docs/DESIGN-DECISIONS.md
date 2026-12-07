@@ -802,6 +802,22 @@ rules in BACKLOG feature-66 first).
 | Panning on a phone | A drag that starts on a concept pans the map, as one on the background does (an 8px slop keeps taps as taps). Cytoscape leaves such a drag still because the concepts can't be moved — and at the whole-map zoom on a phone the circles and their touch margin cover most of the screen, so a finger rarely found anywhere that panned. Also works around a Cytoscape 3.34 throw on a pinch that starts on a concept. |
 | Zoom-out limit | The map zooms out to half the whole-map view (`minZoom`, following the layout and the window). Past three quarters of it, or panned until none of the map is on screen, a **Take me back!** button returns to the first view. |
 
+## Decision 63 — "Filter by": a menu, and the chosen categories with their direct connections (2026-12)
+
+| Piece | Rule |
+|---|---|
+| Control | The control bar's **Highlight** row (Decision 59) becomes one button, **Filter by**, that slides open a small menu upwards: a checkbox per category (Knowledge, Research, Learning) with its types' colours and what it holds in words, a line saying what filtering does, and **Clear filter**. The button names what's chosen ("Filter by: Learning"). Escape or a click elsewhere closes it; the menu is `inert` while closed. (`TypeFilterMenu`) |
+| Map | The chosen categories' concepts get a ring (an outline in their type's colour around an ink border); they, every concept one relation away and the relations between them keep full strength (a quiet line too); the rest fades to a fifth, nothing is hidden. The matches and their neighbours show at any zoom. |
+| Why no glow | The first version marked matches with a Cytoscape underlay; a reader saw one concept stay marked after the filter was cleared, though its classes were right. The ring has no underlay. |
+
+## Decision 62 — Learning concepts are placed after the layout; their lines recede (2026-12)
+
+| Piece | Rule |
+|---|---|
+| Layout | Learning concepts (learning goals, educational resources, misconceptions) are of secondary value on the map, so the layout's search never sees them: a group of the other concepts is laid out alone (its crossings and spacing counted among those only), and the learning concepts reachable from it are then set close around the concept they hang off (the biggest neighbour already placed; a chain, such as a resource on a goal, follows in order), in the direction freest of other concepts and lines, never over a relation's name nor with its own name covered (the layout's own name boxes, `labelFrame`/`coversName`), ring by ring outward if crowded (`src/graph/satellites.ts`). Done wherever a layout is packed, so the shipped layout holds the other concepts only. A concept whose only neighbours are learning concepts, and learning concepts on their own, are laid out as before. |
+| Lines | A learning goal's relations are drawn as faintly as an educational resource's (Decision 61), `.quiet-edge`. Misconceptions' lines keep full strength: they are about the physics. |
+| Filter | The control bar's **Highlight** (Knowledge, Research, Learning; Decision 59) is the broad category filter: the chosen categories are marked, the others fade, nothing is hidden. |
+
 ## Decision 61 — My maps as rows in groups; quieter resources; fuller expressions (2026-12)
 
 | Piece | Rule |
