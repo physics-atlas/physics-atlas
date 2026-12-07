@@ -1018,7 +1018,7 @@ export default function ConceptMapView({
                     <span aria-hidden> →</span>
                   </a>
                 )}
-                {community && selected.type !== 'resource' && (
+                {community && (
                   <button type="button" className="draft-button map-card-edit" onClick={() => proposeEdit(selected)}>
                     <span aria-hidden>✎ </span>Propose an edit
                   </button>

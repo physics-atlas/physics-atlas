@@ -17,6 +17,7 @@
 - `MathExpression.plain` / `.variables`: the editor (`PlainWords`, `VariableRows` per expression), the draft (kept, cleaned, checked; older drafts read), proposals' change rows, the validator, the card (`FormulaParts`, shared with `EquationView`)
 - `DraftEditor`: a relation's **For this goal** ratings removed (`SHOW_GOAL_RATINGS`); a learning goal keeps its own importance and generality
 - `GraphView`: `.resource-edge` at about half strength
+- Fixed: an educational resource's card had no **Propose an edit** (left over from before resources could be proposed, Decision 44); the editor already fills in and keeps its fields
 - Fixed: the validator's tag check (`/s+/` for `/\s+/`) refused every tag with an "s" in it (Observational, Measurement, Tensor)
 - Tests: server list fields; draft expressions with plain words and variables; smoke: My maps' groups and row
 

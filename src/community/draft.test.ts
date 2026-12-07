@@ -718,6 +718,14 @@ describe('educational resources', () => {
     });
     expect(proposalProblems(draftProposal(d, alone(d)), concepts)).toEqual([]);
   });
+  it('can be edited: every atlas resource opens filled in and, unchanged, comes back as it was', () => {
+    const resources = concepts.nodes.filter((n) => n.type === 'resource');
+    expect(resources.length).toBeGreaterThan(0);
+    for (const n of resources) {
+      const d = newEditDraft(n, fixed, at);
+      expect(draftNode(d, concepts)).toEqual(n);
+    }
+  });
   it('asks for what a resource needs', () => {
     const d: Draft = { ...resource(), link: 'lecture', mediaType: '', estimatedTime: '', listeningTime: '' };
     expect(draftProblems(d, alone(d)).map((p) => p.field)).toEqual(['link', 'mediaType', 'time']);
