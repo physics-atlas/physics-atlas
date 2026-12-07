@@ -1,0 +1,23 @@
+{
+  "id": "dynamics_6qqs",
+  "label": "Dynamics",
+  "type": "method",
+  "importance": 8,
+  "generality": 6,
+  "tags": {
+    "semantic": [
+      "Interaction-related",
+      "Dynamical"
+    ],
+    "representation": [
+      "Vector",
+      "Tensor",
+      "Field",
+      "Equation"
+    ]
+  },
+  "attrs": {
+    "description": "The description of the physical causes of movement.\n\nThis categorization is not perfect at time of creation, but a methodology fits closest.",
+    "domain": "Classical mechanics"
+  }
+}
