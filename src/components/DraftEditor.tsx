@@ -847,50 +847,45 @@ export default function DraftEditor({
           </fieldset>
         )}
 
-        {/* A learning goal's size and zoom depth come from the concepts it's a goal of, not from the form. */}
-        {draft.type !== 'learning_goal' && (
-          <>
-          <Field
+        <Field
+          id={fieldId('generality')}
+          label={`Generality, 1–${GENERALITY_MAX}`}
+          hint={`How broad the idea is: 1 is very specific, ${GENERALITY_MAX} very general. On the map it sets the size of the circle, from small (1) to 40 times larger (${GENERALITY_MAX}) — watch your draft grow or shrink.`}
+          optional
+        >
+          <input
             id={fieldId('generality')}
-            label={`Generality, 1–${GENERALITY_MAX}`}
-            hint={`How broad the idea is: 1 is very specific, ${GENERALITY_MAX} very general. On the map it sets the size of the circle, from small (1) to 40 times larger (${GENERALITY_MAX}) — watch your draft grow or shrink.`}
-            optional
-          >
-            <input
-              id={fieldId('generality')}
-              className="draft-input draft-number"
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={GENERALITY_MAX}
-              step={1}
-              value={draft.generality ?? ''}
-              onChange={(e) => set('generality', e.target.value === '' ? undefined : Number(e.target.value))}
-              aria-describedby={fieldId('generality-hint')}
-            />
-          </Field>
-          <Field
+            className="draft-input draft-number"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={GENERALITY_MAX}
+            step={1}
+            value={draft.generality ?? ''}
+            onChange={(e) => set('generality', e.target.value === '' ? undefined : Number(e.target.value))}
+            aria-describedby={fieldId('generality-hint')}
+          />
+        </Field>
+        <Field
+          id={fieldId('importance')}
+          label={`Importance, 1–${IMPORTANCE_MAX}`}
+          hint={`How much of a landmark it is. On the map it sets how close you have to zoom before it appears: ${IMPORTANCE_MAX} always shows, 8 shows on the whole map, and each step lower needs about a 1.5× closer look, so 1 only appears when you're right next to it.`}
+          optional
+        >
+          <input
             id={fieldId('importance')}
-            label={`Importance, 1–${IMPORTANCE_MAX}`}
-            hint={`How much of a landmark it is. On the map it sets how close you have to zoom before it appears: ${IMPORTANCE_MAX} always shows, 8 shows on the whole map, and each step lower needs about a 1.5× closer look, so 1 only appears when you're right next to it.`}
-            optional
-          >
-            <input
-              id={fieldId('importance')}
-              className="draft-input draft-number"
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={IMPORTANCE_MAX}
-              step={1}
-              value={draft.importance ?? ''}
-              onChange={(e) => set('importance', e.target.value === '' ? undefined : Number(e.target.value))}
-              aria-describedby={fieldId('importance-hint')}
-            />
-          </Field>
-          <p className="draft-hint">Leave either empty and the curator sets it.</p>
-          </>
-        )}
+            className="draft-input draft-number"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={IMPORTANCE_MAX}
+            step={1}
+            value={draft.importance ?? ''}
+            onChange={(e) => set('importance', e.target.value === '' ? undefined : Number(e.target.value))}
+            aria-describedby={fieldId('importance-hint')}
+          />
+        </Field>
+        <p className="draft-hint">Leave either empty and the curator sets it.</p>
       </section>
 
       <section className="rel-block draft-section" aria-labelledby={fieldId('h-assumes')}>

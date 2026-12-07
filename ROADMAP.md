@@ -9,13 +9,13 @@
 ## feature-89: My maps as rows; expressions with variables; quieter resources; learning goals without ratings
 
 **Status:** ✅ Implemented <!-- status-line: feature-89 -->
-**Planned:** 2026-12-07 — requested: My maps as option 1 (rich rows) with option 3 (grouped), option 2 (previews) kept on the backlog; mathematical expressions with variables and descriptions; no importance and generality when creating or editing learning goals; educational resources' lines fainter than the others
+**Planned:** 2026-12-07 — requested: My maps as option 1 (rich rows) with option 3 (grouped), option 2 (previews) kept on the backlog; mathematical expressions with variables and descriptions; no importance and generality when creating or editing learning goals (2026-12-07: only the relations' redundant **For this goal** ratings; the goal's own stay); educational resources' lines fainter than the others
 **Implemented:** 2026-12-07
 
 ### Implemented
 - Decision 61. `MapsView`: **Your maps** / **Shared with you**, a row per map (title; role chip, owner, concepts, members, last change); `GET /api/maps` sends `owner`, `concepts`, `members`; previews → BACKLOG feature-90
 - `MathExpression.plain` / `.variables`: the editor (`PlainWords`, `VariableRows` per expression), the draft (kept, cleaned, checked; older drafts read), proposals' change rows, the validator, the card (`FormulaParts`, shared with `EquationView`)
-- `DraftEditor`: no importance or generality for learning goals (the concept's own, and per relation: `SHOW_GOAL_RATINGS`)
+- `DraftEditor`: a relation's **For this goal** ratings removed (`SHOW_GOAL_RATINGS`); a learning goal keeps its own importance and generality
 - `GraphView`: `.resource-edge` at about half strength
 - Fixed: the validator's tag check (`/s+/` for `/\s+/`) refused every tag with an "s" in it (Observational, Measurement, Tensor)
 - Tests: server list fields; draft expressions with plain words and variables; smoke: My maps' groups and row

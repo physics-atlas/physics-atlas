@@ -808,7 +808,7 @@ rules in BACKLOG feature-66 first).
 |---|---|
 | My maps | Two groups, **Your maps** (owned) and **Shared with you**. Each map is one row, all of it a single link (not a row of buttons): its title, then its role as a chip, its owner (shared ones), how many concepts and members, and when it last changed. `GET /api/maps` sends `owner`, `concepts`, `members`. A small preview per map (its concepts as dots in their colours) is kept for later (BACKLOG feature-90). |
 | Resources' lines | A relation to or from an educational resource is drawn at about half the strength of the others (`.resource-edge`): resources point to material, not the physics. Its name keeps full contrast, and hovering or selecting brings the line to full strength like any other. |
-| Learning goals | The editor no longer asks a learning goal for its importance and generality, nor for its importance and generality towards each concept it's a goal of (`SHOW_GOAL_RATINGS` off). Values already stored are kept. |
+| Learning goals | The editor no longer has a relation's **For this goal** ratings (a learning goal's importance and generality towards each concept it's a goal of): they repeated the goal's own importance and generality, which stay (`SHOW_GOAL_RATINGS` off). Values a relation already has are kept. |
 | Expressions | A mathematical expression may also say what it says in plain words (`plain`) and list its variables (`variables`, as an equation's), edited like a formula's and shown under it on the card and page. |
 
 ## Decision 60 — A personal map shows where it leaves off on the atlas (2026-12)
