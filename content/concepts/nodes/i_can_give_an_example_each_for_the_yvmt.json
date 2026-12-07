@@ -1,0 +1,10 @@
+{
+  "id": "i_can_give_an_example_each_for_the_yvmt",
+  "label": "I can give an example each for the types of motion that kinematics model.",
+  "type": "learning_goal",
+  "importance": 5,
+  "generality": 2,
+  "attrs": {
+    "description": "key point: differentiating kinematics and dynamics"
+  }
+}
