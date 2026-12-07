@@ -1,0 +1,10 @@
+{
+  "id": "representations_of_motion_eg_x_t_graph_k6ii",
+  "label": "Representations of motion eg. x-t graph",
+  "type": "learning_goal",
+  "importance": 5,
+  "generality": 2,
+  "attrs": {
+    "description": "Given one of the following representations of motion, I can derive the others and interpret them: \n\n- s-t graph (position - time)\n- v-t graph\n- a-t graph\n- Verbal description of the motion"
+  }
+}
