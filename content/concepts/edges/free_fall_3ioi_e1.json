@@ -1,0 +1,6 @@
+{
+  "id": "free_fall_3ioi_e1",
+  "source": "free_fall_3ioi",
+  "target": "acceleration_vxlc",
+  "relationship": "has a"
+}
