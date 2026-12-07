@@ -1,0 +1,29 @@
+{
+  "id": "inclined_plane_57n9",
+  "label": "Inclined plane",
+  "type": "model_regime",
+  "importance": 6,
+  "generality": 5,
+  "tags": {
+    "semantic": [
+      "Dynamical"
+    ],
+    "representation": [
+      "Equation",
+      "Scalar",
+      "Vector"
+    ]
+  },
+  "figures": [
+    {
+      "file": "inclined_plane_57n9/slipperyslope.png",
+      "alt": "The picture shows a triangle representing the inclined slope and a rectangle sitting on its hypotenuse. From the center of the rectangle emerges a downwards arrow, representing the force of gravity, an arrow perpendicular to the triangle, representing the normal force and a parallel arrow, representing the friction force opposing the direction of movement.",
+      "caption": "An object sliding down an inclined plane",
+      "credit": "Own work"
+    }
+  ],
+  "attrs": {
+    "description": "An object sliding down a ramp, visualizing the relation between gravitational forces, friction forces and normal forces.",
+    "domain": "Classical mechanics"
+  }
+}
