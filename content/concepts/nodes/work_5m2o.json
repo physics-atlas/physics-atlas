@@ -1,0 +1,21 @@
+{
+  "id": "work_5m2o",
+  "label": "Work",
+  "type": "property",
+  "importance": 6,
+  "generality": 3,
+  "tags": {
+    "representation": [
+      "Scalar"
+    ]
+  },
+  "expressions": [
+    {
+      "tex": "W = F \\cdot s",
+      "note": "s is the displacemnt vector of the object"
+    }
+  ],
+  "attrs": {
+    "description": "Energy transferred when a force moves an object."
+  }
+}
