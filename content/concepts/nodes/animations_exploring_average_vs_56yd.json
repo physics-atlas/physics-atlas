@@ -1,0 +1,12 @@
+{
+  "id": "animations_exploring_average_vs_56yd",
+  "label": "animations exploring average vs instantaneos velocity, and free fall",
+  "type": "resource",
+  "attrs": {
+    "description": "Illustrations\n2.1: Position and Displacement\n2.2: Average Velocity\n2.3: Average and Instantaneous Velocity\n2.4: Acceleration and Measurement\n2.5: Motion on a Hill or Ramp\n2.6: Free Fall",
+    "link": "https://www.compadre.org/Physlets/mechanics/illustration2_2.cfm",
+    "mediaType": "other",
+    "mediaTypeOther": "animation",
+    "estimatedTime": "10-30"
+  }
+}
