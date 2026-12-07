@@ -1,0 +1,14 @@
+{
+  "id": "interactive_free_body_diagrams_5i4i",
+  "label": "Interactive- free body diagrams",
+  "type": "resource",
+  "importance": 4,
+  "generality": 2,
+  "attrs": {
+    "description": "The Free-Body Diagrams Interactive is a skill-building tool that allows the learner to interactively construct free-body diagrams for 12 physical situations. Each situation is described and the learner clicks/taps on-screen buttons to select forces that are directed upward, downward, rightward and leftward. Learners must decide upon the type of each force and its relative magnitude. Diagrams can be checked for accuracy; feedback is immediate and opportunities for correction are endless",
+    "link": "https://www.physicsclassroom.com/interactive/newtons-laws/free-body-diagrams/launch",
+    "mediaType": "other",
+    "mediaTypeOther": "Interactive tool",
+    "estimatedTime": "5-20mins"
+  }
+}
