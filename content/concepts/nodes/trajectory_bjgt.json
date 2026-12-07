@@ -1,0 +1,16 @@
+{
+  "id": "trajectory_bjgt",
+  "label": "Trajectory",
+  "type": "process",
+  "importance": 5,
+  "generality": 3,
+  "tags": {
+    "representation": [
+      "Function",
+      "Vector"
+    ]
+  },
+  "attrs": {
+    "description": "A path a moving object takes through space and time. \nDifferent representations can show us different aspect of the motion. eg. an x-y graph can show us the shape of the trajectory if the motion is only 2 dimensional. x-t, z-t and y-t graphs show how that particular coordinate changes in time. Other parameters other than time can also be used to describe the trajectory."
+  }
+}
