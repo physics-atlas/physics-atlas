@@ -1,0 +1,10 @@
+{
+  "id": "fine_structure_correction_158j",
+  "label": "Fine structure correction",
+  "type": "formalism",
+  "importance": 4,
+  "generality": 2,
+  "attrs": {
+    "description": "Combination of effects that arise from considering special relativity.  The low energy limit of the Dirac equation gives 3 extra terms to go in the Hamiltonian."
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "id": "fine_structure_correction_158j_e2",
+  "source": "fine_structure_correction_158j",
+  "target": "full_hydrogen_hamiltonian_kxtp",
+  "relationship": "leads to"
+}
