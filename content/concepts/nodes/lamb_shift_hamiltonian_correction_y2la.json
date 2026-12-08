@@ -1,0 +1,15 @@
+{
+  "id": "lamb_shift_hamiltonian_correction_y2la",
+  "label": "Lamb shift Hamiltonian correction",
+  "type": "formalism",
+  "importance": 4,
+  "generality": 2,
+  "tags": {
+    "semantic": [
+      "Interaction-related"
+    ]
+  },
+  "attrs": {
+    "description": "Correction to the simple hydrogen Hamiltonian that arises when considering qed"
+  }
+}
