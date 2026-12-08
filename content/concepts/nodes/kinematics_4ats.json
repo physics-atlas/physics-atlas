@@ -2,7 +2,7 @@
   "id": "kinematics_4ats",
   "label": "Kinematics",
   "type": "method",
-  "importance": 8,
+  "importance": 4,
   "generality": 6,
   "tags": {
     "semantic": [
