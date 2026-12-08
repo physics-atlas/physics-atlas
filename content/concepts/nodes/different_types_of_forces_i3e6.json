@@ -2,8 +2,8 @@
   "id": "different_types_of_forces_i3e6",
   "label": "Different types of forces",
   "type": "learning_goal",
-  "importance": 5,
-  "generality": 3,
+  "importance": 4,
+  "generality": 2,
   "attrs": {
     "description": "For each of the following forces I can give an example of a situation in which the force is present and state what it acts on:\n- friction force\n- inertial force\n- normal force\n- gravitational force"
   }
