@@ -1,0 +1,6 @@
+{
+  "id": "fine_structure_correction_158j_e1",
+  "source": "fine_structure_correction_158j",
+  "target": "hydrogen_atom_hamiltonian_classical_no_ta8h",
+  "relationship": "applies to"
+}
