@@ -1,0 +1,6 @@
+{
+  "id": "free_electron_dispersion_relation_1x2q_e1",
+  "source": "free_electron_dispersion_relation_1x2q",
+  "target": "electron_xyfm",
+  "relationship": "is one property of"
+}
