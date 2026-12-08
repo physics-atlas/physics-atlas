@@ -1,0 +1,31 @@
+{
+  "id": "photon_2fm0",
+  "label": "Photon",
+  "type": "physical_system",
+  "importance": 7,
+  "generality": 3,
+  "expressions": [
+    {
+      "tex": "E=\\hbar\\nu",
+      "plain": "Energy is proportional to frequency",
+      "variables": [
+        {
+          "symbol": "E",
+          "meaning": "Energy"
+        },
+        {
+          "symbol": "\\nu",
+          "meaning": "Frequency"
+        },
+        {
+          "symbol": "\\hbar",
+          "meaning": "Hbar",
+          "plain": "The fundamental constant related to energy"
+        }
+      ]
+    }
+  ],
+  "attrs": {
+    "description": "A quanta of light. Light can act as both a particle and a wave. Photons are individual particles of light carrying an energy and ‘moving’ at the speed of light"
+  }
+}
