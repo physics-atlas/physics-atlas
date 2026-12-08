@@ -1,0 +1,115 @@
+{
+  "formats": [
+    { "key": "text", "label": "Text or article" },
+    { "key": "pdf", "label": "PDF or document" },
+    { "key": "video", "label": "Video" },
+    { "key": "audio", "label": "Audio or podcast" },
+    { "key": "simulation", "label": "Interactive simulation" },
+    { "key": "website", "label": "Website or online tool" },
+    { "key": "slides", "label": "Presentation or slides" },
+    { "key": "image", "label": "Diagram or image" },
+    { "key": "exercise", "label": "Exercise, quiz or problem sheet" },
+    { "key": "other", "label": "Other" }
+  ],
+  "answers": [
+    { "key": "yes", "label": "Yes" },
+    { "key": "no", "label": "No" },
+    { "key": "unsure", "label": "Not sure" },
+    { "key": "na", "label": "Doesn't apply" }
+  ],
+  "statuses": [
+    { "key": "self_reported", "label": "Self-reported", "description": "The contributor says the resource provides these, from using it" },
+    { "key": "checked", "label": "Checked", "description": "Each answer was checked specifically (by hand or with a tool that tests that property)" },
+    { "key": "user_tested", "label": "User-tested", "description": "Someone tried it with the relevant access method (a screen reader, captions, the keyboard alone…)" }
+  ],
+  "categories": [
+    {
+      "key": "visual",
+      "label": "Visual access",
+      "capabilities": [
+        { "key": "not_colour_only", "label": "Information doesn't rely on colour alone", "question": "Is every piece of information shown in a way besides colour (labels, patterns, text)?", "formats": ["text", "pdf", "video", "simulation", "website", "slides", "image", "exercise", "other"] },
+        { "key": "diagram_descriptions", "label": "Diagrams have meaningful text descriptions", "question": "Do diagrams, graphs and images have text descriptions that say what they show?", "formats": ["text", "pdf", "video", "simulation", "website", "slides", "image", "exercise", "other"] },
+        { "key": "contrast_custom", "label": "High-contrast or customisable presentation", "question": "Is it high-contrast, or can colours, fonts or spacing be changed?", "formats": ["text", "pdf", "video", "simulation", "website", "slides", "image", "exercise", "other"] },
+        { "key": "text_not_image", "label": "Text is real text, not only images", "question": "Is the text real text (it can be selected, searched, read aloud), not pictures of text?", "formats": ["text", "pdf", "simulation", "website", "slides", "image", "exercise", "other"] },
+        { "key": "scalable", "label": "Scalable text and mathematical notation", "question": "Can text and maths be enlarged (zoom to 200%) without being cut off or overlapping?", "formats": ["text", "pdf", "simulation", "website", "slides", "image", "exercise", "other"] },
+        { "key": "audio_description", "label": "Visual content is also described aloud", "question": "Is what's only shown on screen also said aloud (narrated or audio-described)?", "formats": ["video", "simulation", "slides", "other"] },
+        { "key": "no_flashing", "label": "No flashing; motion can be paused", "question": "Is it free of flashing, and can animation or motion be paused or turned off?", "formats": ["video", "simulation", "website", "slides", "exercise", "other"] }
+      ]
+    },
+    {
+      "key": "auditory",
+      "label": "Auditory access",
+      "capabilities": [
+        { "key": "captions", "label": "Videos have captions or subtitles", "question": "Do the videos have captions or subtitles?", "formats": ["video", "simulation", "website", "slides", "other"] },
+        { "key": "transcript", "label": "Audio content has a transcript", "question": "Is there a transcript of the audio?", "formats": ["video", "audio", "other"] },
+        { "key": "spoken_in_writing", "label": "Spoken explanations are available in writing", "question": "Is everything explained aloud also available in writing?", "formats": ["video", "audio", "simulation", "website", "slides", "other"] },
+        { "key": "sound_visual_alt", "label": "Sound-dependent information has a visual alternative", "question": "Does information given by sound (alerts, tones, music cues) also show visually?", "formats": ["video", "simulation", "website", "exercise", "other"] },
+        { "key": "sign_language", "label": "Sign language interpretation", "question": "Is there a sign language version or interpreter?", "formats": ["video", "audio", "other"] },
+        { "key": "playback_speed", "label": "Playback speed can be changed", "question": "Can it be played slower or faster?", "formats": ["video", "audio", "simulation", "other"] }
+      ]
+    },
+    {
+      "key": "physical",
+      "label": "Physical access and input",
+      "capabilities": [
+        { "key": "keyboard", "label": "Fully keyboard navigable", "question": "Can everything be reached and used with the keyboard alone?", "formats": ["text", "pdf", "video", "audio", "simulation", "website", "slides", "exercise", "other"] },
+        { "key": "no_time_critical", "label": "No time-critical interactions", "question": "Can it be used without acting within a time limit or reacting quickly?", "formats": ["simulation", "website", "exercise", "other"] },
+        { "key": "no_precise_pointer", "label": "No precise mouse movements required", "question": "Can it be used without precise pointing, dragging or small targets?", "formats": ["simulation", "website", "exercise", "slides", "other"] },
+        { "key": "assistive_tech", "label": "Compatible with assistive technologies", "question": "Does it work with assistive technology, such as a screen reader, switch access or voice control?" },
+        { "key": "alternative_input", "label": "Interactions have alternative input methods", "question": "Do the interactions accept other inputs too (keyboard, touch, voice, typed values instead of dragging)?", "formats": ["simulation", "website", "exercise", "other"] }
+      ]
+    },
+    {
+      "key": "cognitive",
+      "label": "Cognitive and language access",
+      "capabilities": [
+        { "key": "structured", "label": "Clearly structured and chunked information", "question": "Is it split into clearly marked sections or short chunks?", "formats": ["text", "pdf", "video", "audio", "simulation", "website", "slides", "exercise", "other"] },
+        { "key": "plain_language", "label": "Plain-language explanations", "question": "Does it explain in plain language, with short sentences and everyday words where possible?", "formats": ["text", "pdf", "video", "audio", "simulation", "website", "slides", "exercise", "other"] },
+        { "key": "definitions", "label": "Explicit definitions of terminology", "question": "Are technical terms defined where they're first used?", "formats": ["text", "pdf", "video", "audio", "simulation", "website", "slides", "exercise", "other"] },
+        { "key": "step_by_step", "label": "Step-by-step explanations", "question": "Are explanations or instructions given step by step?", "formats": ["text", "pdf", "video", "audio", "simulation", "website", "slides", "exercise", "other"] },
+        { "key": "worked_examples", "label": "Worked examples", "question": "Does it include worked examples?", "formats": ["text", "pdf", "video", "audio", "simulation", "website", "slides", "exercise", "other"] },
+        { "key": "summaries", "label": "Summaries of key concepts", "question": "Does it summarise the key ideas?", "formats": ["text", "pdf", "video", "audio", "simulation", "website", "slides", "exercise", "other"] },
+        { "key": "own_pace", "label": "Can be paused, revisited and done at one's own pace", "question": "Can it be paused, revisited and worked through at your own pace?" },
+        { "key": "prerequisites", "label": "Prerequisites explicitly identified", "question": "Does it say what you need to know beforehand?" },
+        { "key": "no_distractions", "label": "Free of distracting ads, pop-ups or autoplay", "question": "Is it free of distracting ads, pop-ups and content that starts playing by itself?" },
+        { "key": "languages", "label": "Available in more than one language", "question": "Is it available in more than one language?" }
+      ]
+    },
+    {
+      "key": "mathematical",
+      "label": "Mathematical access",
+      "capabilities": [
+        { "key": "math_accessible", "label": "Equations available as accessible text", "question": "Are equations real text (MathML or LaTeX) that a screen reader can read, not only images?", "formats": ["text", "pdf", "simulation", "website", "slides", "exercise", "other"] },
+        { "key": "notation_in_words", "label": "Mathematical notation explained in words", "question": "Is the mathematical notation also explained in words?" },
+        { "key": "symbols_defined", "label": "Symbols and variables explicitly defined", "question": "Is every symbol and variable defined?" },
+        { "key": "derivation_steps", "label": "Derivations broken into steps", "question": "Are derivations broken into small steps?" },
+        { "key": "math_representations", "label": "Multiple representations of mathematical ideas", "question": "Is the maths shown in more than one form (equation, graph, table, words)?" },
+        { "key": "visual_reasoning_in_words", "label": "Visual mathematical reasoning also explained in words", "question": "When reasoning is shown visually (graphs, geometric arguments), is it also explained in words?" }
+      ]
+    },
+    {
+      "key": "engagement",
+      "label": "Engagement and flexibility",
+      "capabilities": [
+        { "key": "multiple_approaches", "label": "Multiple ways of approaching the content", "question": "Does it offer more than one way into the content (exploring, reading, solving)?" },
+        { "key": "multiple_representations", "label": "Multiple representations of the same concept", "question": "Is the same concept shown in several ways (text, diagram, animation, experiment)?" },
+        { "key": "optional_activities", "label": "Optional rather than mandatory activities", "question": "Are activities optional, so you can skip what doesn't help you?" },
+        { "key": "no_time_pressure", "label": "No unnecessary time pressure", "question": "Is it free of timers, countdowns or other unnecessary time pressure?" },
+        { "key": "levels_of_depth", "label": "Different levels of explanation or depth", "question": "Does it offer more than one level of depth or difficulty?" },
+        { "key": "practice_feedback", "label": "Opportunities to practise with feedback", "question": "Can you practise and get feedback on your answers?" },
+        { "key": "non_linear", "label": "Content can be accessed in a non-linear order", "question": "Can the parts be used in any order?" }
+      ]
+    },
+    {
+      "key": "practical",
+      "label": "Practical access",
+      "capabilities": [
+        { "key": "free", "label": "Free to use", "question": "Is it free to use, with no payment or paywall?" },
+        { "key": "no_account", "label": "No account needed", "question": "Can it be used without signing up or logging in?" },
+        { "key": "mobile", "label": "Works on a phone or tablet", "question": "Does it work on a phone or tablet?" },
+        { "key": "offline", "label": "Can be downloaded or used offline", "question": "Can it be downloaded or used without an internet connection?" },
+        { "key": "low_bandwidth", "label": "Works on a slow connection", "question": "Does it work on a slow or limited internet connection?" }
+      ]
+    }
+  ]
+}

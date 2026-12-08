@@ -25,7 +25,8 @@ import {
   withoutDraft,
 } from './draft';
 import type { Draft, DraftContext } from './draft';
-import type { GraphNode } from '../data/types';
+import type { GraphNode, ResourceAttrs } from '../data/types';
+import { ACCESS_FORMATS, accessProblems, accessQuestions } from '../data/access';
 import { proposalProblems, resolveDependencies } from './proposals';
 import { fixtureProposals } from './store';
 import vocabulary from '../data/conceptVocabulary.json?raw';
@@ -701,8 +702,18 @@ describe('educational resources', () => {
     estimatedTime: '30–40 min',
     listeningTime: '35 min',
     accessibility: 'Sample: captions, no transcript.',
+    ...answeredAccess('video'),
     relations: [{ key: 'r1', source: NEW_CONCEPT, target: 'structure_formation', relationship: 'helps understand' }],
   });
+  /** Every question its kind asks answered: captions yes, the rest not sure. */
+  function answeredAccess(format: string) {
+    const keys = accessQuestions(format).flatMap((c) => c.capabilities.map((x) => x.key));
+    return {
+      accessFormat: format,
+      accessStatus: 'self_reported',
+      accessAnswers: Object.fromEntries(keys.map((k) => [k, k === 'captions' ? 'yes' : 'unsure'])),
+    };
+  }
   it('can be proposed, with its link, kind and time — and no rating yet', () => {
     const d = resource();
     expect(draftProblems(d, alone(d))).toEqual([]);
@@ -715,8 +726,48 @@ describe('educational resources', () => {
       estimatedTime: '30–40 min',
       listeningTime: '35 min',
       accessibility: 'Sample: captions, no transcript.',
+      access: { format: 'video', status: 'self_reported', answers: answeredAccess('video').accessAnswers },
     });
     expect(proposalProblems(draftProposal(d, alone(d)), concepts)).toEqual([]);
+  });
+  it('needs its access questionnaire answered, and how it was assessed', () => {
+    const none: Draft = { ...resource(), accessFormat: '', accessStatus: '', accessAnswers: {} };
+    expect(draftProblems(none, alone(none)).map((p) => p.message)).toEqual([
+      expect.stringMatching(/kind of resource/),
+      expect.stringMatching(/self-reported, checked or user-tested/),
+    ]);
+    const { captions: _c, ...fewer } = resource().accessAnswers;
+    void _c;
+    const half: Draft = { ...resource(), accessAnswers: fewer };
+    expect(draftProblems(half, alone(half)).map((p) => p.message)).toEqual([expect.stringMatching(/1 left/)]);
+    // A question its kind isn't asked is dropped, not stored.
+    const extra: Draft = { ...resource(), accessAnswers: { ...resource().accessAnswers, worked_examples: 'yes', keyboard: 'yes' } };
+    const answers = (draftNode(extra, concepts).attrs as ResourceAttrs).access!.answers;
+    expect(answers.keyboard).toBe('yes');
+    expect(Object.keys(answers).sort()).toEqual(Object.keys(resource().accessAnswers).sort());
+    // A stored resource without one is refused.
+    expect(accessProblems(undefined)).toEqual([expect.stringMatching(/access assessment/)]);
+    expect(accessProblems({ format: 'video', status: 'claimed', answers: { captions: 'maybe' } })).toEqual([
+      expect.stringMatching(/unknown status/),
+      expect.stringMatching(/captions/),
+      expect.stringMatching(/unanswered/),
+    ]);
+  });
+  it('asks only what fits the kind of resource', () => {
+    const asked = (f: string) => new Set(accessQuestions(f).flatMap((c) => c.capabilities.map((x) => x.key)));
+    expect(asked('video').has('captions')).toBe(true);
+    expect(asked('audio').has('captions')).toBe(false);
+    expect(asked('audio').has('transcript')).toBe(true);
+    expect(asked('text').has('no_time_critical')).toBe(false);
+    expect(asked('simulation').has('no_time_critical')).toBe(true);
+    for (const f of ACCESS_FORMATS) expect(asked(f.key).size).toBeGreaterThan(20);
+  });
+  it('fills in the kind from an edited resource, or guesses it from its media type', () => {
+    const found = concepts.nodes.find((n) => n.type === 'resource')!;
+    const d = newEditDraft(found, fixed, at);
+    expect(d.accessFormat).toBe((found.attrs as ResourceAttrs).access!.format);
+    const old = { ...found, attrs: { ...(found.attrs as ResourceAttrs), mediaType: 'quiz', access: undefined } } as typeof found;
+    expect(newEditDraft(old, fixed, at)).toMatchObject({ accessFormat: 'exercise', accessStatus: '', accessAnswers: {} });
   });
   it('can be edited: every atlas resource opens filled in and, unchanged, comes back as it was', () => {
     const resources = concepts.nodes.filter((n) => n.type === 'resource');

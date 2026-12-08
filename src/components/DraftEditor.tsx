@@ -60,6 +60,8 @@ import { concepts as atlasConcepts } from '../data/loadConcepts';
 import { TAG_LAYERS, tagSuggestions } from '../data/tags';
 import { pageMathProblems } from '../lib/pageMaths';
 import { equationSymbols, symbolKey } from '../lib/equationSymbols';
+import AccessQuestionnaire from './AccessQuestionnaire';
+import { FORMAT_FROM_MEDIA } from '../data/access';
 
 interface DraftEditorProps {
   /** The draft the form shows */
@@ -474,7 +476,7 @@ export default function DraftEditor({
       {(draft.type === 'equation' || draft.type === 'formalism' || draft.type === 'resource') && (
         <section className="rel-block draft-section" aria-labelledby={fieldId('h-more')}>
         <h3 className="block-heading" id={fieldId('h-more')}>
-          {draft.type === 'equation' ? 'The equation in detail' : draft.type === 'formalism' ? 'Formulas' : 'Accessibility'} <span className="draft-optional">optional</span>
+          {draft.type === 'equation' ? 'The equation in detail' : draft.type === 'formalism' ? 'Formulas' : 'More about access'} <span className="draft-optional">optional</span>
         </h3>
         {draft.type === 'equation' && <EquationFields part="optional" draft={draft} update={update} fieldId={fieldId} />}
         {draft.type === 'formalism' && <FormulaFields draft={draft} update={update} fieldId={fieldId} />}
@@ -1746,8 +1748,8 @@ function ResourceFields({
     return (
       <Field
         id={fieldId('accessibility')}
-        label="Accessibility"
-        hint="Who it works for and who it doesn't: keyboard or other input, zoom, captions or a transcript, screen readers, colour. Markdown."
+        label="Anything else about access"
+        hint="What the questions above don't cover: who it works for and who it doesn't, and how. Markdown."
       >
         <textarea
           id={fieldId('accessibility')}
@@ -1780,7 +1782,10 @@ function ResourceFields({
           id={fieldId('mediaType')}
           className="draft-input"
           value={draft.mediaType}
-          onChange={(e) => update((d) => ({ ...d, mediaType: e.target.value }))}
+          onChange={(e) => {
+            const mediaType = e.target.value;
+            update((d) => ({ ...d, mediaType, accessFormat: d.accessFormat || (FORMAT_FROM_MEDIA[mediaType] ?? '') }));
+          }}
         >
           <option value="">Choose…</option>
           {MEDIA_TYPES.map((m) => (
@@ -1826,6 +1831,7 @@ function ResourceFields({
           </Field>
         ))}
       </fieldset>
+      <AccessQuestionnaire draft={draft} update={update} fieldId={fieldId} />
       <p className="draft-hint">
         Connect it under Connections with <strong>helps understand</strong> to the concepts it teaches: that's how it
         appears on their learning paths.

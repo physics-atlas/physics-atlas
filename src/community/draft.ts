@@ -1,6 +1,7 @@
 import { EDGE_SENTENCE_TEMPLATES, NODE_TYPE_LABELS, RELATION_CATEGORIES } from '../data/types';
 import vocab from '../data/conceptVocabulary.json';
 import { cleanTags } from '../data/tags';
+import { FORMAT_FROM_MEDIA, cleanAccess, isAccessFormat, isAccessStatus, unansweredAccess } from '../data/access';
 import { pageLinkTargets, parsePage } from '../lib/pageText';
 import type {
   Assumption,
@@ -13,6 +14,7 @@ import type {
   GraphNode,
   MathExpression,
   NodeType,
+  ResourceAccess,
 } from '../data/types';
 import { UNCHARACTERISED_TYPES } from '../data/types';
 import { FIGURE_MAX_BYTES, FIGURE_TYPES, MAX_FIGURES, figurePath, figureSlug } from './figures';
@@ -141,6 +143,10 @@ export interface Draft {
   readingTime: string;
   listeningTime: string;
   accessibility: string;
+  /** Its access assessment (Decision 64): the kind of resource, an answer per question, how it was assessed */
+  accessFormat: string;
+  accessStatus: string;
+  accessAnswers: Record<string, string>;
   /** What it takes for granted, in words — each may point to a confirmed concept; no line on the map */
   assumes: DraftAssumption[];
   /** Pictures of it, on its card and page */
@@ -203,6 +209,9 @@ export function newDraft(random: () => number = Math.random, now = new Date()): 
     readingTime: '',
     listeningTime: '',
     accessibility: '',
+    accessFormat: '',
+    accessStatus: '',
+    accessAnswers: {},
     assumes: [],
     figures: [],
     tags: { semantic: [], representation: [] },
@@ -234,6 +243,12 @@ export function newEditDraft(node: GraphNode, random: () => number = Math.random
     readingTime: typeof attrs.readingTime === 'string' ? attrs.readingTime : '',
     listeningTime: typeof attrs.listeningTime === 'string' ? attrs.listeningTime : '',
     accessibility: typeof attrs.accessibility === 'string' ? attrs.accessibility : '',
+    ...(() => {
+      const access = attrs.access as ResourceAccess | undefined;
+      return access
+        ? { accessFormat: access.format, accessStatus: access.status, accessAnswers: { ...access.answers } }
+        : { accessFormat: FORMAT_FROM_MEDIA[attrs.mediaType as string] ?? '' };
+    })(),
     equationPlain: typeof attrs.plain === 'string' ? attrs.plain : '',
     domains: domain ? domain.split(' / ').map((d) => d.trim()) : [],
     equation: typeof attrs.equation === 'string' ? attrs.equation : '',
@@ -301,7 +316,7 @@ const inRange = (v: number, max: number) => Number.isInteger(v) && v >= 1 && v <
 const EQUATION_ONLY = ['equation', 'variables', 'conditions', 'representations'];
 const FORMALISM_ONLY = ['formulas'];
 /** A resource's fields the form edits, and the ones it keeps (a curated rating) */
-const RESOURCE_EDITED = ['link', 'mediaType', 'mediaTypeOther', 'estimatedTime', 'readingTime', 'listeningTime', 'accessibility'];
+const RESOURCE_EDITED = ['link', 'mediaType', 'mediaTypeOther', 'estimatedTime', 'readingTime', 'listeningTime', 'accessibility', 'access'];
 const RESOURCE_ONLY = ['rating', 'reviewCount'];
 
 /** A stored representation (or, before representations had formulas, just its name) as the form edits it. */
@@ -459,6 +474,10 @@ export function draftNode(d: Draft, confirmed: ConceptGraph, id = conceptId(d)):
                 .map((k) => [k, d[k].trim()] as const)
                 .filter(([, v]) => v),
             ),
+            ...(() => {
+              const access = cleanAccess(d.accessFormat, d.accessStatus, d.accessAnswers);
+              return access ? { access } : {};
+            })(),
             ...kept,
           }
       : type === 'learning_goal'
@@ -681,6 +700,7 @@ export type DraftField =
   | 'mediaType'
   | 'mediaTypeOther'
   | 'time'
+  | 'access'
   | 'page'
   | 'generality'
   | 'importance'
@@ -719,6 +739,18 @@ export function draftProblems(d: Draft, ctx: DraftContext): DraftProblem[] {
       out.push({ field: 'mediaTypeOther', message: 'Say what kind of resource it is — a podcast, a game, a worksheet…' });
     if (![d.estimatedTime, d.readingTime, d.listeningTime].some((t) => t.trim()))
       out.push({ field: 'time', message: 'Say roughly how long it takes — a time or a range, or the reading or listening time.' });
+    if (!isAccessFormat(d.accessFormat))
+      out.push({ field: 'access', message: 'Access: choose what kind of resource it is, so the right questions are asked.' });
+    else {
+      const left = unansweredAccess(d.accessFormat, d.accessAnswers).length;
+      if (left)
+        out.push({
+          field: 'access',
+          message: `Access: answer every question (${left} left). Choose Not sure where you can't tell, or Doesn't apply.`,
+        });
+    }
+    if (!isAccessStatus(d.accessStatus))
+      out.push({ field: 'access', message: 'Access: say how the answers were established: self-reported, checked or user-tested.' });
   }
   if (d.type === 'equation') {
     if (!d.equation.trim()) out.push({ field: 'equation', message: 'Write the equation.' });
@@ -1137,6 +1169,10 @@ export function parseDraft(raw: unknown): Draft | null {
   // equation in plain words. A draft's minutes become its estimated time.
   for (const key of ['estimatedTime', 'readingTime', 'listeningTime', 'accessibility', 'equationPlain', 'mediaTypeOther'] as const)
     if (d[key] !== undefined && !isString(d[key])) return null;
+  // Added 2026-12: a resource's access assessment — older drafts have none.
+  for (const key of ['accessFormat', 'accessStatus'] as const) if (d[key] !== undefined && !isString(d[key])) return null;
+  const rawAnswers = d.accessAnswers ?? {};
+  if (typeof rawAnswers !== 'object' || Array.isArray(rawAnswers) || !Object.values(rawAnswers).every(isString)) return null;
   const text = (key: string) => (d[key] as string | undefined) ?? '';
   const estimatedTime = d.estimatedTime === undefined && typeof d.minutes === 'number' ? `${d.minutes} min` : text('estimatedTime');
   const withPlain = (rs: unknown[]) => (rs as DraftRepresentation[]).map((r) => ({ ...r, plain: r.plain ?? '' }));
@@ -1204,6 +1240,9 @@ export function parseDraft(raw: unknown): Draft | null {
     readingTime: text('readingTime'),
     listeningTime: text('listeningTime'),
     accessibility: text('accessibility'),
+    accessFormat: text('accessFormat'),
+    accessStatus: text('accessStatus'),
+    accessAnswers: { ...(rawAnswers as Record<string, string>) },
     mediaTypeOther: text('mediaTypeOther'),
     tags: { semantic: [...semantic, ...oldRoles], representation: [...representation, ...oldCharacters] },
     removals: removals as string[],

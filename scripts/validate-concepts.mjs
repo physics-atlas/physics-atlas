@@ -17,6 +17,31 @@ import { findCycle } from './lib/find-cycle.mjs';
 import { readConceptSources, unformattedFiles } from './lib/concept-files.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+// A resource's access assessment (Decision 64): the same rules as src/data/access.ts.
+const ACCESS = JSON.parse(readFileSync(join(ROOT, 'src/data/accessTaxonomy.json'), 'utf8'));
+const ACCESS_CAPABILITIES = ACCESS.categories.flatMap((c) => c.capabilities);
+function accessProblems(access) {
+  if (access === undefined)
+    return ['every resource needs "attrs.access": its format, status and an answer per question (docs/AUTHORING.md)'];
+  if (!access || typeof access !== 'object' || Array.isArray(access)) return ['attrs.access must be an object'];
+  const out = [];
+  const formatOk = ACCESS.formats.some((f) => f.key === access.format);
+  if (!formatOk) out.push(`attrs.access.format "${access.format}" is unknown (accessTaxonomy.json "formats")`);
+  if (!ACCESS.statuses.some((s) => s.key === access.status))
+    out.push(`attrs.access.status "${access.status}" is unknown: self_reported, checked or user_tested`);
+  const answers = access.answers;
+  if (!answers || typeof answers !== 'object' || Array.isArray(answers)) return [...out, 'attrs.access.answers must be an object'];
+  const asked = formatOk ? ACCESS_CAPABILITIES.filter((c) => !c.formats || c.formats.includes(access.format)) : [];
+  for (const [k, v] of Object.entries(answers)) {
+    const c = ACCESS_CAPABILITIES.find((x) => x.key === k);
+    if (!c) out.push(`attrs.access.answers has an unknown question "${k}"`);
+    else if (!ACCESS.answers.some((a) => a.key === v)) out.push(`attrs.access.answers.${k} must be yes, no, unsure or na`);
+    else if (formatOk && !asked.includes(c)) out.push(`attrs.access.answers.${k} isn't asked of a ${access.format}`);
+  }
+  const left = asked.filter((c) => answers[c.key] === undefined).map((c) => c.key);
+  if (left.length) out.push(`attrs.access.answers leaves questions unanswered (unsure if unknown): ${left.join(', ')}`);
+  return out;
+}
 // CONCEPTS_DIR points the validator at another copy (tests check exported proposals that way).
 const SOURCE_DIR = process.env.CONCEPTS_DIR ?? join(ROOT, 'content/concepts');
 const VOCAB_PATH = join(ROOT, 'src/data/conceptVocabulary.json');
@@ -126,7 +151,7 @@ const ALLOWED_ATTRS = {
   equation: ['description', 'equation', 'plain', 'variables', 'conditions', 'representations', 'domain'],
   formalism: ['description', 'formulas', 'domain'],
   learning_goal: ['description'],
-  resource: ['description', 'link', 'mediaType', 'mediaTypeOther', 'estimatedTime', 'readingTime', 'listeningTime', 'accessibility', 'rating', 'reviewCount'],
+  resource: ['description', 'link', 'mediaType', 'mediaTypeOther', 'estimatedTime', 'readingTime', 'listeningTime', 'accessibility', 'access', 'rating', 'reviewCount'],
 };
 const DEFAULT_ALLOWED_ATTRS = ['description', 'domain'];
 
@@ -172,6 +197,7 @@ function checkNodeAttrs(where, node) {
       errors.push(`${where}: say how long it takes — attrs.estimatedTime (or readingTime, listeningTime), as text: "20–30 min"`);
     if (attrs.description !== undefined && (typeof attrs.description !== 'string' || !attrs.description.trim()))
       errors.push(`${where}: attrs.description must be text, or left out`);
+    for (const message of accessProblems(attrs.access)) errors.push(`${where}: ${message}`);
     // A rating comes with the curated list; a resource proposed through the editor has none yet.
     if (attrs.rating !== undefined && (typeof attrs.rating !== 'number' || attrs.rating < 0 || attrs.rating > 5))
       errors.push(`${where}: attrs.rating must be a number in [0, 5]`);

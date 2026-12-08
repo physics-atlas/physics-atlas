@@ -153,7 +153,7 @@ it. Every type currently has one.
 | `formalism` | `description`, `formulas` (optional: `{equation, name?, variables?}[]` — how the formalism works, LaTeX), `domain` (optional) |
 | `equation` | `description`, `equation` (the main formula, LaTeX), `plain` (optional: what it says in plain words, no symbols), `variables` (`{symbol, meaning, plain?}[]`, symbols in LaTeX), `conditions` (`string[]`), `representations` (other forms, below), `domain` (optional) |
 | `learning_goal` | `description` only — **no `domain`** |
-| `resource` | `link` (http/https), `mediaType` (`mediaTypes` in conceptVocabulary.json: text, video, quiz, other — with `other`, say which kind in `mediaTypeOther`, e.g. `"podcast"`), how long it takes as text — `estimatedTime`, `readingTime`, `listeningTime` (at least one; a range fits: `"20–30 min"`), `accessibility` (optional, Markdown: who it works for and who it doesn't — input, zoom, captions, screen readers), `description` (optional: what it covers), `rating` (0–5) and `reviewCount` (integer) — both optional — **no `domain`** |
+| `resource` | `link` (http/https), `mediaType` (`mediaTypes` in conceptVocabulary.json: text, video, quiz, other — with `other`, say which kind in `mediaTypeOther`, e.g. `"podcast"`), how long it takes as text — `estimatedTime`, `readingTime`, `listeningTime` (at least one; a range fits: `"20–30 min"`), `access` (**required**, its access assessment — see [Access](#access--access-on-a-resource-decision-64) below), `accessibility` (optional, Markdown: anything about access the questions don't cover), `description` (optional: what it covers), `rating` (0–5) and `reviewCount` (integer) — both optional — **no `domain`** |
 
 ### Equations: LaTeX, and more than one way to write them
 
@@ -338,6 +338,29 @@ new relation as it reads between the two (lower case, e.g. "is a limit of") and 
 which broader kind it is. The proposal carries it (`relationTypes`), and its pull request
 adds it to `conceptVocabulary.json` — the sentence template ("{s} is a limit of {t}.")
 and its place in the category — so the type arrives with the relation that needs it.
+
+## Access — `access` on a resource (Decision 64)
+
+Every educational resource says what access it provides. The taxonomy is organised by **the kind of access a
+resource gives**, never by disability, and lives in `src/data/accessTaxonomy.json` (shared by the editor, the
+card and the validator): seven categories (visual; auditory; physical access and input; cognitive and language;
+mathematical; engagement and flexibility; practical), each a list of capabilities asked as observable questions.
+
+```json
+"access": {
+  "format": "video",
+  "status": "self_reported",
+  "answers": { "captions": "yes", "transcript": "no", "keyboard": "unsure", "worked_examples": "na" }
+}
+```
+
+- `format`: what kind of resource it is (`formats`: text, pdf, video, audio, simulation, website, slides, image,
+  exercise, other). It decides which questions are asked: a capability's `formats` lists the kinds it applies to.
+- `answers`: **every** question its format asks, each `yes`, `no`, `unsure` (Not sure) or `na` (Doesn't apply) —
+  and no others. Not knowing is an answer: `unsure`.
+- `status`: how the answers were established — `self_reported` (the contributor's claim), `checked` (each answer
+  checked specifically), `user_tested` (tried with the relevant access method). An automatic checker only confirms
+  what it tests; it never makes a whole resource `checked`.
 
 ## Pictures — `figures` on the concept
 

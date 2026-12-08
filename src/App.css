@@ -1089,6 +1089,172 @@ a.map-hint-toggle[aria-current='page'] {
   margin-top: 0;
 }
 
+/* A resource's access on its card (Decision 64): its status as a chip, what it provides by category. */
+.resource-access-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.access-status-chip {
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.access-status-checked,
+.access-status-user_tested {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.resource-access-category {
+  margin: 8px 0 2px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.resource-access-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.resource-access-list li {
+  padding: 1px 0;
+}
+
+.resource-access-list-muted {
+  color: var(--muted);
+}
+
+.resource-access-more {
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+.resource-access-more summary {
+  cursor: pointer;
+  color: var(--ink);
+}
+
+/* The editor's access questionnaire: kind, questions by category, status. */
+.access-questionnaire .access-step {
+  display: block;
+  margin-top: 12px;
+}
+
+.access-progress {
+  margin-left: 6px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.access-category {
+  margin-top: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.access-category summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.access-category[open] summary {
+  border-bottom: 1px solid var(--hairline);
+}
+
+.access-category > .draft-button {
+  margin: 4px 12px 12px;
+}
+
+.access-count {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.access-count-done {
+  color: var(--ink);
+}
+
+.access-question {
+  margin: 0;
+  padding: 8px 12px;
+  border: 0;
+}
+
+.access-question + .access-question {
+  border-top: 1px solid var(--hairline);
+}
+
+.access-question legend {
+  padding: 0;
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.access-answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 6px;
+}
+
+.access-answer {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  font-size: 14px;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.access-answer input,
+.access-status-option input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.access-status {
+  margin-top: 8px;
+  padding: 0;
+}
+
+.access-status-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 6px 0;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.access-status-option > span {
+  display: grid;
+  gap: 2px;
+}
+
 /* Concept card (ConceptCard) — description, type sections, collapsed relation
    list. At least half the screen wide; mirrored by cardInset() in ConceptMapView. */
 .concept-map-card {

@@ -7,6 +7,9 @@ import { tagProblems, tagsOf } from '../data/tags';
 import { relationRuleProblem } from './relationRules';
 import { relationPhrase, relationTypeProblems } from './relationTypes';
 import type { Evidence, GitHubReview, Proposal, ProposalState } from './types';
+import { accessProblems, accessText } from '../data/access';
+
+const accessOf = (n: GraphNode) => n.type === 'resource' ? (n.attrs as ResourceAttrs).access : undefined;
 
 const SNAKE = /^[a-z0-9]+(_[a-z0-9]+)*$/;
 const ARXIV = /^(\d{4}\.\d{4,5}(v\d+)?|[a-z-]+(\.[A-Z]{2})?\/\d{7}(v\d+)?)$/;
@@ -39,6 +42,7 @@ function nodeProblems(where: string, n: GraphNode): string[] {
         problems.push(`${where}: resource "${n.id}" ${key} must be text, or left out`);
     if (![a.estimatedTime, a.readingTime, a.listeningTime].some((t) => typeof t === 'string' && t.trim()))
       problems.push(`${where}: resource "${n.id}" needs the time it takes`);
+    for (const message of accessProblems(a.access)) problems.push(`${where}: resource "${n.id}" ${message}`);
   }
   return problems;
 }
@@ -259,6 +263,7 @@ export function nodeChanges(before: GraphNode, after: GraphNode): FieldChange[] 
     ['Reading time', attr(before, 'readingTime'), attr(after, 'readingTime')],
     ['Listening time', attr(before, 'listeningTime'), attr(after, 'listeningTime')],
     ['Accessibility', attr(before, 'accessibility'), attr(after, 'accessibility')],
+    ['Access', accessText(accessOf(before)), accessText(accessOf(after))],
     ['In plain words', attr(before, 'plain'), attr(after, 'plain')],
     ['Generality', String(before.generality ?? ''), String(after.generality ?? '')],
     ['Importance', String(before.importance ?? ''), String(after.importance ?? '')],

@@ -115,6 +115,18 @@ export interface LearningGoalAttrs {
   description: string;
 }
 
+export type AccessAnswer = 'yes' | 'no' | 'unsure' | 'na';
+export type AccessStatus = 'self_reported' | 'checked' | 'user_tested';
+
+/** A resource's access assessment: its kind, an answer per question its kind asks, and how it was assessed. */
+export interface ResourceAccess {
+  /** accessTaxonomy.json "formats" */
+  format: string;
+  status: AccessStatus;
+  /** Capability key (accessTaxonomy.json) → answer */
+  answers: Record<string, AccessAnswer>;
+}
+
 export interface ResourceAttrs {
   /** What it covers, in a sentence or two */
   description?: string;
@@ -131,6 +143,8 @@ export interface ResourceAttrs {
   listeningTime?: string;
   /** Who it works for and who it doesn't: input, zoom, captions, screen readers (Markdown) */
   accessibility?: string;
+  /** What access it provides, and how that was established (Decision 64; src/data/access.ts) */
+  access?: ResourceAccess;
   /** 0–5, from the original curated list; a proposed resource has none yet */
   rating?: number;
   reviewCount?: number;

@@ -6,6 +6,24 @@
 
 <!-- ROADMAP-INSERT-HERE: planner inserts new entries directly below this line, newest first -->
 
+## feature-93: access assessment for educational resources
+
+**Status:** ✅ Implemented <!-- status-line: feature-93 -->
+**Planned:** 2026-12-07 — requested: evaluate a proposed access-capability taxonomy (organised by kind of access, UDL as foundation) for gaps; a questionnaire that fits it (Stage A: kind of resource; Stage B: observable questions; Stage D: self-reported / checked / user-tested; Stage C skipped for now); classify the existing resources as self-reported; require the questionnaire and its status for every resource from now on
+**Implemented:** 2026-12-07
+
+### Implemented
+- Decision 64. `src/data/accessTaxonomy.json` (7 categories, 46 capabilities, 10 formats, 4 answers, 3 statuses), `src/data/access.ts`
+- `ResourceAttrs.access`; the draft (`accessFormat`, `accessStatus`, `accessAnswers`; filled in from a resource, guessed from its media type; older drafts read), required in `draftProblems`, `proposalProblems` and the validator; proposals list it as a change
+- `AccessQuestionnaire` in the editor; **Access** on the resource card (`ResourceInfo`)
+- The 7 resources classified, self-reported, Yes only with evidence
+- Tests: the requirement, questions per kind, filling in from a resource, every atlas resource round-trips
+- BACKLOG: feature-94 (the access filter), feature-95 (status per answer, quality levels, an automated check)
+
+### Review
+Not run — direct session.
+
+
 ## feature-92: "Filter by" menu; filtered concepts with their connections
 
 **Status:** ✅ Implemented <!-- status-line: feature-92 -->

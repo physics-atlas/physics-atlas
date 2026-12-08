@@ -11,6 +11,8 @@ orientation in the graph) and a11y polish. Don't invent new physics content
 
 ## Open
 
+- [ ] feature-94: The access filter for educational resources (Decision 64): choose the capabilities you need (by category, as on the card) and see the resources that provide them, on the map (with Filter by) and in lists; say how many answers are only self-reported.
+- [ ] feature-95: Access assessment, next steps (Decision 64): a status per answer, so a check can confirm one capability without the rest; quality levels for some capabilities (captions accurate, synchronised, naming speakers and sounds); Stage C, an automated check that confirms only what it tests.
 - [ ] feature-90: My maps — a small preview per map (Decision 61, option 2): its concepts as dots in their type colours, as a thumbnail on each row or as cards in a grid. Needs the list (`GET /api/maps`) to send each map's concept types (and ideally positions), or a cheap shape computed in the browser per map.
 - [x] feature-1: Progress tracking — topics in the curriculum can be ticked off (localStorage), progress % per learning goal in the sidebar header, completed nodes subtly marked in the graph (check badge, not just colour).
 - [x] feature-2: Topic search — search box in the header; a hit selects the topic in the active view and centres the graph on it. (In goal mode, a topic outside the current subgraph becomes the new learning goal.)

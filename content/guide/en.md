@@ -32,7 +32,7 @@ Apart from building and improving the content with everyone, we plan to improve:
 
 - **The map's layout:** where concepts sit, how big they are and how far apart.
 - **Moving through the atlas by its pages.**
-- **An access filter for the resources:** so you can find the educational resources that suit your access needs.
+- **An access filter for the resources:** every educational resource now lists the access it provides (**Access** on its card); next, a filter so you can find the ones that suit your access needs.
 - **Considering which extra features would be useful.** E.g. forums for discussion on each concept, filters, etc.
 
 Something unclear, or broken? Tell us through **Feedback** in the header.
