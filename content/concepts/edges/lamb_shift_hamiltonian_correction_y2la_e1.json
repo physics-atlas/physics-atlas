@@ -1,0 +1,6 @@
+{
+  "id": "lamb_shift_hamiltonian_correction_y2la_e1",
+  "source": "lamb_shift_hamiltonian_correction_y2la",
+  "target": "hydrogen_atom_hamiltonian_classical_no_ta8h",
+  "relationship": "happens in"
+}
