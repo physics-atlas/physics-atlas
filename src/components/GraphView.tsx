@@ -65,9 +65,8 @@ const PINNED = [
   'pick-on',
   'pick-in',
   'pick-link',
-  // A type filter: the chosen kinds and what they connect to show at any zoom, even the small ones.
+  // A type filter: the chosen kinds show at any zoom, even the small ones.
   'type-match',
-  'type-near',
 ];
 /** Neither layer of reviewed content: the proposals and the proposer's own draft. */
 const NOT_CONFIRMED = '.overlay, .draft';
@@ -687,9 +686,9 @@ const styleFor = (light: boolean) => {
   // but sticky. Defined before hover so a live hover still wins on top.
   { selector: 'node.sel-soft', style: { opacity: 0.4 } },
   { selector: 'edge.sel-soft', style: { opacity: 0.14 } },
-  // A type filter (Decision 63): the chosen kinds get a ring in their colour; they
-  // and what they connect to keep full strength, their lines too (even quiet ones); the
-  // rest fade. No underlay: it could stay drawn after the filter was cleared.
+  // A type filter (Decision 63): the chosen kinds get a ring in their colour and keep
+  // full strength, their lines too (even quiet ones); every other concept fades, even
+  // one at the far end of those lines. No underlay: it could stay drawn after the filter was cleared.
   { selector: 'node.type-faded', style: { opacity: 0.18 } },
   { selector: 'edge.type-faded', style: { opacity: 0.08 } },
   {
@@ -2143,15 +2142,14 @@ export default function GraphView({
         }
         if (goalId) cy.$id(goalId).addClass('goal-node');
       }
-      // Filtered by type: those of the chosen types and their direct connections
-      // stand out, the rest fade but stay.
+      // Filtered by type: those of the chosen types and their relations stand out;
+      // every other concept fades but stays, even one at the far end of a relation.
       if (typeFilter) {
         const matched = cy.nodes().filter((n) => typeFilter.has(n.data('type') as NodeType));
         const links = matched.connectedEdges();
-        const near = links.connectedNodes();
         cy.nodes().forEach((n) => {
           if (n.data('type') === undefined) return;
-          n.addClass(matched.has(n) ? 'type-match' : near.has(n) ? 'type-near' : 'type-faded');
+          n.addClass(matched.has(n) ? 'type-match' : 'type-faded');
         });
         cy.edges().forEach((e) => {
           e.addClass(links.has(e) ? 'type-link' : 'type-faded');

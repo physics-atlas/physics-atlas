@@ -814,12 +814,12 @@ rules in BACKLOG feature-66 first).
 | Card | **Access** on a resource's card: its status as a chip and its kind, what it provides by category (✓), and, folded, what it doesn't (✗) and what's not known (?). |
 | The atlas's resources | The seven were classified as **self-reported**, Yes only where there's evidence: the atlas's own text (a description, a picture's description, a curator's accessibility note) or the resource's page where it could be read (only the Physlets page loaded fully; four Physics Classroom pages refused the request, the PhET page loaded without its content). Everything else is Not sure, to be answered by someone who uses them. |
 
-## Decision 63 — "Filter by": a menu, and the chosen categories with their direct connections (2026-12)
+## Decision 63 — "Filter by": a menu, and the chosen categories with their relations (2026-12)
 
 | Piece | Rule |
 |---|---|
 | Control | The control bar's **Highlight** row (Decision 59) becomes one button, **Filter by**, that slides open a small menu upwards: a checkbox per category (Knowledge, Research, Learning) with its types' colours and what it holds in words, a line saying what filtering does, and **Clear filter**. The button names what's chosen ("Filter by: Learning"). Escape or a click elsewhere closes it; the menu is `inert` while closed. (`TypeFilterMenu`) |
-| Map | The chosen categories' concepts get a ring (an outline in their type's colour around an ink border); they, every concept one relation away and the relations between them keep full strength (a quiet line too); the rest fades to a fifth, nothing is hidden. The matches and their neighbours show at any zoom. |
+| Map | The chosen categories' concepts get a ring (an outline in their type's colour around an ink border); they and their relations keep full strength (a quiet line too, arrow included); every other concept fades to a fifth, even one at the far end of such a relation, and the other relations fade further; nothing is hidden. The matches show at any zoom. *Corrected the same month: at first the concepts one relation away kept full strength too, which made the filter read as wider than the chosen categories.* |
 | Why no glow | The first version marked matches with a Cytoscape underlay; a reader saw one concept stay marked after the filter was cleared, though its classes were right. The ring has no underlay. |
 
 ## Decision 62 — Learning concepts are placed after the layout; their lines recede (2026-12)

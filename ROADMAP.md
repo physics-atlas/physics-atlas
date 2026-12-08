@@ -32,9 +32,9 @@ Not run — direct session.
 
 ### Implemented
 - Decision 63. `TypeFilterMenu` (button + sliding menu, checkboxes, Clear filter, Escape / click away); `FILTER_GROUPS` moved to `typeColors.ts`
-- `GraphView`: `type-match` (ring, no underlay), `type-near` (one relation away), `type-link` (their relations), the rest `type-faded`
+- `GraphView`: `type-match` (ring, no underlay), `type-link` (their relations), the rest `type-faded` (correction: the concepts one relation away fade too, no `type-near`)
 - The stuck mark: not reproduced in headless Chrome (the classes cleared every time); the underlay that drew it is gone
-- Smoke: the menu opens, Learning marks only learning concepts plus neighbours and links, Learning off → Knowledge on/off leaves nothing marked, Escape closes
+- Smoke: the menu opens, Learning marks only learning concepts and their links, no neighbours, Learning off → Knowledge on/off leaves nothing marked, Escape closes
 - Guide: **Filter by** under "In the map view"
 - Learning concepts (feature-91) now also keep clear of relation names, theirs and others' (the smoke test found two covered); `labelFrame`, `coversName` exported from `layoutOptimize`
 

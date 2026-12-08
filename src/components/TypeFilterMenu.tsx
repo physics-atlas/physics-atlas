@@ -10,7 +10,7 @@ const DESCRIPTIONS: Record<string, string> = {
 
 /**
  * "Filter by": a button that slides open a small menu of the categories. The
- * chosen ones and their direct connections stay clear on the map; the rest fades.
+ * chosen ones and their relations stay clear on the map; the rest fades.
  */
 export default function TypeFilterMenu({ value, onChange }: { value: string[]; onChange: (keys: string[]) => void }) {
   const [open, setOpen] = useState(false);
@@ -58,7 +58,7 @@ export default function TypeFilterMenu({ value, onChange }: { value: string[]; o
       <div id={menuId} className="graph-filter-menu" data-open={open} inert={!open}>
         <fieldset>
           <legend>Filter by category</legend>
-          <p className="graph-filter-note">The chosen categories and their direct connections stay clear; the rest fades.</p>
+          <p className="graph-filter-note">The chosen categories and their relations stay clear; the rest fades.</p>
           {FILTER_GROUPS.map((g) => (
             <label key={g.key} className="graph-filter-option">
               <input type="checkbox" checked={value.includes(g.key)} onChange={() => toggle(g.key)} />

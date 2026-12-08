@@ -225,7 +225,7 @@ if (!guide.hidden || guide.button !== 'Atlas guide') errors.push(`the map guide 
     filtered.nodes !== before ||
     filtered.wrongMatch ||
     !filtered.matched ||
-    !filtered.near ||
+    filtered.near ||
     !filtered.links ||
     filtered.strayLinks ||
     !filtered.faded ||
