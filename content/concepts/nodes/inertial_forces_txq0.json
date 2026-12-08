@@ -5,6 +5,6 @@
   "attrs": {
     "description": "Forces that arise due to being in a non-inertial (accelerating) reference frame. eg.coriolis force is experienced by us because the earth is rotating."
   },
-  "importance": 4,
-  "generality": 3
+  "importance": 3,
+  "generality": 2
 }
