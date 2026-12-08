@@ -1,0 +1,15 @@
+{
+  "id": "free_electron_dispersion_relation_1x2q",
+  "label": "Free electron dispersion relation",
+  "type": "equation",
+  "importance": 4,
+  "generality": 3,
+  "attrs": {
+    "description": "Free electron waves have a dispersion relation which means that the frequency is not proportional to the wave length as in light EM waves. This leads to the group velocity being different from the phase velocity.\nYou can see the difference in the relativistic energy equation E^2 = p^2c^2 + m_e^2c^4, electrons have mass so become non-linear.",
+    "equation": "\\omega(k) = \\sqrt{c^2k^2 + \\frac{m_e^2c^4}{\\hbar^2}}",
+    "plain": "The equation shows how the frequency relates to the wave number and mass of the electron.",
+    "variables": [],
+    "conditions": [],
+    "representations": []
+  }
+}
