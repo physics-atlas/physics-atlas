@@ -2,8 +2,8 @@
   "id": "dynamics_6qqs",
   "label": "Dynamics",
   "type": "method",
-  "importance": 4,
-  "generality": 6,
+  "importance": 6,
+  "generality": 8,
   "tags": {
     "semantic": [
       "Interaction-related",
