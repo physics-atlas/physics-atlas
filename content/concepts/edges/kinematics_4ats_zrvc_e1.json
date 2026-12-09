@@ -1,0 +1,6 @@
+{
+  "id": "kinematics_4ats_zrvc_e1",
+  "source": "newtonian_classical_mechanics_d0e1",
+  "target": "kinematics_4ats",
+  "relationship": "can be described by"
+}
