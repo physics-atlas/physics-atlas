@@ -2,7 +2,7 @@
   "id": "free_body_diagram_of_the_inclined_plane_umxo",
   "label": "Free Body Diagram of the inclined plane",
   "type": "learning_goal",
-  "importance": 5,
+  "importance": 3,
   "generality": 2,
   "attrs": {
     "description": "I can draw a free body diagram of an object on a slope (with and without friction) with labeled forces and determine the resulting force graphically."
