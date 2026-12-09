@@ -29,6 +29,7 @@ import {
 } from '../graph/conceptLayout';
 import shippedLayout from '../data/conceptLayout.json';
 import { quickEvenLayout } from '../graph/evenLayout';
+import { placeAround } from '../graph/satellites';
 import { reducedMotion } from '../lib/motion';
 
 const ICON_BOOST_PX = 14;
@@ -686,23 +687,10 @@ const styleFor = (light: boolean) => {
   // but sticky. Defined before hover so a live hover still wins on top.
   { selector: 'node.sel-soft', style: { opacity: 0.4 } },
   { selector: 'edge.sel-soft', style: { opacity: 0.14 } },
-  // A type filter (Decision 63): the chosen kinds get a ring in their colour and keep
-  // full strength, their lines too (even quiet ones); every other concept fades, even
-  // one at the far end of those lines. No underlay: it could stay drawn after the filter was cleared.
+  // A type filter (Decision 63): the chosen kinds keep full strength, unmarked, and
+  // so do the lines between two of them (even quiet ones); everything else fades.
   { selector: 'node.type-faded', style: { opacity: 0.18 } },
   { selector: 'edge.type-faded', style: { opacity: 0.08 } },
-  {
-    selector: 'node.type-match',
-    style: {
-      'border-width': 2,
-      'border-color': ink,
-      'border-opacity': 0.9,
-      'outline-width': 4,
-      'outline-color': 'data(color)',
-      'outline-opacity': 0.9,
-      'outline-offset': 2,
-    },
-  },
   { selector: 'edge.type-link', style: { 'line-opacity': 1 } },
   {
     selector: 'node.sel-pre',
@@ -1196,6 +1184,33 @@ const relationLabels = (cy: cytoscape.Core, edgeIds: string[]): SegmentLabels =>
     const e = cy.$id(id);
     return e.nonempty() && e.isEdge() ? relationLabel(e as cytoscape.EdgeSingular) : undefined;
   });
+
+/**
+ * New concepts placed beside what they connect to (placeAround), keeping clear
+ * of the names of the relations among `fixed`; one connected to nothing yet
+ * falls back to placeNew's column.
+ */
+function placeBeside(
+  cy: cytoscape.Core,
+  fixed: Positions,
+  newIds: string[],
+  segments: Segment[],
+  labels: SegmentLabels,
+  boxes: Record<string, NodeBox>,
+  rng: () => number,
+): Positions {
+  const drawn = cy
+    .edges()
+    .toArray()
+    .filter((e) => Boolean(fixed[(e as cytoscape.EdgeSingular).source().id()] && fixed[(e as cytoscape.EdgeSingular).target().id()])) as cytoscape.EdgeSingular[];
+  const base = {
+    segments: drawn.map((e) => [e.source().id(), e.target().id()] as Segment),
+    labels: drawn.map((e) => relationLabel(e)),
+  };
+  const beside = placeAround(fixed, newIds, segments, labels, boxes, base);
+  const rest = newIds.filter((id) => !beside[id]);
+  return rest.length ? { ...beside, ...placeNew({ ...fixed, ...beside }, rest, segments, boxes, rng, labels) } : beside;
+}
 
 /** For every shown relation, the concepts whose circle (or name) covers its name — by edge id. */
 function relationCovers(cy: cytoscape.Core): Map<string, string[]> {
@@ -1826,7 +1841,7 @@ export default function GraphView({
     const segments = overlay.edges.map(({ edge }) => [edge.source, edge.target] as Segment);
     const boxes = nodeBoxes(cy.nodes());
     const labels = relationLabels(cy, overlay.edges.map(({ edge }) => edge.id));
-    const place = (confirmed: Positions) => placeNew(confirmed, newIds, segments, boxes, createRng(11), labels);
+    const place = (confirmed: Positions) => placeBeside(cy, confirmed, newIds, segments, labels, boxes, createRng(11));
     placeOverlayRef.current = place;
     const current: Positions = {};
     cy.nodes().not(NOT_CONFIRMED).forEach((n) => {
@@ -1940,13 +1955,14 @@ export default function GraphView({
       });
       const boxes = nodeBoxes(cy.nodes());
       const pos = anchors.length
-        ? placeNew(
+        ? placeBeside(
+            cy,
             fixed,
             [id],
             touching.map((e) => [e.source, e.target] as Segment),
+            relationLabels(cy, touching.map((e) => e.id)),
             boxes,
             createRng(7),
-            relationLabels(cy, touching.map((e) => e.id)),
           )[id]
         : removeOverlaps({ ...fixed, [id]: ghost.position() }, boxes, 60, new Set([id]))[id];
       places.set(id, { pos, byHand: false, anchors: key });
@@ -2142,11 +2158,11 @@ export default function GraphView({
         }
         if (goalId) cy.$id(goalId).addClass('goal-node');
       }
-      // Filtered by type: those of the chosen types and their relations stand out;
-      // every other concept fades but stays, even one at the far end of a relation.
+      // Filtered by type: those of the chosen types and the relations among them
+      // stand out; everything else fades but stays.
       if (typeFilter) {
         const matched = cy.nodes().filter((n) => typeFilter.has(n.data('type') as NodeType));
-        const links = matched.connectedEdges();
+        const links = matched.connectedEdges().filter((e) => matched.has(e.source()) && matched.has(e.target()));
         cy.nodes().forEach((n) => {
           if (n.data('type') === undefined) return;
           n.addClass(matched.has(n) ? 'type-match' : 'type-faded');

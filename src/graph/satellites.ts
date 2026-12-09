@@ -134,3 +134,43 @@ export function placeSatellites(
   }
   return out;
 }
+
+/**
+ * New concepts (proposals, a draft's ghost) set around the concepts they
+ * connect to, the same way: every placed concept stays fixed, a chain of new
+ * ones follows its anchor, and they keep clear of the names in `base` (the
+ * relations already drawn). A big new concept lands beside its connection,
+ * not wherever a local push would leave it (Decision 65). Returns the
+ * positions of the ones that connect to something; the rest are left out.
+ */
+export function placeAround(
+  fixed: Positions,
+  newIds: string[],
+  segments: Segment[],
+  labels: SegmentLabels,
+  boxes: Record<string, NodeBox>,
+  base: { segments: Segment[]; labels: SegmentLabels } = { segments: [], labels: [] },
+): Positions {
+  const isNew = new Set(newIds);
+  const linksOf = (id: string): SatelliteLink[] =>
+    segments.flatMap(([s, t], i): SatelliteLink[] =>
+      s === id && t !== id ? [{ id: t, out: true, label: labels[i] }] : t === id && s !== id ? [{ id: s, out: false, label: labels[i] }] : [],
+    );
+  // In placing order: first those tied to a placed concept, then those tied to them.
+  const reached = new Set(Object.keys(fixed).filter((id) => !isNew.has(id)));
+  const order: Satellite[] = [];
+  for (let added = true; added; ) {
+    added = false;
+    for (const id of newIds) {
+      if (reached.has(id)) continue;
+      const links = linksOf(id);
+      if (!links.some((l) => reached.has(l.id))) continue;
+      order.push({ id, links });
+      reached.add(id);
+      added = true;
+    }
+  }
+  const start: Positions = Object.fromEntries(Object.entries(fixed).filter(([id]) => !isNew.has(id)));
+  const placed = placeSatellites(start, order, boxes, base.segments, base.labels);
+  return Object.fromEntries(order.flatMap((s) => (placed[s.id] ? [[s.id, placed[s.id]]] : [])));
+}

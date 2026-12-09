@@ -802,6 +802,15 @@ rules in BACKLOG feature-66 first).
 | Panning on a phone | A drag that starts on a concept pans the map, as one on the background does (an 8px slop keeps taps as taps). Cytoscape leaves such a drag still because the concepts can't be moved — and at the whole-map zoom on a phone the circles and their touch margin cover most of the screen, so a finger rarely found anywhere that panned. Also works around a Cytoscape 3.34 throw on a pinch that starts on a concept. |
 | Zoom-out limit | The map zooms out to half the whole-map view (`minZoom`, following the layout and the window). Past three quarters of it, or panned until none of the map is on screen, a **Take me back!** button returns to the first view. |
 
+## Decision 65 — Experiment: circle size grows linearly with generality (2026-12)
+
+| Piece | Rule |
+|---|---|
+| Why | The difference between big and small concepts read as too high. Generality 1–10 multiplied the radius by ≈ 1.5 per step (Decision 34), 7 → 270 px, so most concepts were small next to a few huge ones. |
+| Rule | `SIZE_SCALE = 'linear'` in `src/graph/concepts.ts`: the same 7 → 270 px range, ≈ 29 px added per step. Mid-size concepts are about 3× bigger than before (generality 5: 124 px instead of 35), so the step from them to the largest is much smaller. A relation's width follows the same scale (`radiusShare`). `'geometric'` brings back the old sizes. |
+| Proposals | Proposals are as big as their generality says too, and `placeNew`'s local push left them 300–640 px from their connection in a crowded neighbourhood. They (and a draft's ghost) are now placed like learning concepts (Decision 62): `placeAround` in `satellites.ts` sets each beside the biggest concept it connects to, in the freest direction, far enough for its relation's name and clear of the names already drawn; a chain of proposals follows its anchor; one connected to nothing yet still goes to `placeNew`'s column. Confirmed concepts never move. Fun mode's fluff keeps `placeNew`. |
+| Side effects | Names written inside a circle start at radius 50, now generality 3 and up instead of 6. The smoke test's covered-name check skips a circle zoomed past (only a faint outline), like the map's own safety net. |
+
 ## Decision 64 — Educational resources carry an access assessment (2026-12)
 
 | Piece | Rule |
@@ -819,7 +828,7 @@ rules in BACKLOG feature-66 first).
 | Piece | Rule |
 |---|---|
 | Control | The control bar's **Highlight** row (Decision 59) becomes one button, **Filter by**, that slides open a small menu upwards: a checkbox per category (Knowledge, Research, Learning) with its types' colours and what it holds in words, a line saying what filtering does, and **Clear filter**. The button names what's chosen ("Filter by: Learning"). Escape or a click elsewhere closes it; the menu is `inert` while closed. (`TypeFilterMenu`) |
-| Map | The chosen categories' concepts get a ring (an outline in their type's colour around an ink border); they and their relations keep full strength (a quiet line too, arrow included); every other concept fades to a fifth, even one at the far end of such a relation, and the other relations fade further; nothing is hidden. The matches show at any zoom. *Corrected the same month: at first the concepts one relation away kept full strength too, which made the filter read as wider than the chosen categories.* |
+| Map | The chosen categories' concepts are left unmarked; they and the relations **between two of them** keep full strength (a quiet line too, arrow included); every other concept and relation fades (a relation from a chosen concept to another category's too); nothing is hidden. The matches show at any zoom. *Corrected the same month: at first the concepts one relation away kept full strength too, which made the filter read as wider than the chosen categories; the ring around the chosen ones was dropped, the fading alone does the work; and only the relations among the chosen categories stay clear, not every relation they have.* |
 | Why no glow | The first version marked matches with a Cytoscape underlay; a reader saw one concept stay marked after the filter was cleared, though its classes were right. The ring has no underlay. |
 
 ## Decision 62 — Learning concepts are placed after the layout; their lines recede (2026-12)

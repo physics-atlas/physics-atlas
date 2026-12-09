@@ -121,12 +121,28 @@ export function effectiveImportance(node: GraphNode, degree: number): number {
 const MIN_RADIUS = 7;
 /** Generality 10 is ten times the old largest circle (27 px). */
 const MAX_RADIUS = 270;
-/** Each generality step multiplies the radius by this (≈ 1.5), so small stays visibly small. */
+/**
+ * How generality grows the circle (Decision 65, an experiment): 'linear' adds the
+ * same radius per step (≈ 29 px), so mid-size concepts are far bigger than before
+ * and the gap between big and small reads smaller; 'geometric' multiplies it by
+ * ≈ 1.5 per step (Decision 34), so small stays visibly small.
+ */
+export const SIZE_SCALE: 'linear' | 'geometric' = 'linear';
 const STEP = (MAX_RADIUS / MIN_RADIUS) ** (1 / (GENERALITY_MAX - 1));
 
-/** On-canvas circle radius: generality 1–10 → 7…270, ×1.5 per step. */
+/** On-canvas circle radius: generality 1–10 → 7…270, on the SIZE_SCALE. */
 export function nodeRadius(node: GraphNode, degree: number): number {
-  return MIN_RADIUS * STEP ** (effectiveGenerality(node, degree) - 1);
+  const g = effectiveGenerality(node, degree) - 1;
+  return SIZE_SCALE === 'linear'
+    ? MIN_RADIUS + ((MAX_RADIUS - MIN_RADIUS) * g) / (GENERALITY_MAX - 1)
+    : MIN_RADIUS * STEP ** g;
+}
+
+/** Where a radius sits between the smallest and largest circle, 0–1, on the SIZE_SCALE. */
+function radiusShare(r: number): number {
+  return SIZE_SCALE === 'linear'
+    ? (r - MIN_RADIUS) / (MAX_RADIUS - MIN_RADIUS)
+    : Math.log(r / MIN_RADIUS) / Math.log(MAX_RADIUS / MIN_RADIUS);
 }
 
 /** A relation's line on screen: from this width (two specific concepts)… */
@@ -142,7 +158,7 @@ const EDGE_MAX_PX = 4;
  */
 export function edgeWeight(radii: [number, number], importances: [number, number]): { px: number; strength: number } {
   const r = Math.min(MAX_RADIUS, Math.max(MIN_RADIUS, ...radii));
-  const generality = Math.log(r / MIN_RADIUS) / Math.log(MAX_RADIUS / MIN_RADIUS);
+  const generality = radiusShare(r);
   const importance = (Math.min(IMPORTANCE_MAX, Math.max(1, ...importances)) - 1) / (IMPORTANCE_MAX - 1);
   return { px: EDGE_MIN_PX + (EDGE_MAX_PX - EDGE_MIN_PX) * generality, strength: importance };
 }

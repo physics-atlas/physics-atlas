@@ -133,7 +133,8 @@ const coveredNames = await page.evaluate(() => {
       const rs = e._private.rscratch, st = e._private.rstyle;
       if (!st.labelWidth || e.hasClass('label-covered')) return false;
       const ux = Math.cos(rs.labelAngle ?? 0), uy = Math.sin(rs.labelAngle ?? 0);
-      return cy.nodes().some((n) => {
+      // A circle zoomed past is only a faint outline: a name inside it reads (as in GraphView's safety net).
+      return cy.nodes().not('.zoom-past, .zoom-hidden').some((n) => {
         const dx = n.position().x - rs.labelX, dy = n.position().y - rs.labelY, r = n.width() / 2;
         const along = Math.max(Math.abs(dx * ux + dy * uy) - st.labelWidth / 2, 0);
         const across = Math.max(Math.abs(-dx * uy + dy * ux) - st.labelHeight / 2, 0);
@@ -198,7 +199,8 @@ if (!guide.hidden || guide.button !== 'Atlas guide') errors.push(`the map guide 
     matched: window.__cy.nodes('.type-match').length,
     near: window.__cy.nodes('.type-near').length,
     links: window.__cy.edges('.type-link').length,
-    strayLinks: window.__cy.edges('.type-link').filter((e) => !e.source().hasClass('type-match') && !e.target().hasClass('type-match')).length,
+    strayLinks: window.__cy.edges('.type-link').filter((e) => !e.source().hasClass('type-match') || !e.target().hasClass('type-match')).length,
+    missedLinks: window.__cy.edges().filter((e) => e.source().hasClass('type-match') && e.target().hasClass('type-match') && !e.hasClass('type-link')).length,
     faded: window.__cy.nodes('.type-faded').length,
   }), learning);
   await page.screenshot({ path: `${OUT}/concepts-filter.png` });
@@ -228,6 +230,7 @@ if (!guide.hidden || guide.button !== 'Atlas guide') errors.push(`the map guide 
     filtered.near ||
     !filtered.links ||
     filtered.strayLinks ||
+    filtered.missedLinks ||
     !filtered.faded ||
     !knowledge.matched ||
     knowledge.learningMatched ||
@@ -385,17 +388,17 @@ const layer = await page.evaluate(() => {
     // An edit is drawn on the confirmed concept; its removal on the confirmed relation.
     editLabel: cy.$id('vlasov_equation').data('label'),
     removal: cy.$id('e62').hasClass('removal-proposed') && cy.$id('e62').data('relation').includes('(removal proposed)'),
-    // Each proposal sits next to the confirmed concept it connects to: that
-    // concept ranks among the nearest confirmed ones (1 = the nearest).
+    // Each proposal sits next to a confirmed concept it connects to (beside the
+    // biggest, Decision 65): one of them ranks among the nearest confirmed ones (1 = the nearest).
     anchorRanks: [
-      ['jeans_scale_s1', 'structure_formation'],
-      ['nonlinear_growth_s2', 'zeldovich_approximation'],
-      ['ultralight_bound_s3', 'wave_dark_matter'],
-    ].map(([a, b]) => {
+      ['jeans_scale_s1', ['structure_formation']],
+      ['nonlinear_growth_s2', ['zeldovich_approximation', 'structure_formation']],
+      ['ultralight_bound_s3', ['wave_dark_matter']],
+    ].map(([a, anchors]) => {
       const p = cy.$id(a).position();
       const d = (n) => Math.hypot(n.position().x - p.x, n.position().y - p.y);
       const nearest = cy.nodes().not('.overlay').sort((m, n) => d(m) - d(n)).map((n) => n.id());
-      return nearest.indexOf(b) + 1;
+      return Math.min(...anchors.map((b) => nearest.indexOf(b) + 1 || Infinity));
     }),
   };
 });

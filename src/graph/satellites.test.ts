@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { conceptLayoutInput, packConceptLayout } from './conceptLayout';
 import { searchEvenLayout } from './evenLayout';
-import { placeSatellites } from './satellites';
+import { placeAround, placeSatellites } from './satellites';
 import type { ConceptGraph, GraphNode, NodeType } from '../data/types';
 import { labelCovers } from './layoutOptimize';
-import type { NodeBox } from './layoutOptimize';
+import type { NodeBox, Positions } from './layoutOptimize';
 
 const box = (r: number): NodeBox => ({ radius: r, left: -r, right: r, top: -r, bottom: r });
 
@@ -70,5 +70,36 @@ describe('learning concepts placed after the layout', () => {
     const input = conceptLayoutInput(graph);
     expect(input.components.map((c) => c.ids.sort())).toEqual([['a', 'b', 'c'], ['book', 'lonely']]);
     expect(input.loneIds).toEqual([]);
+  });
+});
+
+describe('new concepts (proposals, drafts) placed beside what they connect to', () => {
+  it('sets a big one next to its anchor, a chain after it, moves nothing placed, and leaves the unconnected out', () => {
+    // A crowded neighbourhood: a, with b and c close by.
+    const fixed = { a: { x: 0, y: 0 }, b: { x: 260, y: 0 }, c: { x: -260, y: 0 } };
+    const boxes = { a: box(100), b: box(100), c: box(100), p: box(150), q: box(40), lone: box(40) };
+    const out = placeAround(
+      fixed,
+      ['q', 'p', 'lone'],
+      [
+        ['p', 'a'],
+        ['q', 'p'],
+      ],
+      [],
+      boxes,
+      { segments: [['a', 'b'], ['a', 'c']], labels: [] },
+    );
+    expect(Object.keys(out).sort()).toEqual(['p', 'q']);
+    expect(out.a).toBeUndefined();
+    const at: Positions = { ...fixed, ...out };
+    const radius: Record<string, number> = Object.fromEntries(Object.entries(boxes).map(([id, b]) => [id, b.radius]));
+    const gap = (m: string, n: string) => Math.hypot(at[m].x - at[n].x, at[m].y - at[n].y) - radius[m] - radius[n];
+    // Just outside a's rim, clear of every circle, and a is its nearest neighbour.
+    expect(gap('p', 'a')).toBeLessThan(80);
+    for (const n of ['a', 'b', 'c']) expect(gap('p', n)).toBeGreaterThan(0);
+    expect(gap('p', 'a')).toBeLessThanOrEqual(Math.min(gap('p', 'b'), gap('p', 'c')));
+    // q follows p.
+    expect(gap('q', 'p')).toBeGreaterThan(0);
+    expect(gap('q', 'p')).toBeLessThan(80);
   });
 });

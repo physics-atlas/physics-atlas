@@ -9,7 +9,7 @@ The Physics Atlas is a knowledge graph for the physics field. Concepts are store
 - **Hover a line** to highlight the two concepts it joins.
 - **Icons** show the general categorisation of the concept. **Size** shows the generality and how far away you see it from is chosen by "importance". Click a category in the legend to read what it means.
 - **Search** at the top finds a concept and centres the map on it.
-- **Filter by** in the controls (bottom right) picks one or more categories (Knowledge, Research, Learning): their concepts and their relations stay clear, the rest fades.
+- **Filter by** in the controls (bottom right) picks one or more categories (Knowledge, Research, Learning): their concepts and the relations between them stay clear, the rest fades.
 
 ### In the atlas pages
 

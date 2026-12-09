@@ -19,6 +19,7 @@ import {
   relationFontSize,
   revealZoom,
   sentenceParts,
+  SIZE_SCALE,
   splitFluff,
 } from './concepts';
 import { goalRating, learningGoalsOf } from './cardSections';
@@ -156,12 +157,17 @@ describe('generality (size) and importance (zoom visibility)', () => {
     expect(effectiveImportance(goal, 10)).toBe(1);
     expect(effectiveGenerality(goal, 10)).toBe(1);
   });
-  it('sizes the circle by generality: 1–10 → radius 7–270, the same factor per step', () => {
+  it('sizes the circle by generality: 1–10 → radius 7–270, the same step each time on its scale', () => {
     const r = (g: number) => nodeRadius(concept('a', { generality: g, importance: 10 }), 0);
     expect(r(1)).toBeCloseTo(7);
     expect(r(10)).toBeCloseTo(270);
-    expect(r(6) / r(5)).toBeCloseTo(r(2) / r(1));
-    expect(r(2) / r(1)).toBeCloseTo(1.5, 1);
+    if (SIZE_SCALE === 'linear') {
+      expect(r(6) - r(5)).toBeCloseTo(r(2) - r(1));
+      expect(r(2) - r(1)).toBeCloseTo(29.2, 1);
+    } else {
+      expect(r(6) / r(5)).toBeCloseTo(r(2) / r(1));
+      expect(r(2) / r(1)).toBeCloseTo(1.5, 1);
+    }
   });
   it('sizes names by importance (12–18 px), and big circles get names to match', () => {
     expect(labelSize(1)).toBe(12);
