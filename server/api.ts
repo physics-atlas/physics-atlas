@@ -5,7 +5,7 @@ import type { FigureUpload } from '../src/community/figures';
 import type { Feedback } from '../src/community/feedback';
 import { proposalProblems, resolveDependencies } from '../src/community/proposals';
 import type { Proposal } from '../src/community/types';
-import { readConfig } from './config';
+import { mayAssist, readConfig } from './config';
 import type { Config, Env } from './config';
 import { randomToken } from './crypto';
 import { handleMaps, handleShared } from './maps';
@@ -20,7 +20,7 @@ import type { SessionUser } from './session';
 // submit one as a pull request, send feedback as an issue. Everything a browser can't be trusted with —
 // the App key, the OAuth secret, deciding who may submit — happens here.
 //
-//   GET  /api/me                 { configured, user, invited, canPublish, canMakeMaps }
+//   GET  /api/me                 { configured, user, invited, canPublish, canMakeMaps, maps, canAssist }
 //   GET  /api/auth/login         → GitHub, then back to ?return=
 //   GET  /api/auth/callback      GitHub sends the browser here → back, with ?signin=<reason> if it failed
 //   POST /api/auth/logout
@@ -159,6 +159,7 @@ export async function handle(request: Request, env: Env, fetchImpl: Fetch = fetc
           mayCreate: async () => (user ? mayMakeMaps(env, expertFor(await experts(config, gh, now), user.login)) : false),
           gh,
           now,
+          assist: mayAssist(env, user?.login) ? { apiKey: env.ANTHROPIC_API_KEY!.trim(), fetch: fetchImpl === fetch ? undefined : fetchImpl } : null,
         });
       } catch (e) {
         console.error(e);
@@ -176,6 +177,7 @@ export async function handle(request: Request, env: Env, fetchImpl: Fetch = fetc
           canMakeMaps: mayMakeMaps(env, expert),
           // Members of a map need no flag: anyone signed in can be added to one.
           maps: Boolean(env.MAPS_DB),
+          canAssist: Boolean(env.MAPS_DB) && mayAssist(env, user?.login),
           repo: `${config.owner}/${config.repo}`,
         });
       }

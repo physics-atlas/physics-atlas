@@ -8,7 +8,9 @@ import type { MapComment } from '../src/maps/comments';
 import type { MapMember, MapRole, MapSummary, SavedMap } from '../src/maps/api';
 import { randomToken } from './crypto';
 import type { D1Database } from './d1';
-import type { GitHub } from './github';
+import type { Fetch, GitHub } from './github';
+import Anthropic from '@anthropic-ai/sdk';
+import { ASSIST_LIMITS, AssistError, proposeChanges } from './assist';
 import type { SessionUser } from './session';
 
 // Personal maps (Decision 50, .claude/plans/epic-personal-maps.md, Phase 2), kept
@@ -29,6 +31,7 @@ import type { SessionUser } from './session';
 //   POST   /api/maps/<id>/comments                  { anchor, body } a new thread, { thread, body } a reply → { comments }
 //   POST   /api/maps/<id>/comments/<thread>/resolve { resolved } → { comments }
 //   DELETE /api/maps/<id>/comments/<comment>        its author, or the owner → { comments }
+//   POST   /api/maps/<id>/assist                    { instruction } → Claude's proposal, not saved (server/assist.ts)
 
 const ROLE_ORDER: MapRole[] = ['owner', 'editor', 'commenter', 'viewer'];
 const GRANTABLE = new Set<MapRole>(['editor', 'commenter', 'viewer']);
@@ -133,9 +136,11 @@ export interface MapsContext {
   mayCreate: () => Promise<boolean>;
   gh: GitHub;
   now: number;
+  /** Map assist (server/assist.ts): set only for the people in ASSIST_USERS, once an Anthropic key is set */
+  assist?: { apiKey: string; fetch?: Fetch } | null;
 }
 
-export async function handleMaps(request: Request, url: URL, { db, user, mayCreate, gh, now }: MapsContext): Promise<Response> {
+export async function handleMaps(request: Request, url: URL, { db, user, mayCreate, gh, now, assist }: MapsContext): Promise<Response> {
   const parts = url.pathname.replace(/\/+$/, '').split('/').slice(3).map(decodeURIComponent);
   const method = request.method;
   if (method !== 'GET' && !sameOrigin(request, url)) return json({ error: 'Cross-site requests are not accepted.' }, 403);
@@ -251,6 +256,32 @@ export async function handleMaps(request: Request, url: URL, { db, user, mayCrea
       throw e;
     }
     return json(await readMap(db, mapId, role));
+  }
+
+  // /api/maps/<id>/assist
+  if (parts.length === 2 && sub === 'assist' && method === 'POST') {
+    if (!assist) return json({ error: 'Not found.' }, 404);
+    if (!canEdit(role)) return json({ error: 'Only the owner and editors may change this map.' }, 403);
+    const body = (await request.json().catch(() => null)) as { instruction?: unknown } | null;
+    const instruction = text(body?.instruction, ASSIST_LIMITS.instruction);
+    if (!instruction) return json({ error: `Say what you'd like, in at most ${ASSIST_LIMITS.instruction} characters.` }, 422);
+    const current = await readMap(db, mapId, role);
+    if (!current) return NOT_FOUND();
+    try {
+      const result = await proposeChanges(current.map, instruction, assist);
+      console.log(`map assist: ${result.changes.length} changes, ${result.usage.input}+${result.usage.output} tokens (${result.usage.cacheRead} cached)`);
+      return json({ ...result, base: current.revision });
+    } catch (e) {
+      if (e instanceof AssistError) return json({ error: e.message }, e.status);
+      if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError)
+        return json({ error: 'The Anthropic API key was refused. Check ANTHROPIC_API_KEY.' }, 503);
+      if (e instanceof Anthropic.RateLimitError) return json({ error: 'Claude is busy or the key’s limit is reached. Please try again in a minute.' }, 429);
+      if (e instanceof Anthropic.APIError) {
+        console.error(`map assist: Anthropic API ${e.status}`, e.message);
+        return json({ error: 'Claude could not be reached just now. Please try again in a minute.' }, 502);
+      }
+      throw e;
+    }
   }
 
   // /api/maps/<id>/members

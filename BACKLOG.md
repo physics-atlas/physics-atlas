@@ -11,6 +11,10 @@ orientation in the graph) and a11y polish. Don't invent new physics content
 
 ## Open
 
+- [ ] feature-99: Map assist, Phase 2 (Decision 65, `.claude/plans/epic-ai-map-assist.md`): "Ask Claude" in a map's panel for those with `canAssist` — the proposal as a list with a checkbox per change, a preview on the map, Save selected through the ordinary save.
+- [ ] feature-96: Map assist — privacy notice (Decision 65): Anthropic as a processor of a map's content and the person's request (en + de), before anyone but the pilot user (gdaudt) is added to `ASSIST_USERS`.
+- [ ] feature-97: Map assist — mark what Claude made (Decision 65): a `source` on `map_revisions` ("applied from Claude's proposal"), or on the concept itself. Deferred while the pilot user is the only one.
+- [ ] feature-98: Map assist — each person's own Anthropic API key (Decision 65), kept in their browser and sent with the request, never stored; the operator's key stays for the pilot. (A claude.ai subscription can't be used: the API needs a Console account.)
 - [ ] feature-94: The access filter for educational resources (Decision 64): choose the capabilities you need (by category, as on the card) and see the resources that provide them, on the map (with Filter by) and in lists; say how many answers are only self-reported.
 - [ ] feature-95: Access assessment, next steps (Decision 64): a status per answer, so a check can confirm one capability without the rest; quality levels for some capabilities (captions accurate, synchronised, naming speakers and sounds); Stage C, an automated check that confirms only what it tests.
 - [ ] feature-90: My maps — a small preview per map (Decision 61, option 2): its concepts as dots in their type colours, as a thumbnail on each row or as cards in a grid. Needs the list (`GET /api/maps`) to send each map's concept types (and ideally positions), or a cheap shape computed in the browser per map.

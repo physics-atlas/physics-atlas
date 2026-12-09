@@ -21,6 +21,17 @@ export interface Env {
    * Optional: until it's created and bound, personal maps are simply not offered.
    */
   MAPS_DB?: D1Database;
+  /** Map assist (server/assist.ts): the Anthropic API key — a Claude Console key, not a claude.ai subscription */
+  ANTHROPIC_API_KEY?: string;
+  /** Map assist: the GitHub usernames who may use it, comma-separated ("gdaudt"). Empty: no one. */
+  ASSIST_USERS?: string;
+}
+
+/** Map assist is on for this person: an Anthropic key is set, and they're listed in ASSIST_USERS. */
+export function mayAssist(env: Env, login: string | undefined): boolean {
+  if (!login || !env.ANTHROPIC_API_KEY?.trim()) return false;
+  const users = (env.ASSIST_USERS ?? '').split(',').map((u) => u.trim().replace(/^@/, '').toLowerCase());
+  return users.includes(login.toLowerCase());
 }
 
 export interface Config {

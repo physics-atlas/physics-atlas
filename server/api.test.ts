@@ -802,3 +802,126 @@ describe('the proposal inside a pull request description', () => {
     expect(decodeProposal('Fix a typo')).toBeNull();
   });
 });
+
+/** A stand-in for the Claude API: answers each request with the next reply, streamed as the SDK expects. */
+function fakeClaude(replies: { json?: unknown; stop?: string }[]) {
+  const requests: Record<string, unknown>[] = [];
+  const sse = (events: [string, unknown][]) =>
+    new Response(events.map(([event, data]) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`).join(''), {
+      status: 200,
+      headers: { 'content-type': 'text/event-stream' },
+    });
+  const answer = async (init: RequestInit = {}) => {
+    requests.push(JSON.parse(String(init.body)));
+    const { json: body, stop = 'end_turn' } = replies.shift() ?? { stop: 'refusal' };
+    const text = body === undefined ? '' : JSON.stringify(body);
+    return sse([
+      ['message_start', { type: 'message_start', message: { id: 'msg_sample', type: 'message', role: 'assistant', model: 'claude-opus-5-5', content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 100, output_tokens: 1, cache_read_input_tokens: 80 } } }],
+      ['content_block_start', { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } }],
+      ['content_block_delta', { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text } }],
+      ['content_block_stop', { type: 'content_block_stop', index: 0 }],
+      ['message_delta', { type: 'message_delta', delta: { stop_reason: stop, stop_sequence: null }, usage: { output_tokens: 20 } }],
+      ['message_stop', { type: 'message_stop' }],
+    ]);
+  };
+  return { requests, answer };
+}
+
+describe.skipIf(!sqlite)('map assist (server/assist.ts)', () => {
+  const people = { ada: 42, Bob: 43, cleo: 44 };
+  const as = (login: string) => sealSession({ login, id: people[login as keyof typeof people], name: login }, env.SESSION_SECRET!).then((v) => `atlas_session=${encodeURIComponent(v)}`);
+  const proposal = (over: Record<string, unknown> = {}) => ({
+    summary: 'Sample: adds velocity and a sample idea that relates to it.',
+    refs: ['velocity_7r85'],
+    concepts: [{ id: 'sample_idea', type: 'property', label: 'Sample idea', description: 'Sample.', importance: 4, generality: 12 }],
+    relations: [{ id: 'sample_idea__velocity', source: 'sample_idea', target: 'velocity_7r85', relationship: 'relates', description: '' }],
+    removals: [],
+    ...over,
+  });
+
+  async function setUp(replies: { json?: unknown; stop?: string }[], extra: Partial<Env> = { ANTHROPIC_API_KEY: 'sk-ant-test', ASSIST_USERS: 'ada, cleo' }) {
+    const gh = fakeGitHub(['ada'], { mapMakers: ['ada'], people });
+    const claude = fakeClaude(replies);
+    const elsewhere: string[] = [];
+    const fetchImpl = async (input: string, init?: RequestInit) => {
+      const url = new URL(String(input));
+      if (url.host === 'api.anthropic.com') return claude.answer(init);
+      elsewhere.push(url.host);
+      return gh.fetchImpl(input, init);
+    };
+    const e = { ...env, MAPS_DB: mapsDb(), ...extra };
+    const req = async (who: string, method: string, path: string, body?: unknown) =>
+      handle(
+        new Request(`${ORIGIN}${path}`, {
+          method,
+          headers: { origin: ORIGIN, 'content-type': 'application/json', cookie: await as(who) },
+          ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        }),
+        e,
+        fetchImpl,
+      );
+    const { id } = await (await req('ada', 'POST', '/api/maps', { title: 'Sample map' })).json();
+    await req('ada', 'POST', `/api/maps/${id}/members`, { login: 'Bob', role: 'editor' });
+    await req('ada', 'POST', `/api/maps/${id}/members`, { login: 'cleo', role: 'viewer' });
+    elsewhere.length = 0;
+    return { req, id, claude, elsewhere };
+  }
+
+  it('is offered only to the people in ASSIST_USERS, once a key is set', async () => {
+    const { req } = await setUp([]);
+    expect(await (await req('ada', 'GET', '/api/me')).json()).toMatchObject({ canAssist: true });
+    expect(await (await req('Bob', 'GET', '/api/me')).json()).toMatchObject({ canAssist: false });
+    const off = await setUp([], { ASSIST_USERS: 'ada' });
+    expect(await (await off.req('ada', 'GET', '/api/me')).json()).toMatchObject({ canAssist: false });
+  });
+
+  it('answers as if it did not exist to anyone else, and refuses a viewer', async () => {
+    const { req, id, claude } = await setUp([{ json: proposal() }]);
+    expect((await req('Bob', 'POST', `/api/maps/${id}/assist`, { instruction: 'Sample request' })).status).toBe(404);
+    expect((await req('cleo', 'POST', `/api/maps/${id}/assist`, { instruction: 'Sample request' })).status).toBe(403);
+    expect((await req('ada', 'POST', `/api/maps/${id}/assist`, { instruction: '  ' })).status).toBe(422);
+    expect(claude.requests).toHaveLength(0);
+    const noKey = await setUp([], { ASSIST_USERS: 'ada' });
+    expect((await noKey.req('ada', 'POST', `/api/maps/${noKey.id}/assist`, { instruction: 'Sample request' })).status).toBe(404);
+  });
+
+  it('proposes changes without saving them, sends nothing about the person, and calls no one but Claude', async () => {
+    const { req, id, claude, elsewhere } = await setUp([{ json: proposal() }]);
+    const res = await req('ada', 'POST', `/api/maps/${id}/assist`, { instruction: 'Sample request: add velocity.' });
+    expect(res.status).toBe(200);
+    const out = await res.json();
+    expect(out).toMatchObject({ summary: expect.stringContaining('Sample'), problems: [], base: 0, usage: { input: 100, output: 20, cacheRead: 80 } });
+    expect(out.changes).toEqual([
+      { kind: 'ref', id: 'velocity_7r85', body: {} },
+      { kind: 'node', id: 'sample_idea', body: { id: 'sample_idea', label: 'Sample idea', type: 'property', importance: 4, generality: 10, attrs: { description: 'Sample.' } } },
+      { kind: 'edge', id: 'sample_idea__velocity', body: { id: 'sample_idea__velocity', source: 'sample_idea', target: 'velocity_7r85', relationship: 'relates' } },
+    ]);
+    expect(elsewhere).toEqual([]);
+    const sent = claude.requests[0];
+    expect(sent).toMatchObject({ model: 'claude-opus-5-5', fallbacks: 'default', output_config: { effort: 'medium', format: { type: 'json_schema' } } });
+    expect(JSON.stringify(sent)).not.toMatch(/\bada\b|\b42\b/);
+    expect((await (await req('ada', 'GET', `/api/maps/${id}`)).json()).revision).toBe(0);
+    // What the person keeps goes through the ordinary save.
+    expect((await req('ada', 'POST', `/api/maps/${id}/save`, { base: out.base, changes: out.changes })).status).toBe(200);
+  });
+
+  it('gives Claude one chance to correct a proposal that does not fit, then says what still does not', async () => {
+    const dangling = proposal({ relations: [{ id: 'sample_rel', source: 'sample_idea', target: 'not_on_the_map', relationship: 'relates', description: '' }] });
+    const fixed = await setUp([{ json: dangling }, { json: proposal() }]);
+    const out = await (await fixed.req('ada', 'POST', `/api/maps/${fixed.id}/assist`, { instruction: 'Sample request' })).json();
+    expect(out.problems).toEqual([]);
+    expect(fixed.claude.requests).toHaveLength(2);
+    expect(JSON.stringify((fixed.claude.requests[1].messages as unknown[]).at(-1))).toMatch(/not_on_the_map/);
+
+    const stuck = await setUp([{ json: dangling }, { json: dangling }]);
+    const again = await (await stuck.req('ada', 'POST', `/api/maps/${stuck.id}/assist`, { instruction: 'Sample request' })).json();
+    expect(again.problems.join(' ')).toMatch(/not_on_the_map/);
+  });
+
+  it('says so when Claude declines', async () => {
+    const { req, id } = await setUp([{ stop: 'refusal' }]);
+    const res = await req('ada', 'POST', `/api/maps/${id}/assist`, { instruction: 'Sample request' });
+    expect(res.status).toBe(422);
+    expect((await res.json()).error).toMatch(/declined/);
+  });
+});

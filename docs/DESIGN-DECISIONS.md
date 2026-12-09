@@ -802,6 +802,17 @@ rules in BACKLOG feature-66 first).
 | Panning on a phone | A drag that starts on a concept pans the map, as one on the background does (an 8px slop keeps taps as taps). Cytoscape leaves such a drag still because the concepts can't be moved — and at the whole-map zoom on a phone the circles and their touch margin cover most of the screen, so a finger rarely found anywhere that panned. Also works around a Cytoscape 3.34 throw on a pinch that starts on a concept. |
 | Zoom-out limit | The map zooms out to half the whole-map view (`minZoom`, following the layout and the window). Past three quarters of it, or panned until none of the map is on screen, a **Take me back!** button returns to the first view. |
 
+## Decision 65 — Map assist: Claude proposes, the person saves (2026-12)
+
+| Piece | Rule |
+|---|---|
+| What | An owner or editor of a personal map asks Claude, in words, for a change; Claude answers with a **proposal** of the map's own changes. Plan: `.claude/plans/epic-ai-map-assist.md`. |
+| Nothing saved by Claude | `POST /api/maps/<id>/assist` only proposes. What the person keeps goes through the ordinary save, so revisions, conflicts, history and the map's checks stay one path. |
+| No GitHub | The assist handler has no GitHub client. Sign-in stays GitHub; nothing about the person is sent to Anthropic — only the map and the request. |
+| Who | The pilot: only the people in `ASSIST_USERS` (gdaudt), with the operator's Anthropic API key (`ANTHROPIC_API_KEY`). A claude.ai subscription can't power an app; a person's own Console key is BACKLOG feature-98. |
+| Checks | The save route's rules (`changeProblem`, `mapProblems`) run on Claude's proposal; problems it adds go back to Claude once, what remains is shown, never saved silently. |
+| Deferred | The privacy notice's Anthropic section (feature-96) — before anyone but the pilot user uses it; marking what Claude made (feature-97). |
+
 ## Decision 64 — Educational resources carry an access assessment (2026-12)
 
 | Piece | Rule |

@@ -60,7 +60,8 @@ sophie_scicom/
 │   ├── maps/         # personal maps (Decision 50): map.ts (format, resolveMap with the atlas, checks), items.ts (saved rows ↔ map), api.ts (calls; a draft → a save, proposalChanges), comments.ts + useComments.ts (threads, Phase 3); course goals in map.ts
 │   ├── App.tsx       # mode switch (concepts — the front page | community | page | feedback | privacy | guide | map | maps), reads ?mode= (and ?concept=, ?map=) from the URL
 │   └── App.css       # all styles; tokens as CSS variables in :root
-├── server/           # community backend (Cloudflare): sign-in with GitHub, proposals ↔ pull requests; maps.ts — personal maps in D1
+├── server/           # community backend (Cloudflare): sign-in with GitHub, proposals ↔ pull requests; maps.ts — personal maps in D1;
+│                     # assist.ts — Claude proposes map changes (Decision 65, pilot: ASSIST_USERS)
 ├── worker/           # the Cloudflare Worker script: /api/* → server/api.ts, the rest → static assets
 ├── community/        # experts.json — the invite list while the repo is private
 ├── scripts/          # compile-concepts.mjs (content → src/data), check-pages.mjs (the atlas pages),

@@ -100,3 +100,24 @@ the second command. Running the SQL again changes nothing once the map exists. T
 - **The notice:** `docs/PRIVACY-NOTICE.md` is a draft; its "Before publishing" list has to
   be done first — in particular, serving the font from the site instead of Google Fonts.
 - **Two-factor sign-in** on the Cloudflare and GitHub accounts that can reach the database.
+
+## 7. Map assist (optional, Decision 65)
+
+Claude proposes changes to a map (`server/assist.ts`). It's off until both are set, and only
+for the people listed:
+
+- **`ANTHROPIC_API_KEY`** — a Claude Console API key (console.anthropic.com → API keys). A
+  claude.ai subscription can't be used. Production: `npx wrangler secret put ANTHROPIC_API_KEY`.
+- **`ASSIST_USERS`** — GitHub usernames, comma-separated (`gdaudt`), as a variable in the
+  Worker's settings.
+
+Locally, put both in `.dev.vars` (never committed) for `npx wrangler dev`:
+
+```
+ANTHROPIC_API_KEY=sk-ant-...
+ASSIST_USERS=gdaudt
+```
+
+Usage is billed to the key's Console organisation. Each request logs its token counts in the
+Worker's logs, never the map or the request. Before adding anyone else: BACKLOG feature-96
+(the privacy notice).
