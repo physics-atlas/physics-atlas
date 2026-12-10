@@ -2,7 +2,7 @@
   "id": "1d_motion_graph_interactive_zx1m",
   "label": "1d motion graph interactive",
   "type": "resource",
-  "importance": 3,
+  "importance": 4,
   "generality": 2,
   "figures": [
     {
@@ -20,11 +20,11 @@
       "format": "simulation",
       "status": "self_reported",
       "answers": {
-        "not_colour_only": "unsure",
-        "diagram_descriptions": "unsure",
+        "not_colour_only": "yes",
+        "diagram_descriptions": "no",
         "contrast_custom": "unsure",
         "text_not_image": "unsure",
-        "scalable": "unsure",
+        "scalable": "yes",
         "audio_description": "unsure",
         "no_flashing": "unsure",
         "captions": "unsure",
@@ -65,6 +65,7 @@
         "offline": "unsure",
         "low_bandwidth": "unsure"
       }
-    }
+    },
+    "mediaTypeOther": "Interactive animation"
   }
 }
