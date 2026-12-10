@@ -3,7 +3,7 @@
   "type": "formalism",
   "label": "Airy solution",
   "importance": 4,
-  "generality": 6,
+  "generality": 4,
   "attrs": {
     "description": "Solutions built from the Airy function Ai(x), which solves y'' − xy = 0",
     "domain": "Mathematics"
