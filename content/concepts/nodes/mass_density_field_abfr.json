@@ -15,9 +15,9 @@
   },
   "expressions": [
     {
-      "tex": "\\rho(\\mathbf{x},t)\\,d^3x = \\rho(\\mathbf{q})\\,d^3q",
+      "tex": "\\rho(\\mathbf{x},t)\\,d^3x = \\rho(\\mathbf{q,t_0})\\,d^3q",
       "note": "Used to find the Jacobian to transform between eulerean coords and lagrangian coordinates",
-      "plain": "integrating the density field in Eulerian coordinates over the eulerian volume is equivalent, to integrating over the density in lagrangian coordinates. This is because both sides independently calculates the mass of that volume. The lagrangian density doesn't depend on time because the coordinates don't depend on time.",
+      "plain": "integrating the density field in Eulerian coordinates over the eulerian volume is equivalent, to integrating over the initial density in lagrangian coordinates. This is because both sides independently calculates the mass of that volume.",
       "variables": [
         {
           "symbol": "\\rho",
