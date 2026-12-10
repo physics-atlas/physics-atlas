@@ -1,0 +1,45 @@
+{
+  "id": "density_contrast_ax9h",
+  "label": "Density contrast",
+  "type": "property",
+  "importance": 5,
+  "generality": 4,
+  "tags": {
+    "representation": [
+      "Field",
+      "Scalar"
+    ]
+  },
+  "expressions": [
+    {
+      "tex": "\\delta(\\mathbf{x},t) = \\frac{\\rho(\\mathbf{x},t)-\\bar{\\rho}(t)}{\\bar{\\rho}(t)}",
+      "note": "When you have a relatively homogeneous background density it easier to see variations when just looking at the changes. (In cosmology we do not have a relatively homogeneous background now but at the beginning of structure formation there as)",
+      "plain": "the density contrast is the difference between the density at a point in spacetime and the average density with time as a fraction of the average density.",
+      "variables": [
+        {
+          "symbol": "\\rho",
+          "meaning": "density"
+        },
+        {
+          "symbol": "\\mathbf{x}",
+          "meaning": "euclidean coordinates"
+        },
+        {
+          "symbol": "t",
+          "meaning": "time"
+        },
+        {
+          "symbol": "\\delta",
+          "meaning": "density contrast"
+        },
+        {
+          "symbol": "\\bar{\\rho}",
+          "meaning": "average background density"
+        }
+      ]
+    }
+  ],
+  "attrs": {
+    "description": "The variation in density above the mean as a fraction of the mean density."
+  }
+}
