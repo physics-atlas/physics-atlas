@@ -1,0 +1,6 @@
+{
+  "id": "mass_density_field_abfr_e1",
+  "source": "structure_formation",
+  "target": "mass_density_field_abfr",
+  "relationship": "can be described by"
+}

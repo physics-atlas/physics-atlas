@@ -1,0 +1,16 @@
+{
+  "id": "mass_density_field_abfr",
+  "label": "Mass Density (field)",
+  "type": "formalism",
+  "importance": 7,
+  "generality": 6,
+  "tags": {
+    "representation": [
+      "Field",
+      "Scalar"
+    ]
+  },
+  "attrs": {
+    "description": "the mass density of a field is how the mass is distributed. throughout space and time.\nCan be expressed in different coordinates. eg. in a fluid the density can be described with euclidean or lagrangian coordinates."
+  }
+}
