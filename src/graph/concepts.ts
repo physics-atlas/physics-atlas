@@ -227,6 +227,21 @@ const POINTS_PER_DOUBLING = 1.6;
  * own depth: 8 shows on the overview, 6 at about 2.4× closer, 4 at 5.7×, 2 at
  * 13×, 1 at about 21×; 10 always shows.
  */
+/**
+ * How big a relation's name is drawn at a zoom (Decision 68), in model px. Zoomed in,
+ * it is its own size (relationFontSize) and grows with the map. Zoomed out, it
+ * grows in the model to hold RELATION_READABLE_PX on screen — but only up to
+ * `room`, how far it can grow before a circle it doesn't already touch would
+ * cover it; past that it shrinks with the map until Cytoscape drops it
+ * (MIN_LABEL_PX). The layout made room for the name at its own size only, so
+ * it never grows over the concepts around it.
+ */
+export const RELATION_READABLE_PX = 12;
+export function relationFontAt(font: number, zoom: number, room: number): number {
+  const grow = Math.min(Math.max(1, room), Math.max(1, RELATION_READABLE_PX / (font * zoom)));
+  return Math.round(2 * font * grow) / 2;
+}
+
 export function revealZoom(importance: number): number {
   const i = Math.min(IMPORTANCE_MAX, Math.max(1, importance));
   if (i >= IMPORTANCE_MAX) return 0;

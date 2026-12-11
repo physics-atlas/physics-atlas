@@ -5,7 +5,7 @@ import type { ConceptGraph, GraphEdge, GraphNode, NodeType } from '../data/types
 import type { ConceptOverlay } from '../community/proposals';
 import type { MapExit } from '../maps/exits';
 import type { DraftShape } from '../community/draft';
-import { assumedConceptIds, buildConceptIndex, EDGE_LABEL_FONT, edgeWeight, labelSize, lonelyLine, relationFontSize, revealZoom } from '../graph/concepts';
+import { assumedConceptIds, buildConceptIndex, EDGE_LABEL_FONT, edgeWeight, labelSize, lonelyLine, relationFontAt, relationFontSize, revealZoom } from '../graph/concepts';
 import type { ConceptIndex } from '../graph/concepts';
 import { TYPE_COLORS } from '../graph/typeColors';
 import { typeIconUri } from '../graph/typeIcons';
@@ -1212,8 +1212,15 @@ function placeBeside(
   return rest.length ? { ...beside, ...placeNew({ ...fixed, ...beside }, rest, segments, boxes, rng, labels) } : beside;
 }
 
-/** For every shown relation, the concepts whose circle (or name) covers its name — by edge id. */
-function relationCovers(cy: cytoscape.Core): Map<string, string[]> {
+/** How much larger a name may be tried, zoomed out (Decision 68): the steps, smallest first. */
+const NAME_GROWTH = [1.25, 1.5, 1.75, 2, 2.5, 3];
+
+/**
+ * For every shown relation, the concepts whose circle (or name) covers its name — by edge
+ * id — and its room: how many times larger its name can be drawn before a concept that
+ * doesn't cover it already would (1 when it can't grow).
+ */
+function relationCovers(cy: cytoscape.Core): { covers: Map<string, string[]>; room: Map<string, number> } {
   const edges = cy
     .edges()
     .toArray()
@@ -1226,8 +1233,30 @@ function relationCovers(cy: cytoscape.Core): Map<string, string[]> {
     .forEach((n) => {
       pos[n.id()] = { ...n.position() };
     });
-  const covers = labelCovers(segments, labels, pos, nodeBoxes(cy.nodes()));
-  return new Map([...covers].map(([i, ids]) => [edges[i].id(), ids]));
+  const boxes = nodeBoxes(cy.nodes());
+  const covers = labelCovers(segments, labels, pos, boxes);
+  const room = new Map<string, number>();
+  let growing = edges.map((_, i) => i).filter((i) => labels[i]);
+  for (const k of NAME_GROWTH) {
+    if (!growing.length) break;
+    const bigger = growing.map((i) => {
+      const l = labels[i]!;
+      return { ...l, length: l.length * k, thickness: l.thickness * k };
+    });
+    const found = labelCovers(
+      growing.map((i) => segments[i]),
+      bigger,
+      pos,
+      boxes,
+    );
+    growing = growing.filter((i, j) => {
+      const before = covers.get(i) ?? [];
+      const fits = (found.get(j) ?? []).every((id) => before.includes(id));
+      if (fits) room.set(edges[i].id(), k);
+      return fits;
+    });
+  }
+  return { covers: new Map([...covers].map(([i, ids]) => [edges[i].id(), ids])), room };
 }
 
 /** Label-inclusive extents of the given nodes, as offsets from each centre. */
@@ -1300,11 +1329,13 @@ export default function GraphView({
   const placeBubblesRef = useRef<(() => void) | null>(null);
   /** Relation names a circle still covers, by edge id (with who covers them) — the safety net. */
   const coversRef = useRef(new Map<string, string[]>());
+  /** How far each relation's name can grow zoomed out without a new circle covering it (Decision 68). */
+  const roomRef = useRef(new Map<string, number>());
   /** Re-measures the covers after anything moves, then re-applies the zoom level of detail. */
   const refreshCovers = () => {
     const cy = cyRef.current;
     if (!cy) return;
-    coversRef.current = relationCovers(cy);
+    ({ covers: coversRef.current, room: roomRef.current } = relationCovers(cy));
     applyFadeRef.current?.();
   };
   const fitIdsRef = useRef(fitIds);
@@ -1450,7 +1481,7 @@ export default function GraphView({
       arrangementRef.current,
     );
     fitBeside(cy, cy.elements(), overviewInsets(), false);
-    coversRef.current = relationCovers(cy);
+    ({ covers: coversRef.current, room: roomRef.current } = relationCovers(cy));
 
     // The map zooms out only a little past the whole-map view, so it can't
     // shrink out of sight; past LOST_ZOOM_OF_OVERVIEW of it, or panned until
@@ -1512,10 +1543,15 @@ export default function GraphView({
           if (e.data('width') !== width) e.data({ width, widthEmph: emph });
           if (e.data('strength') !== strength) e.data('strength', strength);
           // A relation's name follows the smaller of its two concepts
-          // (relationFontSize) — the same size the layout made room for.
-          const font = relationFontSize(
-            [s.data('radius') as number, t.data('radius') as number],
-            [s.data('importance') as number, t.data('importance') as number],
+          // (relationFontSize) — the same size the layout made room for — and,
+          // zoomed out, grows into the room around it to stay readable (Decision 68).
+          const font = relationFontAt(
+            relationFontSize(
+              [s.data('radius') as number, t.data('radius') as number],
+              [s.data('importance') as number, t.data('importance') as number],
+            ),
+            z,
+            roomRef.current.get(e.id()) ?? 1,
           );
           if (e.data('fontSize') !== font)
             e.data({

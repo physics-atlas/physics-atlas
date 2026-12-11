@@ -16,6 +16,8 @@ import {
   neighborsOf,
   nodeRadius,
   normalizeRelationship,
+  relationFontAt,
+  RELATION_READABLE_PX,
   relationFontSize,
   revealZoom,
   sentenceParts,
@@ -247,3 +249,20 @@ describe('relation categories', () => {
     expect(relationCategory('no such relation').key).toBe('association');
   });
 });
+
+describe('relationFontAt (Decision 68)', () => {
+  it('is the name’s own size when zoomed in, so it grows with the map', () => {
+    expect(relationFontAt(14, 2, 3)).toBe(14);
+    expect(relationFontAt(14, RELATION_READABLE_PX / 14, 3)).toBe(14);
+  });
+  it('zoomed out, holds a readable size on screen while there is room', () => {
+    const z = 0.5;
+    expect(relationFontAt(14, z, 3) * z).toBeCloseTo(RELATION_READABLE_PX, 0);
+  });
+  it('never grows past its room, and with none it is just its own size', () => {
+    expect(relationFontAt(14, 0.1, 2)).toBe(28);
+    expect(relationFontAt(14, 0.1, 1)).toBe(14);
+    expect(relationFontAt(14, 0.1, 0.5)).toBe(14);
+  });
+});
+

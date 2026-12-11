@@ -802,6 +802,14 @@ rules in BACKLOG feature-66 first).
 | Panning on a phone | A drag that starts on a concept pans the map, as one on the background does (an 8px slop keeps taps as taps). Cytoscape leaves such a drag still because the concepts can't be moved — and at the whole-map zoom on a phone the circles and their touch margin cover most of the screen, so a finger rarely found anywhere that panned. Also works around a Cytoscape 3.34 throw on a pinch that starts on a concept. |
 | Zoom-out limit | The map zooms out to half the whole-map view (`minZoom`, following the layout and the window). Past three quarters of it, or panned until none of the map is on screen, a **Take me back!** button returns to the first view. |
 
+## Decision 68 — Relation names stay readable zoomed out, without growing over the concepts (2026-12)
+
+| Piece | Rule |
+|---|---|
+| Before | A relation's name had a fixed size on the map (relationFontSize), so on screen it was that size × the zoom. As the map grew, the whole-map zoom fell, and names were under Cytoscape's 9 px cut-off at most zoom levels (on the map of 2026-12: none readable up to 3× the overview, 27 of 126 at 5×). |
+| Now | Zoomed in, a name is its own size and grows with the map, as before. Zoomed out, it grows on the map to stay about 12 px on screen (`RELATION_READABLE_PX`, `relationFontAt` in `src/graph/concepts.ts`) — but only as far as its **room**: the largest of 1.25×…3× at which no circle that doesn't already touch it would cover it (`relationCovers` in GraphView, measured with the covers after the map moves). Past that it shrinks with the zoom until the 9 px cut-off drops it, so names still thin out when zoomed far out. Same map: 4 readable at 1.5×, 25 at 2×, 74 of 101 at 3×, 112 of 126 at 5×. |
+| Unchanged | The layout still makes room for each name at its own size (Decision 32), so nothing is laid out again; the covered-name safety net is unchanged. Names of two crossing relations can still overlap each other — only circles are checked. |
+
 ## Decision 67 — A reading font for the atlas pages (2026-12)
 
 | Piece | Rule |
