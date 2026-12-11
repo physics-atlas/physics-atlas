@@ -1,5 +1,8 @@
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { MapScope } from '../lib/mapScope';
+import { READING_FONTS, TEXT_SIZE_MAX, TEXT_SIZE_MIN, TEXT_SIZE_STEP, useReadingFont, useTextSize } from '../lib/useReading';
+import type { ReadingFont } from '../lib/useReading';
+import '../assets/fonts/fonts.css';
 import type { RefObject } from 'react';
 import type { ConceptGraph } from '../data/types';
 import { buildConceptIndex, sentenceParts } from '../graph/concepts';
@@ -123,10 +126,13 @@ export default function PageView({
     if (focusTick > 0) headingRef.current?.focus({ preventScroll: true });
   }, [focusTick, pageKey]);
 
+  // How the contents and the page read: text size, 100% the base up to 200% (Decision 66), and font (Decision 67).
+  const textSize = useTextSize();
+  const readingFont = useReadingFont();
   const missing = (target.concept && !node) || (target.relation && !edge) ? (target.concept ?? target.relation)! : null;
 
   return (
-    <div className="atlas-pages">
+    <div className="atlas-pages" data-font={readingFont.font}>
       {/* The contents run to every concept: a second skip link goes past them to the page. */}
       <a
         className="skip-link"
@@ -138,16 +144,44 @@ export default function PageView({
       >
         Skip to the page
       </a>
-      <button
-        type="button"
-        ref={toggleRef}
-        className="atlas-contents-toggle draft-button"
-        aria-expanded={sidebarOpen}
-        aria-controls={SIDEBAR_ID}
-        onClick={() => setSidebarOpen((o) => !o)}
-      >
-        {sidebarOpen ? 'Hide the contents' : 'Contents'}
-      </button>
+      {/* Above the contents and the page, so the text size it sets never resizes the control itself. */}
+      <div className="atlas-toolbar">
+        <button
+          type="button"
+          ref={toggleRef}
+          className="atlas-contents-toggle draft-button"
+          aria-expanded={sidebarOpen}
+          aria-controls={SIDEBAR_ID}
+          onClick={() => setSidebarOpen((o) => !o)}
+        >
+          {sidebarOpen ? 'Hide the contents' : 'Contents'}
+        </button>
+        <label className="text-size">
+          <span className="text-size-label">Text size</span>
+          <input
+            type="range"
+            min={TEXT_SIZE_MIN}
+            max={TEXT_SIZE_MAX}
+            step={TEXT_SIZE_STEP}
+            value={textSize.size}
+            onChange={(e) => textSize.setSize(Number(e.target.value))}
+            aria-valuetext={`${textSize.size}%`}
+          />
+          <span className="text-size-value" aria-hidden>
+            {textSize.size}%
+          </span>
+        </label>
+        <label className="text-size reading-font">
+          <span className="text-size-label">Font</span>
+          <select value={readingFont.font} onChange={(e) => readingFont.setFont(e.target.value as ReadingFont)}>
+            {READING_FONTS.map((f) => (
+              <option key={f.key} value={f.key}>
+                {f.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
       <nav
         id={SIDEBAR_ID}
         className={`atlas-sidebar${sidebarOpen ? ' atlas-sidebar-open' : ''}`}

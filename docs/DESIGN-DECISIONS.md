@@ -802,6 +802,22 @@ rules in BACKLOG feature-66 first).
 | Panning on a phone | A drag that starts on a concept pans the map, as one on the background does (an 8px slop keeps taps as taps). Cytoscape leaves such a drag still because the concepts can't be moved — and at the whole-map zoom on a phone the circles and their touch margin cover most of the screen, so a finger rarely found anywhere that panned. Also works around a Cytoscape 3.34 throw on a pinch that starts on a concept. |
 | Zoom-out limit | The map zooms out to half the whole-map view (`minZoom`, following the layout and the window). Past three quarters of it, or panned until none of the map is on screen, a **Take me back!** button returns to the first view. |
 
+## Decision 67 — A reading font for the atlas pages (2026-12)
+
+| Piece | Rule |
+|---|---|
+| Choice | **Font** beside **Text size** in the pages' toolbar: Default, **OpenDyslexic**, **Open Sans**, **Lexend**. Kept in this browser (`src/lib/useReading.ts`). |
+| Where | The page and its contents, headings included (`data-font` on `.atlas-pages`). Maths (KaTeX) and code keep their own fonts. Not the map: its labels are sized from a measured glyph table (`glyphWidths.json`), so another font there would misplace them. |
+| Files | In the repository, `src/assets/fonts/<family>/`, taken from Fontsource 5.3.1 with each font's SIL Open Font License (`OFL.txt`); latin and latin-ext (OpenDyslexic: latin), regular and bold, italic where the family has one. Served from the site like Sora (Decision 51) — no font CDN, no new dependency. `fonts.css` loads with the pages; a face downloads only once it's chosen. |
+
+## Decision 66 — Text size on the atlas pages; required fields inside optional lists; the resource's kind asked once (2026-12)
+
+| Piece | Rule |
+|---|---|
+| Text size | A **Text size** slider in a toolbar above the atlas pages (the atlas's and a personal map's): 100% is the base size, up to 200% in steps of 10. It scales the page and its contents (CSS `zoom`, so maths and diagrams grow with the text) and widens the contents column with it, up to 40% of the width. Kept in this browser (`src/lib/useTextSize.ts`). In the toolbar, not the header, so the header still fits on one line, and the slider is never resized by the size it sets. |
+| Variables | An equation's or formula's variables are optional, but a variable in the list needs its symbol and what it stands for. Once there are rows the list says so; Symbol and Stands for are marked **required** (`aria-required`); a half-filled row says what it still needs and its empty field is marked invalid. Example placeholders only on the first row, so empty rows don't look filled. |
+| Resource kind | **Which kind** (free text) shows only for **Other**. The access questionnaire's kind follows **Kind of resource**: text → text, video → video, quiz → exercise, set when the kind changes; the questionnaire asks the kind itself only for Other. A resource saved before keeps its stored kind until its Kind of resource is changed. |
+
 ## Decision 65 — Experiment: circle size grows linearly with generality (2026-12)
 
 | Piece | Rule |

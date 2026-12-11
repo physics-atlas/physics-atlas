@@ -1316,6 +1316,15 @@ function VariableRows({
     const key = symbolKey(v.symbol);
     return key === null || !symbols.includes(key);
   };
+  /** What a started row still needs: the list is optional, but a variable in it needs both. */
+  const needs = (v: EquationVariable) =>
+    !v.symbol.trim() && !v.meaning.trim() && !v.plain?.trim()
+      ? null
+      : !v.symbol.trim()
+        ? 'its symbol'
+        : !v.meaning.trim()
+          ? 'what it stands for'
+          : null;
   return (
     <fieldset className="draft-variables">
       <legend className="draft-label">
@@ -1341,6 +1350,12 @@ function VariableRows({
           </button>
         </div>
       )}
+      {variables.length > 0 && (
+        <p className="draft-hint" id={`${idBase}-required`}>
+          Each variable you add needs its <strong>symbol</strong> and what it <strong>stands for</strong>; in plain words stays
+          optional. Remove a row you don't need.
+        </p>
+      )}
       <datalist id={listId}>
         {missing.map((s) => (
           <option key={s} value={s} />
@@ -1352,18 +1367,20 @@ function VariableRows({
             <li key={i} className="draft-variable">
               <div className="draft-variable-field">
                 <label className="draft-variable-label" htmlFor={i === 0 ? focusId : `${idBase}-${i}-symbol`}>
-                  Symbol {i + 1} (LaTeX)
+                  Symbol {i + 1} (LaTeX) <span className="draft-required">required</span>
                 </label>
                 <input
                   id={i === 0 ? focusId : `${idBase}-${i}-symbol`}
                   className="draft-input draft-mono"
                   value={v.symbol}
-                  placeholder={symbols[0] ?? 'G_{\\mu\\nu}'}
+                  placeholder={i === 0 ? (symbols[0] ?? 'G_{\\mu\\nu}') : undefined}
                   onChange={(e) => setRow(i, { symbol: e.target.value })}
                   list={missing.length ? listId : undefined}
                   autoComplete="off"
                   spellCheck={false}
-                  aria-describedby={elsewhere(v) ? `${idBase}-${i}-elsewhere` : undefined}
+                  aria-required
+                  aria-invalid={needs(v) === 'its symbol' || undefined}
+                  aria-describedby={[elsewhere(v) && `${idBase}-${i}-elsewhere`, needs(v) && `${idBase}-${i}-needs`].filter(Boolean).join(' ') || undefined}
                 />
                 {elsewhere(v) && (
                   <p className="draft-hint draft-variable-elsewhere" id={`${idBase}-${i}-elsewhere`}>
@@ -1376,14 +1393,17 @@ function VariableRows({
               </span>
               <div className="draft-variable-field draft-variable-meaning">
                 <label className="draft-variable-label" htmlFor={`${idBase}-${i}-meaning`}>
-                  Stands for
+                  Stands for <span className="draft-required">required</span>
                 </label>
                 <input
                   id={`${idBase}-${i}-meaning`}
                   className="draft-input"
                   value={v.meaning}
-                  placeholder="Einstein tensor (spacetime curvature)"
+                  placeholder={i === 0 ? 'Einstein tensor (spacetime curvature)' : undefined}
                   onChange={(e) => setRow(i, { meaning: e.target.value })}
+                  aria-required
+                  aria-invalid={needs(v) === 'what it stands for' || undefined}
+                  aria-describedby={needs(v) ? `${idBase}-${i}-needs` : undefined}
                 />
               </div>
               <div className="draft-variable-field draft-variable-meaning draft-variable-plain">
@@ -1394,10 +1414,15 @@ function VariableRows({
                   id={`${idBase}-${i}-plain`}
                   className="draft-input"
                   value={v.plain ?? ''}
-                  placeholder="How much spacetime bends at that point"
+                  placeholder={i === 0 ? 'How much spacetime bends at that point' : undefined}
                   onChange={(e) => setRow(i, { plain: e.target.value })}
                 />
               </div>
+              {needs(v) && (
+                <p className="draft-hint draft-variable-needs" id={`${idBase}-${i}-needs`}>
+                  <span aria-hidden>⚠ </span>Variable {i + 1} still needs {needs(v)}.
+                </p>
+              )}
               <button
                 type="button"
                 className="draft-link draft-variable-remove"
@@ -1784,7 +1809,8 @@ function ResourceFields({
           value={draft.mediaType}
           onChange={(e) => {
             const mediaType = e.target.value;
-            update((d) => ({ ...d, mediaType, accessFormat: d.accessFormat || (FORMAT_FROM_MEDIA[mediaType] ?? '') }));
+            // The access questions follow this choice; only "Other" asks the kind again, in the questionnaire.
+            update((d) => ({ ...d, mediaType, accessFormat: FORMAT_FROM_MEDIA[mediaType] ?? (mediaType === 'other' ? d.accessFormat : '') }));
           }}
         >
           <option value="">Choose…</option>

@@ -1,4 +1,5 @@
-import { ACCESS_ANSWERS, ACCESS_FORMATS, ACCESS_STATUSES, accessQuestions, isAccessAnswer } from '../data/access';
+import { useEffect } from 'react';
+import { ACCESS_ANSWERS, ACCESS_FORMATS, ACCESS_STATUSES, FORMAT_FROM_MEDIA, accessQuestions, formatLabel, isAccessAnswer } from '../data/access';
 import type { Draft } from '../community/draft';
 
 /**
@@ -16,6 +17,11 @@ export default function AccessQuestionnaire({
   update: (change: (d: Draft) => Draft) => void;
   fieldId: (name: string) => string;
 }) {
+  // A draft saved before the kind was tied to "Kind of resource" may have none yet.
+  const tied = FORMAT_FROM_MEDIA[draft.mediaType];
+  useEffect(() => {
+    if (tied && !draft.accessFormat) update((d) => ({ ...d, accessFormat: tied }));
+  }, [tied, draft.accessFormat, update]);
   const categories = accessQuestions(draft.accessFormat);
   const answered = (key: string) => isAccessAnswer(draft.accessAnswers[key] ?? '');
   const total = categories.reduce((n, c) => n + c.capabilities.length, 0);
@@ -37,22 +43,40 @@ export default function AccessQuestionnaire({
         can't tell. It takes a few minutes.
       </p>
 
-      <label className="draft-label access-step" htmlFor={fieldId('access')}>
-        1. What kind of resource is it?
-      </label>
-      <select
-        id={fieldId('access')}
-        className="draft-input"
-        value={draft.accessFormat}
-        onChange={(e) => update((d) => ({ ...d, accessFormat: e.target.value }))}
-      >
-        <option value="">Choose…</option>
-        {ACCESS_FORMATS.map((f) => (
-          <option key={f.key} value={f.key}>
-            {f.label}
-          </option>
-        ))}
-      </select>
+      {/* The kind follows "Kind of resource" above; asked here only when that is "Other". */}
+      {draft.mediaType === 'other' ? (
+        <>
+          <label className="draft-label access-step" htmlFor={fieldId('access')}>
+            1. What kind of resource is it?
+          </label>
+          <select
+            id={fieldId('access')}
+            className="draft-input"
+            value={draft.accessFormat}
+            onChange={(e) => update((d) => ({ ...d, accessFormat: e.target.value }))}
+          >
+            <option value="">Choose…</option>
+            {ACCESS_FORMATS.map((f) => (
+              <option key={f.key} value={f.key}>
+                {f.label}
+              </option>
+            ))}
+          </select>
+        </>
+      ) : (
+        <p className="draft-hint access-step" id={fieldId('access')}>
+          {FORMAT_FROM_MEDIA[draft.mediaType] ? (
+            <>
+              1. Kind: <strong>{formatLabel(draft.accessFormat || FORMAT_FROM_MEDIA[draft.mediaType])}</strong>, from{' '}
+              <strong>Kind of resource</strong> above.
+            </>
+          ) : (
+            <>
+              1. Choose the <strong>Kind of resource</strong> above first: the questions depend on it.
+            </>
+          )}
+        </p>
+      )}
 
       {categories.length > 0 && (
         <>
