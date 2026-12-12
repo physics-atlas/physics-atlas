@@ -3,7 +3,7 @@
   "label": "Force",
   "type": "property",
   "importance": 8,
-  "generality": 6,
+  "generality": 7,
   "attrs": {
     "description": "The \"push\" experienced by an object. is what causes change in velocity.",
     "domain": "Classical mechanics"
