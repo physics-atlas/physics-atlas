@@ -1,0 +1,55 @@
+{
+  "id": "displacement_potential_lagrangian_fluids_mnd2",
+  "label": "Displacement Potential (lagrangian fluids)",
+  "type": "property",
+  "importance": 3,
+  "generality": 2,
+  "tags": {
+    "semantic": [
+      "Kinematic"
+    ],
+    "representation": [
+      "Vector",
+      "Field"
+    ]
+  },
+  "expressions": [
+    {
+      "tex": "\\mathbf{x}(\\mathbf{q},t) = \\mathbf{q} + \\mathbf{\\Gamma}(\\mathbf{q},t)",
+      "plain": "The transformation to a particles current position (its eulerian coordinate) from its initial position (its lagrangian coordinate)",
+      "variables": [
+        {
+          "symbol": "\\mathbf{x}",
+          "meaning": "eulerian coordinate",
+          "plain": "regular coordinate that describes the position at the current time that a particle is at"
+        },
+        {
+          "symbol": "\\mathbf{q}",
+          "meaning": "lagrangian coordinate",
+          "plain": "labels fluid elements by their initial positions"
+        },
+        {
+          "symbol": "\\mathbf{\\Gamma}",
+          "meaning": "displacement vector"
+        }
+      ]
+    },
+    {
+      "tex": "\\mathbf{\\Gamma}(\\mathbf{q},t) = D(t)\\mathbf{\\nabla}\\mathbf{\\phi}_{\\Gamma}(\\mathbf{q})",
+      "note": "Zeldovich approximation separates the displacement into a linear growth factor and the spatial arrangement",
+      "variables": [
+        {
+          "symbol": "D",
+          "meaning": "growth factor, determined by cosmology"
+        },
+        {
+          "symbol": "\\mathbf{\\phi}_{\\Gamma}",
+          "meaning": "displacement potential"
+        }
+      ]
+    }
+  ],
+  "attrs": {
+    "description": "The displacement field of a fluid can be expressed as the gradient of a potential if its irrotational. This is useful to use rather than the displacement field directly in some circumstances, such as in cosmology, when describing the change in density with the displacement of the particles due to gravity, this potential can described with the poisson source equation."
+  }
+}
