@@ -802,6 +802,18 @@ rules in BACKLOG feature-66 first).
 | Panning on a phone | A drag that starts on a concept pans the map, as one on the background does (an 8px slop keeps taps as taps). Cytoscape leaves such a drag still because the concepts can't be moved — and at the whole-map zoom on a phone the circles and their touch margin cover most of the screen, so a finger rarely found anywhere that panned. Also works around a Cytoscape 3.34 throw on a pinch that starts on a concept. |
 | Zoom-out limit | The map zooms out to half the whole-map view (`minZoom`, following the layout and the window). Past three quarters of it, or panned until none of the map is on screen, a **Take me back!** button returns to the first view. |
 
+## Decision 69 — Lexend for the site, OpenDyslexic on the map; relation names larger, on up to three lines (2026-12)
+
+| Piece | Rule |
+|---|---|
+| Site font | **Lexend**, the site's body font (`src/index.css`), served from the site like the reading fonts (`src/assets/fonts`, now loaded for every view). Headings and the wordmark keep Sora (`--display`). On the atlas pages, "Default" is now Lexend, so its own entry went; a reader who had picked Lexend there gets the default. |
+| Map font | Lexend, or **OpenDyslexic** from the map's control bar (a pressed button, kept in this browser: `useMapFont` in `src/lib/useReading.ts`). Concept and relation names are drawn in it; the map is drawn again once the font's file has loaded. Separate from the atlas pages' reading font, which also offers Open Sans. |
+| Two layouts | Names are measured from glyph tables, not the visitor's browser, so the layout can be worked out at build time: `src/graph/glyphWidths.json` now holds one table per map font, measured from the site's own font files (`scripts/measure-glyph-widths.mjs`). The build lays the map out once per font (`conceptLayout.json`: `even.lexend`, `even.opendyslexic`, one key for both). OpenDyslexic runs about 40% wider, so its names claim more room and its map is laid out looser on its own — nothing else is relaxed for it. Building the layout takes about three minutes instead of one. |
+| Relation names | Larger: 17 px at least when zoomed in (was 14), the scale they grow from 13 (was 11); zoomed out they hold 14 px on screen (Decision 68's 12). A name wraps into **three lines at most** (`relationWrapEm`): a short one stays on one line, a longer one wraps at 7 em, wider only if three lines aren't enough; a status line ("proposed") never wraps. The wrap is in em, so the same words share a line at any size; hovered and highlighted names (larger, bold) wrap wider to keep their lines. The layout measures the wrapped block — shorter along the line, taller across it. |
+| Spacing | The Even layout's gap between concepts along a relation is 160 (was 140), for the taller names. The layout's model of where a name sits was half an arrowhead off toward the source; Cytoscape draws it halfway between the rims, and so does the model now — the larger names had made the difference visible (a resource circle clipping "has a"). |
+| Placing beside | The satellite search (learning concepts, proposals, a draft) steps outward in rings of a fifth of the new concept's width (was a half), up to 16: a big proposal stops at the first free spot instead of a whole circle further out. |
+| Open | Two names of relations that cross can still overlap each other (only circles are checked, Decision 68); with larger names it shows more, in OpenDyslexic most. |
+
 ## Decision 68 — Relation names stay readable zoomed out, without growing over the concepts (2026-12)
 
 | Piece | Rule |

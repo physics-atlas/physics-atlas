@@ -241,6 +241,64 @@ if (!guide.hidden || guide.button !== 'Atlas guide') errors.push(`the map guide 
     errors.push(`the type filter: ${JSON.stringify({ opened, menuShown, found, filtered, knowledge, cleared })}`);
 }
 
+// --- The map's font (Decision 69): Lexend by default; OpenDyslexic redraws the
+//     map in it, on its own layout, and the choice is kept; names wrap to 3 lines at most ---
+{
+  const fontState = () =>
+    page.evaluate(() => {
+      const cy = window.__cy;
+      const button = [...document.querySelectorAll('.graph-control')].find((b) => b.textContent === 'OpenDyslexic');
+      return {
+        pressed: button?.getAttribute('aria-pressed'),
+        family: cy.nodes()[0].style('font-family'),
+        positions: Object.fromEntries(cy.nodes().map((n) => [n.id(), { ...n.position() }])),
+        kept: localStorage.getItem('physics-atlas-map-font'),
+      };
+    });
+  const pressFont = () =>
+    page.evaluate(() => [...document.querySelectorAll('.graph-control')].find((b) => b.textContent === 'OpenDyslexic')?.click());
+  const lexend = await fontState();
+  await pressFont();
+  await new Promise((r) => setTimeout(r, 1200));
+  const dyslexic = await fontState();
+  // Every name wraps into 3 lines at most (a status line below it aside), as drawn.
+  const tallNames = await page.evaluate(() => {
+    const cy = window.__cy;
+    cy.zoom(1.5);
+    cy.edges().forEach((e) => e.numericStyle('font-size'));
+    cy.forceRender();
+    return cy
+      .edges()
+      .filter((e) => {
+        const st = e._private.rstyle;
+        const font = e.numericStyle('font-size');
+        const extra = String(e.data('relation')).split('\n').length - 1;
+        return st.labelHeight && st.labelHeight > (3 + extra) * font * 1.3;
+      })
+      .map((e) => e.data('relation'));
+  });
+  await pressFont();
+  await new Promise((r) => setTimeout(r, 1200));
+  const back = await fontState();
+  const moved = Object.keys(lexend.positions).filter((id) => {
+    const a = lexend.positions[id], b = dyslexic.positions[id];
+    return b && Math.hypot(a.x - b.x, a.y - b.y) > 1;
+  }).length;
+  console.log('map font:', { lexend: lexend.family, dyslexic: dyslexic.family, pressed: dyslexic.pressed, moved, kept: dyslexic.kept, back: back.family, tallNames });
+  if (
+    !lexend.family.includes('Lexend') ||
+    lexend.pressed !== 'false' ||
+    !dyslexic.family.includes('OpenDyslexic') ||
+    dyslexic.pressed !== 'true' ||
+    dyslexic.kept !== 'opendyslexic' ||
+    moved === 0 ||
+    tallNames.length ||
+    !back.family.includes('Lexend') ||
+    back.kept !== 'lexend'
+  )
+    errors.push(`the map font: ${JSON.stringify({ lexend: lexend.family, dyslexic: dyslexic.family, pressed: dyslexic.pressed, moved, kept: dyslexic.kept, back: back.family, tallNames })}`);
+}
+
 // --- Fun mode: off by default; lonely concepts get speech bubbles, fluff appears,
 //     and nothing on the map moves ---
 await page.goto(`${URL}/?mode=concepts`, { waitUntil: 'networkidle0' });

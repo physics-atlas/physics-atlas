@@ -107,8 +107,10 @@ export function labelFrame(a: Pos, b: Pos, ra: number, rb: number, label: Segmen
   if (d < 1e-6) return null;
   const ux = (b.x - a.x) / d, uy = (b.y - a.y) / d;
   const arrow = label.arrow ?? 0;
+  // Cytoscape draws the name halfway between the two rims; the arrowhead only
+  // takes from the room the line has for it (`visible`).
   const from = { x: a.x + ux * ra, y: a.y + uy * ra };
-  const to = { x: b.x - ux * (rb + arrow), y: b.y - uy * (rb + arrow) };
+  const to = { x: b.x - ux * rb, y: b.y - uy * rb };
   return {
     cx: (from.x + to.x) / 2,
     cy: (from.y + to.y) / 2,

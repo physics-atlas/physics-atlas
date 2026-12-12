@@ -4,10 +4,14 @@ import {
   conceptLayoutInput,
   conceptNodeBox,
   glyphMeasure,
+  glyphMeasureFor,
   packConceptLayout,
+  RELATION_MAX_LINES,
   relationLabelBox,
+  relationWrapEm,
   searchConceptLayout,
   searchSeeds,
+  wrappedLineCount,
 } from './conceptLayout';
 import { countBoxOverlaps, labelCovers } from './layoutOptimize';
 
@@ -55,6 +59,43 @@ describe('relationLabelBox', () => {
     expect(toDetail.length).toBeLessThan(betweenBig.length);
     expect(toDetail.arrow).toBeGreaterThan(0);
     expect(relationLabelBox('  ', [7, 7], [1, 1])).toBeUndefined();
+  });
+  it('keeps a short name on one line and wraps a long one into three lines at most', () => {
+    const one = relationLabelBox('uses', [7, 7], [1, 1])!;
+    const long = relationLabelBox('is a sample relation name long enough to need several lines to fit', [7, 7], [1, 1])!;
+    const lines = (l: { thickness: number }, font: number) => Math.round((l.thickness - 4) / (font * 1.2));
+    const font = (one.thickness - 4) / 1.2;
+    expect(lines(one, font)).toBe(1);
+    expect(lines(long, font)).toBeGreaterThan(1);
+    expect(lines(long, font)).toBeLessThanOrEqual(RELATION_MAX_LINES);
+    // Wrapped, it runs much shorter along its line than written out.
+    expect(long.length).toBeLessThan(glyphMeasure('is a sample relation name long enough to need several lines to fit', font, true) / 2);
+  });
+  it('wraps at a width that holds the words at any size, and never splits a status line', () => {
+    expect(relationWrapEm('uses', glyphMeasure)).toBeCloseTo(glyphMeasure('uses', 1, true));
+    const name = 'a sample relation name that wraps over several lines';
+    const wrap = relationWrapEm(`${name}\nproposed`, glyphMeasure);
+    expect(wrappedLineCount(name, 10, wrap * 10, glyphMeasure)).toBeLessThanOrEqual(RELATION_MAX_LINES);
+    expect(wrap * 10).toBeGreaterThanOrEqual(glyphMeasure('proposed', 10, true));
+    // A single long word is never broken.
+    expect(relationWrapEm('Sampleveryverylongunbrokenname', glyphMeasure)).toBeCloseTo(glyphMeasure('Sampleveryverylongunbrokenname', 1, true));
+  });
+});
+
+describe('the map fonts', () => {
+  it('measures each in its own glyph table: OpenDyslexic takes more room, so its layout does too', () => {
+    const text = 'Sample relation name';
+    expect(glyphMeasureFor('opendyslexic')(text, 14, true)).toBeGreaterThan(1.2 * glyphMeasureFor('lexend')(text, 14, true));
+    const sample = graph(
+      [concept('a', { label: 'Sample a' }), concept('b', { label: 'Sample b' })],
+      [['a', 'b', 'is a sample relation for']],
+    );
+    const lexend = conceptLayoutInput(sample, 'lexend');
+    const dyslexic = conceptLayoutInput(sample, 'opendyslexic');
+    // One key for both: each font's layout ships under it.
+    expect(dyslexic.key).toBe(lexend.key);
+    expect(dyslexic.components[0].labels[0]!.length).toBeGreaterThan(lexend.components[0].labels[0]!.length);
+    expect(dyslexic.boxes.a.bottom).toBeGreaterThanOrEqual(lexend.boxes.a.bottom);
   });
 });
 

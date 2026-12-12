@@ -6,6 +6,25 @@
 
 <!-- ROADMAP-INSERT-HERE: planner inserts new entries directly below this line, newest first -->
 
+## feature-96: Lexend for the site; OpenDyslexic on the map; relation names larger, wrapped to three lines
+
+**Status:** ✅ Implemented <!-- status-line: feature-96 -->
+**Planned:** 2026-12-12 — requested: Lexend as the default font for the whole site and the concept map, with OpenDyslexic as an alternative on the map (two layouts, fitted to each font's text; OpenDyslexic's can be looser); relation names larger zoomed in and zoomed out, breaking onto three lines at most; more spacing so names don't overlap concepts
+**Implemented:** 2026-12-12
+
+### Implemented
+- Decision 69. Lexend as the body font (`index.css`, `fonts.css` loaded in `main.tsx`); the atlas pages' "Default" is Lexend
+- `MAP_FONTS`, `glyphMeasureFor`, `conceptLayoutInput(graph, font)`; `glyphWidths.json` per font, measured from the site's font files; `build-layout.mjs` ships `even.lexend` and `even.opendyslexic`
+- `useMapFont`; the **OpenDyslexic** button in the map's controls; GraphView draws, lays out and measures in the chosen font, and redraws once it has loaded
+- `relationWrapEm` (3 lines at most), `labelMax` / `labelMaxEmph` / `labelMaxHover`; `EDGE_LABEL_FONT` 13, `EDGE_LABEL_MIN` 17, `RELATION_READABLE_PX` 14; `EVEN_GAP` 160
+- `labelFrame` centres a name between the rims, as drawn; satellite rings a fifth of the width, 16 of them
+- Tests: the wrap (one line, three at most, a status line whole), each font's measure and layout input; smoke: the font switch (drawn in it, its own layout, kept, back), no name over three lines
+- Guide: the OpenDyslexic button
+
+### Review
+Not run — direct session.
+
+
 ## feature-93: access assessment for educational resources
 
 **Status:** ✅ Implemented <!-- status-line: feature-93 -->

@@ -26,8 +26,12 @@ import {
 } from './layoutOptimize';
 import type { CrossWeight, LayoutScore, NodeBox, Positions, Segment, SegmentLabels } from './layoutOptimize';
 
-/** Free room between two concepts' boxes along a relation — wider than the clustered view's. */
-export const EVEN_GAP = 140;
+/**
+ * Free room between two concepts' boxes along a relation — wider than the
+ * clustered view's; 140 until relation names grew and could wrap onto three
+ * lines (Decision 69).
+ */
+export const EVEN_GAP = 160;
 /** Arrangements tried per component; the best few are cleaned up and the best of those kept. */
 export const EVEN_SEEDS = 24;
 const STRESS_ITERATIONS = 300;

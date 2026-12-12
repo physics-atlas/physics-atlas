@@ -12,7 +12,8 @@ body,
 
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* Lexend (Decision 69); the system font until it's loaded, and for characters it lacks. */
+  font-family: 'Lexend', system-ui, -apple-system, 'Segoe UI', sans-serif;
   font-size: 14px;
   line-height: 1.45;
   color-scheme: dark;

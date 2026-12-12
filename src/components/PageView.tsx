@@ -2,7 +2,6 @@ import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { MapScope } from '../lib/mapScope';
 import { READING_FONTS, TEXT_SIZE_MAX, TEXT_SIZE_MIN, TEXT_SIZE_STEP, useReadingFont, useTextSize } from '../lib/useReading';
 import type { ReadingFont } from '../lib/useReading';
-import '../assets/fonts/fonts.css';
 import type { RefObject } from 'react';
 import type { ConceptGraph } from '../data/types';
 import { buildConceptIndex, sentenceParts } from '../graph/concepts';

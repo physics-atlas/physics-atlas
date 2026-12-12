@@ -1,6 +1,7 @@
-/* The reading fonts the atlas pages offer (Decision 67), served from the site itself — never
- * from a font CDN (Decision 51). From Fontsource 5.3.1, each under the SIL Open Font License
- * (OFL.txt beside it). A face downloads only once a page uses it. */
+/* The site's font, Lexend (Decision 69), the map's alternative, OpenDyslexic, and the reading
+ * fonts the atlas pages offer (Decision 67) — served from the site itself, never from a font CDN
+ * (Decision 51). From Fontsource 5.3.1, each under the SIL Open Font License (OFL.txt beside it).
+ * A face downloads only once something uses it. */
 
 @font-face {
   font-family: 'Open Sans';

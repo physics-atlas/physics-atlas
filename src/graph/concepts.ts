@@ -164,12 +164,13 @@ export function edgeWeight(radii: [number, number], importances: [number, number
 }
 
 /** A relation name's size (model px) between two specific concepts — the scale the others grow from. */
-export const EDGE_LABEL_FONT = 11;
+export const EDGE_LABEL_FONT = 13;
 /**
  * No relation name is smaller than this (model px): between two small
- * concepts it was 11, too small to read even zoomed in close (Decision 47).
+ * concepts it was 11, too small to read even zoomed in close (Decision 47);
+ * 14 until names could wrap onto three lines (Decision 69).
  */
-export const EDGE_LABEL_MIN = 14;
+export const EDGE_LABEL_MIN = 17;
 
 /**
  * A relation name grows with its line, but less: up to 2.5× for a landmark's
@@ -236,7 +237,7 @@ const POINTS_PER_DOUBLING = 1.6;
  * (MIN_LABEL_PX). The layout made room for the name at its own size only, so
  * it never grows over the concepts around it.
  */
-export const RELATION_READABLE_PX = 12;
+export const RELATION_READABLE_PX = 14;
 export function relationFontAt(font: number, zoom: number, room: number): number {
   const grow = Math.min(Math.max(1, room), Math.max(1, RELATION_READABLE_PX / (font * zoom)));
   return Math.round(2 * font * grow) / 2;

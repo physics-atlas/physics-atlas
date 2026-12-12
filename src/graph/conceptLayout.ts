@@ -9,7 +9,6 @@ import {
   assumedConceptIds,
   buildConceptIndex,
   edgeWeight,
-  EDGE_LABEL_FONT,
   effectiveImportance,
   INSIDE_LABEL_RADIUS,
   labelSize,
@@ -26,8 +25,6 @@ import type { NodeBox, Positions, Segment, SegmentLabel, SegmentLabels } from '.
 
 /** A line's width in model px when zoomed in. */
 export const EDGE_WIDTH = 1.5;
-/** Where a relation name wraps, at EDGE_LABEL_FONT — it widens in step with the font. */
-export const EDGE_LABEL_MAX = 220;
 /** Cytoscape hides a name smaller than this on screen ('min-zoomed-font-size'). */
 export const MIN_LABEL_PX = 9;
 /** The arrowheads' 'arrow-scale'. */
@@ -51,15 +48,34 @@ const LEARNING = new Set<string>(LEARNING_TYPES);
 
 type Measure = (line: string, font: number, italic: boolean) => number;
 
+/**
+ * The map's fonts (Decision 69): Lexend, or OpenDyslexic for readers who find
+ * it easier. Each has its own glyph table and its own layout — OpenDyslexic
+ * runs about 40% wider, so its map is laid out with more room.
+ */
+export const MAP_FONTS = [
+  { key: 'lexend', label: 'Lexend', family: '"Lexend", system-ui, -apple-system, "Segoe UI", sans-serif' },
+  { key: 'opendyslexic', label: 'OpenDyslexic', family: '"OpenDyslexic", system-ui, -apple-system, "Segoe UI", sans-serif' },
+] as const;
+export type MapFont = (typeof MAP_FONTS)[number]['key'];
+export const DEFAULT_MAP_FONT: MapFont = 'lexend';
+export const mapFontFamily = (font: MapFont): string => MAP_FONTS.find((f) => f.key === font)!.family;
+
 const FALLBACK_EM = 0.6;
 
-/** A line's width in px from the glyph table (unknown characters at 0.6 em). */
-export const glyphMeasure: Measure = (line, font, italic) => {
-  const table = (italic ? glyphs.italic : glyphs.normal) as Record<string, number>;
-  let w = 0;
-  for (const c of line) w += table[c] ?? FALLBACK_EM * glyphs.em;
-  return (w * font) / glyphs.em;
-};
+/** A line's width in px in a map font, from its glyph table (unknown characters at 0.6 em). */
+export function glyphMeasureFor(font: MapFont): Measure {
+  const table = glyphs[font];
+  return (line, size, italic) => {
+    const widths = (italic ? table.italic : table.normal) as Record<string, number>;
+    let w = 0;
+    for (const c of line) w += widths[c] ?? FALLBACK_EM * table.em;
+    return (w * size) / table.em;
+  };
+}
+
+/** The default font's measure (Lexend). */
+export const glyphMeasure: Measure = glyphMeasureFor(DEFAULT_MAP_FONT);
 
 /** How a concept's circle and name are drawn — shared with GraphView's styles. */
 export function nodeLabelLayout(node: GraphNode, degree: number) {
@@ -80,26 +96,45 @@ export function nodeLabelLayout(node: GraphNode, degree: number) {
 }
 
 /** Cytoscape's 'text-wrap: wrap': greedy, at whitespace, a too-long word on its own line. */
-function wrapWidths(text: string, font: number, max: number, measure: Measure): number[] {
+function wrapWidths(text: string, font: number, max: number, measure: Measure, italic = false): number[] {
   const out: number[] = [];
   for (const line of text.split('\n')) {
-    if (measure(line, font, false) <= max) {
-      out.push(measure(line, font, false));
+    if (measure(line, font, italic) <= max) {
+      out.push(measure(line, font, italic));
       continue;
     }
     let sub = '';
     for (const m of line.matchAll(/(\S+)(\s*)/g)) {
       const [, word, sep] = m;
       const test = sub ? sub + word + sep : word;
-      if (measure(test, font, false) <= max) sub = sub ? test : word + sep;
+      if (measure(test, font, italic) <= max) sub = sub ? test : word + sep;
       else {
-        if (sub) out.push(measure(sub, font, false));
+        if (sub) out.push(measure(sub, font, italic));
         sub = word + sep;
       }
     }
-    if (sub.trim()) out.push(measure(sub, font, false));
+    if (sub.trim()) out.push(measure(sub, font, italic));
   }
   return out;
+}
+
+/**
+ * Where a relation's name wraps, in em (× its font size, so the same words
+ * share a line at any size): a short name stays on one line; a longer one
+ * wraps at RELATION_WRAP_EM, into RELATION_MAX_LINES lines at most — wider if
+ * it must. Shorter names along the line let them be drawn larger (Decision 69).
+ * A status line under it ("(proposed)") never wraps.
+ */
+export const RELATION_WRAP_EM = 7;
+export const RELATION_MAX_LINES = 3;
+export function relationWrapEm(text: string, measure: Measure): number {
+  const SIZE = 100;
+  const [name, ...status] = text.split('\n');
+  const full = measure(name, SIZE, true);
+  const longestWord = Math.max(0, ...name.split(/\s+/).map((w) => measure(w, SIZE, true)));
+  let max = Math.max(longestWord, Math.min(full, RELATION_WRAP_EM * SIZE));
+  while (max < full && wrapWidths(name, SIZE, max, measure, true).length > RELATION_MAX_LINES) max *= 1.05;
+  return Math.max(max, ...status.map((l) => measure(l, SIZE, true))) / SIZE;
 }
 
 /** How many lines a name wraps to at a font size and wrap width. */
@@ -161,14 +196,9 @@ export function relationLabelBox(
   if (!text.trim()) return undefined;
   const { px } = edgeWeight(radii, importances);
   const font = relationFontSize(radii, importances);
-  const max = (EDGE_LABEL_MAX * font) / EDGE_LABEL_FONT;
-  let length = 0;
-  let lines = 0;
-  for (const line of text.split('\n')) {
-    const w = measure(line, font, true);
-    length = Math.max(length, Math.min(w, max));
-    lines += Math.max(1, Math.ceil(w / max));
-  }
+  const widths = wrapWidths(text, font, relationWrapEm(text, measure) * font, measure, true);
+  const length = Math.max(0, ...widths);
+  const lines = widths.length;
   // The arrowhead, as Cytoscape sizes it (max((width·13.37)^0.9, 29) × arrow-scale),
   // at the zoom where the name first shows — the farthest out, where lines
   // and so arrows are widest in model px; closer in it only gets smaller.
@@ -202,11 +232,16 @@ export interface ConceptLayoutInput {
   key: string;
 }
 
-/** Everything the layout needs from the graph: components, boxes, names. */
-export function conceptLayoutInput(graph: ConceptGraph): ConceptLayoutInput {
+/**
+ * Everything the layout needs from the graph: components, boxes, names — the
+ * names measured in the map's font. The key doesn't depend on the font: each
+ * font's layout is shipped under the same key.
+ */
+export function conceptLayoutInput(graph: ConceptGraph, font: MapFont = DEFAULT_MAP_FONT): ConceptLayoutInput {
+  const measure = glyphMeasureFor(font);
   const index = buildConceptIndex(graph);
   const degree = (id: string) => index.degree.get(id) ?? 0;
-  const boxes = Object.fromEntries(graph.nodes.map((n) => [n.id, conceptNodeBox(n, degree(n.id))]));
+  const boxes = Object.fromEntries(graph.nodes.map((n) => [n.id, conceptNodeBox(n, degree(n.id), measure)]));
   const importance = Object.fromEntries(graph.nodes.map((n) => [n.id, nodeLabelLayout(n, degree(n.id)).importance]));
   const ties: Segment[] = graph.nodes.flatMap((n) =>
     assumedConceptIds(n).filter((a) => index.byId.has(a)).map((a) => [n.id, a] as Segment),
@@ -266,7 +301,7 @@ export function conceptLayoutInput(graph: ConceptGraph): ConceptLayoutInput {
   const l = (n: GraphNode) => nodeLabelLayout(n, degree(n.id));
   const nameBox = (e: GraphEdge) => {
     const [s, t] = [index.byId.get(e.source)!, index.byId.get(e.target)!];
-    return relationLabelBox(relationText(e), [l(s).radius, l(t).radius], [l(s).importance, l(t).importance]);
+    return relationLabelBox(relationText(e), [l(s).radius, l(t).radius], [l(s).importance, l(t).importance], measure);
   };
   const components = all
     .filter(({ ids }) => ids.length > 1)

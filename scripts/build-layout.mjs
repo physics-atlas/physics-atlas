@@ -35,11 +35,14 @@ const concepts = await load('src/graph/concepts.ts');
 // The graph exactly as the app loads it, so the keys match.
 const { concepts: graph } = await load('src/data/loadConcepts.ts');
 // The map lays out the confirmed, serious graph; fun mode's fluff is placed around it.
-const input = layout.conceptLayoutInput(concepts.splitFluff(graph).base);
+// Once per map font (Decision 69): names take more room in OpenDyslexic.
+const base = concepts.splitFluff(graph).base;
+const fonts = layout.MAP_FONTS.map((f) => f.key);
+const input = layout.conceptLayoutInput(base, layout.DEFAULT_MAP_FONT);
 
 if (existsSync(OUT)) {
   const stored = JSON.parse(readFileSync(OUT, 'utf8'));
-  if (stored.key === input.key && stored.code === codeHash) {
+  if (stored.key === input.key && stored.code === codeHash && fonts.every((f) => stored.even?.[f])) {
     console.log('✓ concept layout unchanged → src/data/conceptLayout.json');
     process.exit(0);
   }
@@ -48,7 +51,11 @@ const started = Date.now();
 const round = (pos) => Object.fromEntries(Object.entries(pos).map(([id, p]) => [id, { x: Math.round(10 * p.x) / 10, y: Math.round(10 * p.y) / 10 }]));
 // The clustered arrangement only while it's offered (CLUSTERED_LAYOUT): its search is the slow part.
 const components = layout.CLUSTERED_LAYOUT ? layout.searchConceptLayout(input).map(round) : [];
-// The map's second arrangement, Even (Decision 47): no gravity, even spacing.
-const even = evenLayout.searchEvenLayout(input).map(round);
+// The map's second arrangement, Even (Decision 47): no gravity, even spacing — one per font.
+const even = Object.fromEntries(
+  fonts.map((f) => [f, evenLayout.searchEvenLayout(f === layout.DEFAULT_MAP_FONT ? input : layout.conceptLayoutInput(base, f)).map(round)]),
+);
 writeFileSync(OUT, JSON.stringify({ key: input.key, code: codeHash, components, even }) + '\n');
-console.log(`✓ laid out ${input.components.length} groups, ${layout.CLUSTERED_LAYOUT ? 'both views' : 'Even only'}, in ${((Date.now() - started) / 1000).toFixed(1)} s → src/data/conceptLayout.json`);
+console.log(
+  `✓ laid out ${input.components.length} groups, ${layout.CLUSTERED_LAYOUT ? 'both views' : 'Even only'}, in ${fonts.join(' and ')}, in ${((Date.now() - started) / 1000).toFixed(1)} s → src/data/conceptLayout.json`,
+);

@@ -5,6 +5,8 @@ import { createRoot } from 'react-dom/client'
 import '@fontsource/sora/300.css'
 import '@fontsource/sora/400.css'
 import '@fontsource/sora/600.css'
+// The site's font, Lexend, and the reading fonts (Decisions 67, 69): also served from the site.
+import './assets/fonts/fonts.css'
 import './index.css'
 import App from './App.tsx'
 

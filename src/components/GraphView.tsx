@@ -16,17 +16,23 @@ import {
   arrangeConceptComponent,
   CLUSTERED_LAYOUT,
   conceptLayoutInput,
+  DEFAULT_MAP_FONT,
   EDGE_WIDTH,
-  EDGE_LABEL_MAX,
+  glyphMeasureFor,
+  MAP_FONTS,
+  mapFontFamily,
   insideIcon,
   MIN_LABEL_PX,
   nodeLabelLayout,
   packConceptLayout,
   relationLabelBox,
   relationText,
+  relationWrapEm,
   searchSeeds,
   wrappedLineCount,
 } from '../graph/conceptLayout';
+import type { MapFont } from '../graph/conceptLayout';
+import { useMapFont } from '../lib/useReading';
 import shippedLayout from '../data/conceptLayout.json';
 import { quickEvenLayout } from '../graph/evenLayout';
 import { placeAround } from '../graph/satellites';
@@ -350,7 +356,8 @@ function fitBeside(
   else cy.animate({ zoom, pan }, { duration: 700, easing: 'ease-in-out-cubic' });
 }
 
-const styleFor = (light: boolean) => {
+const styleFor = (light: boolean, font: MapFont) => {
+  const family = mapFontFamily(font);
   const ink = light ? '#1c2333' : '#eef2fb';
   const surface = light ? '#f3f5fa' : '#070b14';
   // Relation names: full-contrast ink, told apart from concept names by italics
@@ -385,7 +392,7 @@ const styleFor = (light: boolean) => {
       'border-opacity': 0.85,
       label: 'data(label)',
       color: ink,
-      'font-family': 'system-ui, -apple-system, "Segoe UI", sans-serif',
+      'font-family': family,
       'text-valign': 'center',
       'text-halign': 'center',
       'text-wrap': 'wrap',
@@ -659,7 +666,7 @@ const styleFor = (light: boolean) => {
       // Cytoscape drops a label whose on-screen size falls below this, so
       // relation names vanish when zoomed out instead of piling up.
       'min-zoomed-font-size': MIN_LABEL_PX,
-      'font-family': 'system-ui, -apple-system, "Segoe UI", sans-serif',
+      'font-family': family,
       'text-rotation': 'autorotate',
       'text-wrap': 'wrap',
       'text-max-width': 'data(labelMax)',
@@ -747,6 +754,7 @@ const styleFor = (light: boolean) => {
       opacity: 1,
       color: ink,
       'font-size': 'data(fontSizeEmph)',
+      'text-max-width': 'data(labelMaxEmph)',
       'font-weight': 'bold',
       'text-background-opacity': 0.85,
       'z-index': 15,
@@ -843,6 +851,7 @@ const styleFor = (light: boolean) => {
       'text-opacity': 1,
       color: ink,
       'font-size': 'data(fontSizeEmph)',
+      'text-max-width': 'data(labelMaxEmph)',
       'font-weight': 'bold',
       'text-background-opacity': 0.85,
       'z-index': 15,
@@ -861,6 +870,7 @@ const styleFor = (light: boolean) => {
       'target-arrow-color': onpathArrow,
       color: ink,
       'font-size': 'data(fontSizeHover)',
+      'text-max-width': 'data(labelMaxHover)',
       'font-weight': 'bold',
       'text-background-opacity': 0.95,
       'text-background-padding': 3,
@@ -908,8 +918,26 @@ const styleFor = (light: boolean) => {
 // one seeded arrangement per tick in the background, and the map glides to
 // the best one.
 // (Typed by hand: the generated JSON's inferred type changes with every graph.)
-const SHIPPED = shippedLayout as unknown as { key: string; components: Positions[]; even?: Positions[] };
+const SHIPPED = shippedLayout as unknown as { key: string; components: Positions[]; even?: Partial<Record<MapFont, Positions[]>> };
 const layoutCache = new Map<string, Positions[]>();
+
+/**
+ * The font the map is drawn in (Decision 69), set by GraphView before it builds
+ * the map: the layout, the names' wrapping and the covered-name checks all
+ * measure in it.
+ */
+let mapFont: MapFont = DEFAULT_MAP_FONT;
+
+/** The glyph table can run a hair narrower than the browser draws: wrap a little wider than measured. */
+const WRAP_SLACK = 1.04;
+/** Emphasised names are bold, a little wider again. */
+const BOLD_WIDTH = 1.08;
+/** Where a relation's name wraps at a size, plain, emphasised and hovered (each drawn larger). */
+const labelMaxes = (wrapEm: number, font: number) => ({
+  labelMax: Math.ceil(wrapEm * font * WRAP_SLACK),
+  labelMaxEmph: Math.ceil(wrapEm * font * EDGE_FONT_EMPH * WRAP_SLACK * BOLD_WIDTH),
+  labelMaxHover: Math.ceil(wrapEm * font * EDGE_FONT_HOVER * WRAP_SLACK * BOLD_WIDTH),
+});
 const evenCache = new Map<string, Positions[]>();
 
 /**
@@ -921,19 +949,20 @@ export type Arrangement = 'clustered' | 'even';
 
 /** The Even arrangement, packed for this viewport: shipped, cached, or worked out quickly here. */
 function evenPositions(cy: cytoscape.Core, graph: ConceptGraph): Positions {
-  const input = conceptLayoutInput(graph);
+  const input = conceptLayoutInput(graph, mapFont);
   const aspect = cy.width() / Math.max(cy.height(), 1) || 1.6;
-  let components = SHIPPED.key === input.key ? SHIPPED.even : evenCache.get(input.key);
+  const cacheKey = `${mapFont}|${input.key}`;
+  let components = SHIPPED.key === input.key ? SHIPPED.even?.[mapFont] : evenCache.get(cacheKey);
   if (!components) {
     components = quickEvenLayout(input);
-    evenCache.set(input.key, components);
+    evenCache.set(cacheKey, components);
   }
   return packConceptLayout(input, components, aspect);
 }
 
 /** The clustered arrangement as it stands now: shipped, the best searched so far, or a first quick one. */
 function clusteredPositions(cy: cytoscape.Core, graph: ConceptGraph): Positions {
-  const input = conceptLayoutInput(graph);
+  const input = conceptLayoutInput(graph, mapFont);
   const aspect = cy.width() / Math.max(cy.height(), 1) || 1.6;
   const ready =
     (SHIPPED.key === input.key ? SHIPPED.components : layoutCache.get(input.key)) ??
@@ -1029,7 +1058,7 @@ function layoutConcepts(
     setPositions(cy, withMoves(evenPositions(cy, graph), 'even'));
     return () => {};
   }
-  const input = conceptLayoutInput(graph);
+  const input = conceptLayoutInput(graph, mapFont);
   const aspect = cy.width() / Math.max(cy.height(), 1) || 1.6;
   const pack = (components: Positions[]) => withMoves(packConceptLayout(input, components, aspect), 'clustered');
   const ready = SHIPPED.key === input.key ? SHIPPED.components : layoutCache.get(input.key);
@@ -1104,6 +1133,7 @@ function conceptNodeElement(n: GraphNode, degree: number, iconColor: string, cla
 }
 
 function conceptEdgeElement(e: GraphEdge, classes = '', status?: string) {
+  const wrapEm = relationWrapEm(relationText(e, status), glyphMeasureFor(mapFont));
   return {
     // width and strength are recomputed with the zoom (applyFade); these hold until then.
     data: {
@@ -1117,7 +1147,9 @@ function conceptEdgeElement(e: GraphEdge, classes = '', status?: string) {
       fontSize: EDGE_LABEL_FONT,
       fontSizeEmph: EDGE_LABEL_FONT * EDGE_FONT_EMPH,
       fontSizeHover: EDGE_LABEL_FONT * EDGE_FONT_HOVER,
-      labelMax: EDGE_LABEL_MAX,
+      // Where its name wraps, in em of its font (Decision 69); labelMax follows the size (applyFade).
+      wrapEm,
+      ...labelMaxes(wrapEm, EDGE_LABEL_FONT),
     },
     classes: `concept-edge ${classes}`.trim(),
   };
@@ -1154,19 +1186,10 @@ function overlayElements(overlay: ConceptOverlay, iconColor: string): cytoscape.
   ];
 }
 
-let measureCtx: CanvasRenderingContext2D | null = null;
-
-/** A line's width in the map's font, measured by the browser. */
-const canvasMeasure = (line: string, font: number, italic: boolean): number => {
-  measureCtx ??= document.createElement('canvas').getContext('2d');
-  if (!measureCtx) return 0;
-  measureCtx.font = `${italic ? 'italic ' : ''}${font}px system-ui, -apple-system, "Segoe UI", sans-serif`;
-  return measureCtx.measureText(line).width;
-};
-
 /**
- * A relation's name as it's drawn here (relationLabelBox, measured in this
- * browser's font) — for placing proposals and the covered-name safety net.
+ * A relation's name as it's drawn here (relationLabelBox, in the map font's
+ * glyph table, the font the map is drawn in) — for placing proposals and the
+ * covered-name safety net.
  */
 function relationLabel(e: cytoscape.EdgeSingular): SegmentLabel | undefined {
   if (e.empty()) return undefined;
@@ -1175,7 +1198,7 @@ function relationLabel(e: cytoscape.EdgeSingular): SegmentLabel | undefined {
     String(e.data('relation') ?? ''),
     [s.data('radius') as number, t.data('radius') as number],
     [s.data('importance') as number, t.data('importance') as number],
-    canvasMeasure,
+    glyphMeasureFor(mapFont),
   );
 }
 
@@ -1354,6 +1377,16 @@ export default function GraphView({
   // panels belong to a selection and are gone when nothing is selected.
   // "Show all" switches the zoom level of detail off — everything visible at
   // any zoom, for learners who'd rather not hunt for detail by zooming.
+  // The map's font (Decision 69): the module-level `mapFont` the layout and
+  // the names measure in follows it; once its file is in, the map redraws in it.
+  const { font, setFont, loaded: fontLoaded } = useMapFont();
+  mapFont = font;
+  useEffect(() => {
+    const cy = cyRef.current;
+    if (!fontLoaded || !cy) return;
+    cy.style().update();
+    refreshCovers();
+  }, [fontLoaded, font]);
   const [showAll, setShowAll] = useState(false);
   const showAllRef = useRef(showAll);
   showAllRef.current = showAll;
@@ -1426,7 +1459,7 @@ export default function GraphView({
     const cy = cytoscape({
       container: containerRef.current,
       elements,
-      style: styleFor(theme === 'light'),
+      style: styleFor(theme === 'light', mapFont),
       wheelSensitivity: 1,
     });
     sharpRendering(cy);
@@ -1558,7 +1591,7 @@ export default function GraphView({
               fontSize: font,
               fontSizeEmph: font * EDGE_FONT_EMPH,
               fontSizeHover: font * EDGE_FONT_HOVER,
-              labelMax: (EDGE_LABEL_MAX * font) / EDGE_LABEL_FONT,
+              ...labelMaxes(e.data('wrapEm') as number, font),
             });
           // The safety net: a name a shown circle still covers stays hidden
           // until the relation is highlighted (hover, selection, path).
@@ -1820,7 +1853,7 @@ export default function GraphView({
       cy.destroy();
       cyRef.current = null;
     };
-  }, [concepts, theme]);
+  }, [concepts, theme, font]);
 
   // Fun mode's fluff: added after the confirmed layout like the proposals —
   // placed around what it connects to with every other concept fixed, never in
@@ -1855,7 +1888,7 @@ export default function GraphView({
     return () => {
       placeFluffRef.current = null;
     };
-  }, [fluff, concepts, theme]);
+  }, [fluff, concepts, theme, font]);
 
   // Proposed layer: added after the confirmed layout (so it never enters the
   // layout search or its cache), placed around its connections with every
@@ -1887,7 +1920,7 @@ export default function GraphView({
     return () => {
       placeOverlayRef.current = null;
     };
-  }, [overlay, concepts, theme]);
+  }, [overlay, concepts, theme, font]);
 
   // The drafts: a ghost per new concept, which the proposer drags to see where
   // the idea fits, and for an edit the confirmed concept itself, previewed as
@@ -2019,7 +2052,7 @@ export default function GraphView({
       }
     }
     if (!animating) reportNear();
-  }, [draftShapes, activeDraft, theme, concepts]);
+  }, [draftShapes, activeDraft, theme, concepts, font]);
 
   // "Bring the draft into view": after panning or a search jump, the active
   // ghost may be off screen — this puts it in the middle of the view, as if
@@ -2090,7 +2123,7 @@ export default function GraphView({
     setLonely((prev) =>
       prev.length === alone.length && prev.every((b, i) => b.id === alone[i].id && b.label === alone[i].label) ? prev : alone,
     );
-  }, [showConfirmed, showOverlay, overlay, draftShapes, concepts, theme, fun, fluff]);
+  }, [showConfirmed, showOverlay, overlay, draftShapes, concepts, theme, fun, fluff, font]);
 
   // The canvas follows its box, not only the window: a side panel opening beside the map narrows it.
   useEffect(() => {
@@ -2270,7 +2303,7 @@ export default function GraphView({
     if (!fitIds || !changed) return;
     viewportTouchedRef.current = false;
     fitBeside(cy, cy.nodes().filter((n) => fitIds.has(n.id())), insets);
-  }, [fitIds, theme]);
+  }, [fitIds, theme, font]);
 
   // Button alternatives to wheel/pinch zoom and drag (WCAG 2.5.7), zooming
   // about the centre of the visible canvas.
@@ -2422,6 +2455,15 @@ export default function GraphView({
             Reset positions
           </button>
         )}
+        <button
+          type="button"
+          className="graph-control graph-control-text"
+          aria-pressed={font === 'opendyslexic'}
+          onClick={() => setFont(font === 'opendyslexic' ? DEFAULT_MAP_FONT : 'opendyslexic')}
+          title="Write the map in OpenDyslexic, a font some readers with dyslexia find easier; the map is laid out again for it"
+        >
+          {MAP_FONTS.find((f) => f.key === 'opendyslexic')!.label}
+        </button>
         {extraControls}
       </div>
       {lost && (

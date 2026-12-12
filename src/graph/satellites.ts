@@ -25,8 +25,13 @@ export interface Satellite {
 
 /** Directions tried around the concept. */
 const ANGLES = 24;
-/** Rings tried outward when every direction is taken. */
-const RINGS = 8;
+/**
+ * Rings tried outward when every direction is taken, each a fifth of the new
+ * concept's width further (at least MIN_REACH): fine enough that a big
+ * proposal stops at the first free spot, not a whole circle past it.
+ */
+const RINGS = 16;
+const RING_STEP = 0.2;
 /** Clear space around a placed concept's box. */
 const MARGIN = 10;
 /** The shortest free line from a concept to a learning concept, beyond both circles. */
@@ -93,7 +98,7 @@ export function placeSatellites(
     const box = boxes[s.id];
     const taken = (lines.get(anchor) ?? []).filter((id) => out[id]).map((id) => Math.atan2(out[id].y - at.y, out[id].x - at.x));
     const base = Math.max(labelRoom(boxes[anchor].radius, box.radius, anchorLink.label), boxes[anchor].radius + box.radius + MIN_REACH);
-    const step = 0.5 * Math.max(MIN_REACH, box.right - box.left);
+    const step = Math.max(MIN_REACH, RING_STEP * (box.right - box.left));
     const others = Object.keys(out).filter((id) => id !== anchor);
     let best: { p: Pos; collisions: number; gap: number } | null = null;
     for (let ring = 0; ring < RINGS; ring++) {

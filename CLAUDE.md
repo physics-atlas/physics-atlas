@@ -96,6 +96,8 @@ sophie_scicom/
   crossings between relations of the same standing, zoom level by zoom level (Decision 54).
   Learning concepts (goals, resources, misconceptions) are left out of the search and placed
   afterwards around the concept they hang off (`src/graph/satellites.ts`, Decision 62).
+  The map has two fonts, Lexend and OpenDyslexic (Decision 69): names are measured from per-font glyph
+  tables (`src/graph/glyphWidths.json`, `scripts/measure-glyph-widths.mjs`), and the build ships one layout per font.
 
 ## Subsystems (scope selection for the live-qa agent)
 

@@ -10,6 +10,7 @@ The Physics Atlas is a knowledge graph for the physics field. Concepts are store
 - **Icons** show the general categorisation of the concept. **Size** shows the generality and how far away you see it from is chosen by "importance". Click a category in the legend to read what it means.
 - **Search** at the top finds a concept and centres the map on it.
 - **Filter by** in the controls (bottom right) picks one or more categories (Knowledge, Research, Learning): their concepts and the relations between them stay clear, the rest fades.
+- **OpenDyslexic** in the controls writes the map in OpenDyslexic, a font some readers with dyslexia find easier, and lays it out again with room for its wider letters. Press it again for Lexend, the site's font. Your choice is kept in this browser.
 
 ### In the atlas pages
 

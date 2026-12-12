@@ -1945,10 +1945,6 @@ a.map-hint-toggle[aria-current='page'] {
   --reading-font: 'Open Sans', system-ui, sans-serif;
 }
 
-.atlas-pages[data-font='lexend'] {
-  --reading-font: 'Lexend', system-ui, sans-serif;
-}
-
 .atlas-pages:not([data-font='default']) :is(.atlas-page, .atlas-sidebar),
 .atlas-pages:not([data-font='default']) :is(.atlas-page, .atlas-sidebar) :not(code, pre, kbd, .katex, .katex *) {
   font-family: var(--reading-font);
