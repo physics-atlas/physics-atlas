@@ -1,0 +1,27 @@
+{
+  "id": "conservation_of_mass_fluids_ad8o",
+  "label": "Conservation of Mass (Fluids)",
+  "type": "equation",
+  "importance": 6,
+  "generality": 4,
+  "attrs": {
+    "description": "As a fluid element (an infinitesimal collection of particles) changes in volume, the density must change so that the mass contained stays constant.",
+    "equation": "\\rho(\\mathbf{x},t)\\,d^3x = \\rho(\\mathbf{q,t_0})\\,d^3q",
+    "plain": "Integrating the density at a particular time over the current volume element is equivalent to integrating over the initial density over the intial volume element. Since the mass of a fluid element has  to remain constant over time even though the volume can change. The Lagrangian formulation is perfect for this as the transformation gives the change in the volume elements.",
+    "variables": [],
+    "conditions": [],
+    "representations": [
+      {
+        "name": "with explicit jacobean",
+        "equation": "\\rho(\\mathbf{x},t)J= \\rho(\\mathbf{q,t_0})",
+        "plain": "Multiplying the current density at x by the jacobean gives you the initial density at the fluid elements initial location. I'm not yet totally clear on how the full transformation tensor from the above equations turns into the determinant.",
+        "variables": [
+          {
+            "symbol": "J",
+            "meaning": "The determinant of the Jacobean"
+          }
+        ]
+      }
+    ]
+  }
+}
