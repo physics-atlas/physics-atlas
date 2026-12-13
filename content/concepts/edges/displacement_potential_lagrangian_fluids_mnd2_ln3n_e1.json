@@ -1,0 +1,11 @@
+{
+  "id": "displacement_potential_lagrangian_fluids_mnd2_ln3n_e1",
+  "source": "displacement_potential_lagrangian_fluids_mnd2",
+  "target": "mass_density_field_abfr",
+  "relationship": "depends on",
+  "assumes": [
+    {
+      "label": "gravitational forces being present"
+    }
+  ]
+}

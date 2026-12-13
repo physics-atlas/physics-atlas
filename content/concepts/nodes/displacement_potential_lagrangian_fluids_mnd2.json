@@ -2,7 +2,7 @@
   "id": "displacement_potential_lagrangian_fluids_mnd2",
   "label": "Displacement Potential (lagrangian fluids)",
   "type": "property",
-  "importance": 3,
+  "importance": 5,
   "generality": 2,
   "tags": {
     "semantic": [
