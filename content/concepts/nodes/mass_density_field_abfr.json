@@ -16,8 +16,8 @@
   "expressions": [
     {
       "tex": "\\rho(\\mathbf{x},t)\\,d^3x = \\rho(\\mathbf{q,t_0})\\,d^3q",
-      "note": "Used to find the Jacobian to transform between eulerean coords and lagrangian coordinates",
-      "plain": "integrating the density field in Eulerian coordinates over the eulerian volume is equivalent, to integrating over the initial density in lagrangian coordinates. This is because both sides independently calculates the mass of that volume.",
+      "note": "Conservation of mass equation. can be used to find the Jacobian to transform between eulerean coords and lagrangian coordinates",
+      "plain": "Integrating the density at a particular time over the current volume element is equivalent to integrating over the initial density over the intial volume element. Since the mass of a fluid element has  to remain constant over time even though the volume can change. The Lagrangian formulation is perfect for this as the transformation gives the change in the volume elements.",
       "variables": [
         {
           "symbol": "\\rho",
