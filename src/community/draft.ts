@@ -21,7 +21,7 @@ import { FIGURE_MAX_BYTES, FIGURE_TYPES, MAX_FIGURES, figurePath, figureSlug } f
 import type { FigureExt, FigureUpload } from './figures';
 import { relationPhrase, relationTypeProblems, withRelationTypes } from './relationTypes';
 import { relationRuleProblem } from './relationRules';
-import { GENERALITY_MAX, IMPORTANCE_MAX, normalizeRelationship, sentenceParts } from '../graph/concepts';
+import { assumedConceptIds, GENERALITY_MAX, IMPORTANCE_MAX, normalizeRelationship, sentenceParts } from '../graph/concepts';
 import type { ConceptMap } from '../graph/concepts';
 import { TYPE_ORDER } from '../graph/typeColors';
 import { evidenceHref, nodeChanges, proposalProblems } from './proposals';
@@ -604,6 +604,32 @@ export function draftShape(d: Draft, ctx: DraftContext): DraftShape {
   return d.editOf
     ? { key: d.suffix, subjectId: d.editOf, subject: shown, untyped: false, edges, removals: d.removals }
     : { key: d.suffix, ghost: shown, untyped: !d.type, edges, removals: [] };
+}
+
+/**
+ * Everything the map draws of a draft: the concept's name, kind, size and
+ * zoom depth and what it assumes, its relations and removals. A description,
+ * equation, page or note never shows on the map, so it isn't here.
+ */
+export function shapeSignature(s: DraftShape): string {
+  const node = (n?: GraphNode) =>
+    n ? [n.id, n.label, n.type, n.generality ?? '', n.importance ?? '', assumedConceptIds(n).join(',')].join('\u0001') : '';
+  const edges = s.edges.map((e) => [e.id, e.source, e.target, e.relationship].join('\u0001')).join('\u0002');
+  return [s.key, s.untyped, s.subjectId ?? '', node(s.ghost), node(s.subject), edges, s.removals.join(',')].join('\u0003');
+}
+
+/**
+ * The drafts' shapes for the map, reusing `prev`'s where nothing the map draws
+ * changed (shapeSignature) — and `prev` itself when none did. Typing a
+ * description then leaves the map's input as it was, and the map does no work.
+ */
+export function stableShapes(prev: DraftShape[], next: DraftShape[]): DraftShape[] {
+  const before = new Map(prev.map((s) => [s.key, s]));
+  const out = next.map((s) => {
+    const old = before.get(s.key);
+    return old && shapeSignature(old) === shapeSignature(s) ? old : s;
+  });
+  return out.length === prev.length && out.every((s, i) => s === prev[i]) ? prev : out;
 }
 
 /** The draft's page as a proposal carries it — null when the page isn't part of it. */

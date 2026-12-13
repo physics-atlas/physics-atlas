@@ -6,6 +6,23 @@
 
 <!-- ROADMAP-INSERT-HERE: planner inserts new entries directly below this line, newest first -->
 
+## feature-97: typing in the proposal forms without delay
+
+**Status:** ✅ Implemented <!-- status-line: feature-97 -->
+**Planned:** 2026-12-12 — requested: typing in the forms lagged by up to 3–4 s on some computers; find out whether it's the client or the server, and keep per-key work only where it's needed
+**Implemented:** 2026-12-12
+
+### Implemented
+- Decision 70. The cause was client-side: every key redrew the map's draft layer, highlights and fades, and the hidden concept list; previews typeset without memo
+- `useSettled` (the draft overlay follows after a 250 ms pause; opening, switching or closing a draft is immediate); `shapeSignature` / `stableShapes`, so fields the map doesn't draw never redraw it
+- The concept list memoised; look-alike names keyed on the name alone
+- `MathText`, `InlineText`, `RichText` memoised with deferred input; DraftEditor's checks and pull request text from a deferred draft
+- Measured (production, CPU ×6, median per key): name 6.1 s → 51 ms, description 11 s → 36 ms, edit description 60 ms, edit equation 71 ms
+
+### Review
+Not run — direct session.
+
+
 ## feature-96: Lexend for the site; OpenDyslexic on the map; relation names larger, wrapped to three lines
 
 **Status:** ✅ Implemented <!-- status-line: feature-96 -->

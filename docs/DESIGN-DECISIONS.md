@@ -802,7 +802,18 @@ rules in BACKLOG feature-66 first).
 | Panning on a phone | A drag that starts on a concept pans the map, as one on the background does (an 8px slop keeps taps as taps). Cytoscape leaves such a drag still because the concepts can't be moved — and at the whole-map zoom on a phone the circles and their touch margin cover most of the screen, so a finger rarely found anywhere that panned. Also works around a Cytoscape 3.34 throw on a pinch that starts on a concept. |
 | Zoom-out limit | The map zooms out to half the whole-map view (`minZoom`, following the layout and the window). Past three quarters of it, or panned until none of the map is on screen, a **Take me back!** button returns to the first view. |
 
-## Decision 69 — Lexend for the site, OpenDyslexic on the map; relation names larger, on up to three lines (2026-12)
+## Decision 70 — Typing in the proposal forms costs only the field (2026-12)
+
+Some visitors saw three to four seconds between a key and the letter. None of it was the server: LaTeX is typeset in the browser (KaTeX), and a draft is only sent when it's submitted. Each keystroke redrew the whole map and the page around the form. Measured on the production build with the CPU slowed six times: a new concept's name went from 6.1 s to 51 ms a key (median), its description from 11 s to 36 ms; an edit's description 60 ms, its equation 71 ms.
+
+| Piece | Rule |
+|---|---|
+| Draft on the map | A draft's ghost on the map follows the form once typing pauses (250 ms, `useSettled` in `src/lib/useSettled.ts`), not on every key. Opening, switching or closing a draft still shows at once. The draft's shape is compared by what the map draws (`shapeSignature` / `stableShapes` in `src/community/draft.ts`): a description, a source or a note never redraws the map. |
+| Concept list | The hidden "All concepts as a list" is built only when the concepts, the filter or the selection change, not on every key. Look-alike names ("similar concepts") are checked only when the name changes. |
+| Previews | Formula and text previews are memoised and deferred (`useDeferredValue` in `src/components/RichText.tsx`): the letter shows first, the preview follows. The form's checks (formulas that don't typeset) and the pull request text are worked out the same way, from a deferred copy of the draft. |
+| Kept | The draft is still saved in this browser on every key (cheap, and nothing is lost on a crash). A name change still redraws the map once typing pauses: the ghost has to fit its new name. Previews still typeset, deferred. |
+
+, OpenDyslexic on the map; relation names larger, on up to three lines (2026-12)
 
 | Piece | Rule |
 |---|---|

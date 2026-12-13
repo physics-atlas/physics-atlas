@@ -8,6 +8,7 @@ import {
   draftUploads,
   draftRef,
   draftShape,
+  stableShapes,
   hasContent,
   mapId,
   newDraft,
@@ -16,6 +17,7 @@ import {
   pullRequestText,
 } from '../community/draft';
 import type { DraftContext, DraftShape } from '../community/draft';
+import { useSettled } from '../lib/useSettled';
 import { badgeText, mergedGraph, overlayFor, proposalByNode, proposalsAbout } from '../community/proposals';
 import { FixtureStore } from '../community/store';
 import { GitHubStore, fetchMe, loginHref, logout, signInProblemOnLoad, signInProblemText, submitProposal } from '../community/api';
@@ -300,10 +302,15 @@ export default function ConceptMapView({
     () => ({ confirmed: graph, drafts: drafts.drafts, proposals: activeProposals }),
     [graph, drafts.drafts, activeProposals],
   );
-  const shapes = useMemo(
-    () => (drafting ? drafts.drafts.map((d) => draftShape(d, draftCtx)) : NO_SHAPES),
-    [drafting, drafts.drafts, draftCtx],
-  );
+  // What the map draws of the drafts, kept as it was while only text the map
+  // doesn't show changes (a description, an equation, a page): typing there
+  // costs the map nothing.
+  const shapesRef = useRef<DraftShape[]>(NO_SHAPES);
+  const shapes = useMemo(() => {
+    const next = drafting ? stableShapes(shapesRef.current, drafts.drafts.map((d) => draftShape(d, draftCtx))) : NO_SHAPES;
+    shapesRef.current = next;
+    return next;
+  }, [drafting, drafts.drafts, draftCtx]);
   const own = draft ? mapId(draft) : '';
   // Everything a draft can name, by its id on the map: confirmed concepts,
   // other people's proposals, and the drafts (ghosts, and edits as previewed).
@@ -335,15 +342,23 @@ export default function ConceptMapView({
     [drafts],
   );
   const draftLabel = draft?.label ?? '';
+  const draftEditOf = draft?.editOf;
+  const draftSuffix = draft?.suffix;
+  const similarRef = useRef<ReturnType<typeof similarLabels>>([]);
   const similar = useMemo(() => {
-    if (!draft) return [];
+    if (draftSuffix === undefined) return [];
     const others = [
-      ...graph.nodes.filter((n) => n.id !== draft.editOf),
+      ...graph.nodes.filter((n) => n.id !== draftEditOf),
       ...activeProposals.flatMap((p) => p.nodes),
-      ...shapes.flatMap((s) => (s.ghost && s.key !== draft.suffix ? [s.ghost] : [])),
+      ...shapes.flatMap((s) => (s.ghost && s.key !== draftSuffix ? [s.ghost] : [])),
     ];
-    return similarLabels(draftLabel, others);
-  }, [draft, draftLabel, graph, activeProposals, shapes]);
+    // The same look-alikes as before: the same list, so the map isn't redrawn for it.
+    const next = similarLabels(draftLabel, others);
+    const prev = similarRef.current;
+    const same = prev.length === next.length && prev.every((m, i) => m.node.id === next[i].node.id);
+    similarRef.current = same ? prev : next;
+    return similarRef.current;
+  }, [draftSuffix, draftEditOf, draftLabel, graph, activeProposals, shapes]);
   const connectedKey = draft
     ? [
         ...new Set([
@@ -370,13 +385,15 @@ export default function ConceptMapView({
     const ids = [...new Set(pool)].filter((id) => !connected.has(id) && connectable(id)).slice(0, OFFERED);
     return { ids, from: fromConnections ? ('connections' as const) : ('map' as const) };
   }, [connectedKey, nearHere, mergedIndex, connectable]);
-  const draftOverlay: DraftOverlay | null = useMemo(
+  const draftOverlayNow: DraftOverlay | null = useMemo(
     () =>
       drafting
         ? { drafts: shapes, activeKey: draft?.suffix ?? null, nearIds: suggestions.ids, conflictIds: similar.map((m) => m.node.id) }
         : null,
     [drafting, shapes, draft?.suffix, suggestions.ids, similar],
   );
+  // While a name is being typed, the map redraws once typing pauses, not on every key.
+  const draftOverlay = useSettled(draftOverlayNow, (a, b) => !a || !b || a.activeKey !== b.activeKey || a.drafts.length !== b.drafts.length);
   // The search offers confirmed concepts, other people's proposals and the other drafts.
   const searchEntries: SearchEntry[] = useMemo(() => {
     const entry = (ref: string, n: GraphNode, context: string) => ({ ref, title: n.label, context, color: TYPE_COLORS[n.type] });
@@ -634,6 +651,90 @@ export default function ConceptMapView({
     [graph],
   );
 
+  // The list of every concept is long and mostly unchanged: it's rebuilt only
+  // when what it shows changes, not on every keystroke in the proposal editor.
+  const conceptList = useMemo(
+    () => (
+      <>
+      {overlay && showProposed && (
+        <div className="concept-index-group concept-index-proposals">
+          <h3 className="block-heading">
+            Proposed — not yet confirmed
+            <span className="rel-count">{overlay.nodes.length + overlay.edits.length}</span>
+          </h3>
+          <ul className="concept-index-list">
+            {overlay.nodes.map(({ node, badge }) => (
+              <li key={node.id}>
+                <button
+                  className={`concept-index-item ${node.id === selectedId ? 'concept-index-item-active' : ''}`}
+                  onClick={() => onFocus(node.id)}
+                >
+                  <TypeBadge type={node.type} />
+                  <span>
+                    {node.label}
+                    <span className="concept-path-type">{badge}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+            {overlay.edits.map(({ id, badge, proposalId }) => {
+              const n = index.byId.get(id);
+              return (
+                n && (
+                  <li key={proposalId}>
+                    <button
+                      className="concept-index-item"
+                      onClick={() => {
+                        onFocus(id);
+                        setOpenProposal({ id: proposalId, on: id });
+                      }}
+                    >
+                      <TypeBadge type={n.type} />
+                      <span>
+                        {n.label}
+                        <span className="concept-path-type">{badge}</span>
+                      </span>
+                    </button>
+                  </li>
+                )
+              );
+            })}
+          </ul>
+        </div>
+      )}
+      {showConfirmed && byType.map(({ type, nodes }) => (
+        <div key={type} className="concept-index-group">
+          <h3 className="block-heading">
+            <TypeBadge type={type} />
+            {NODE_TYPE_LABELS[type]}
+            <span className="rel-count">{nodes.length}</span>
+          </h3>
+          <ul className="concept-index-list">
+            {nodes.map((n) => (
+              <li key={n.id}>
+                <button
+                  className={`concept-index-item ${n.id === selectedId || picking?.picked.has(n.id) ? 'concept-index-item-active' : ''}`}
+                  aria-pressed={picking && !picking.inMap.has(n.id) ? picking.picked.has(n.id) : undefined}
+                  disabled={picking?.inMap.has(n.id)}
+                  onClick={() => (picking ? picking.onPick(n.id) : onFocus(n.id))}
+                >
+                  {n.label}
+                  {fromAtlas?.has(n.id) && <span className="concept-via"> · from the atlas</span>}
+                  {picking?.picked.has(n.id) && (
+                    <span className="concept-via"> · picked{picking.unconnected.has(n.id) ? ', not connected' : ''}</span>
+                  )}
+                  {picking?.inMap.has(n.id) && <span className="concept-via"> · in your map</span>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+      </>
+    ),
+    [overlay, showProposed, showConfirmed, byType, selectedId, picking, fromAtlas, index, onFocus],
+  );
+
   const outgoing = selected ? (index.outgoing.get(selected.id) ?? []) : [];
   const incoming = selected ? (index.incoming.get(selected.id) ?? []) : [];
 
@@ -682,80 +783,7 @@ export default function ConceptMapView({
           )}
           <details className="concept-index">
             <summary className="concept-index-summary">All concepts as a list</summary>
-            {overlay && showProposed && (
-              <div className="concept-index-group concept-index-proposals">
-                <h3 className="block-heading">
-                  Proposed — not yet confirmed
-                  <span className="rel-count">{overlay.nodes.length + overlay.edits.length}</span>
-                </h3>
-                <ul className="concept-index-list">
-                  {overlay.nodes.map(({ node, badge }) => (
-                    <li key={node.id}>
-                      <button
-                        className={`concept-index-item ${node.id === selectedId ? 'concept-index-item-active' : ''}`}
-                        onClick={() => onFocus(node.id)}
-                      >
-                        <TypeBadge type={node.type} />
-                        <span>
-                          {node.label}
-                          <span className="concept-path-type">{badge}</span>
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                  {overlay.edits.map(({ id, badge, proposalId }) => {
-                    const n = index.byId.get(id);
-                    return (
-                      n && (
-                        <li key={proposalId}>
-                          <button
-                            className="concept-index-item"
-                            onClick={() => {
-                              onFocus(id);
-                              setOpenProposal({ id: proposalId, on: id });
-                            }}
-                          >
-                            <TypeBadge type={n.type} />
-                            <span>
-                              {n.label}
-                              <span className="concept-path-type">{badge}</span>
-                            </span>
-                          </button>
-                        </li>
-                      )
-                    );
-                  })}
-                </ul>
-              </div>
-            )}
-            {showConfirmed && byType.map(({ type, nodes }) => (
-              <div key={type} className="concept-index-group">
-                <h3 className="block-heading">
-                  <TypeBadge type={type} />
-                  {NODE_TYPE_LABELS[type]}
-                  <span className="rel-count">{nodes.length}</span>
-                </h3>
-                <ul className="concept-index-list">
-                  {nodes.map((n) => (
-                    <li key={n.id}>
-                      <button
-                        className={`concept-index-item ${n.id === selectedId || picking?.picked.has(n.id) ? 'concept-index-item-active' : ''}`}
-                        aria-pressed={picking && !picking.inMap.has(n.id) ? picking.picked.has(n.id) : undefined}
-                        disabled={picking?.inMap.has(n.id)}
-                        onClick={() => (picking ? picking.onPick(n.id) : onFocus(n.id))}
-                      >
-                        {n.label}
-                        {fromAtlas?.has(n.id) && <span className="concept-via"> · from the atlas</span>}
-                        {picking?.picked.has(n.id) && (
-                          <span className="concept-via"> · picked{picking.unconnected.has(n.id) ? ', not connected' : ''}</span>
-                        )}
-                        {picking?.inMap.has(n.id) && <span className="concept-via"> · in your map</span>}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
+            {conceptList}
           </details>
 
           {goal && path && (

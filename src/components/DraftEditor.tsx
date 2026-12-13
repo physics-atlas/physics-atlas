@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
   CONCEPT_DOMAINS,
@@ -206,15 +206,19 @@ export default function DraftEditor({
   const own = mapId(draft);
   const byId = byMapId;
   // The draft's own checks, and — with KaTeX, which only this editor loads —
-  // whether each page depth's maths typesets, as the build will check.
+  // whether each page depth's maths typesets, as the build will check. They
+  // (and the files below) follow a deferred copy of the draft: a keystroke
+  // shows at once, and the checks catch up in the background between keys.
+  const checked = useDeferredValue(draft);
+  const checkedCtx = useDeferredValue(ctx);
   const problems = useMemo(
     () => [
-      ...draftProblems(draft, ctx),
-      ...(draft.page ?? []).flatMap((source, index) =>
+      ...draftProblems(checked, checkedCtx),
+      ...(checked.page ?? []).flatMap((source, index) =>
         pageMathProblems(source).map((message) => ({ field: 'page' as const, index, message: `Depth ${index + 1}: ${message}` })),
       ),
     ],
-    [draft, ctx],
+    [checked, checkedCtx],
   );
   // What an assumption can point to: confirmed concepts, not itself, not ones already pointed to.
   const confirmedEntries = useMemo(() => {
@@ -321,9 +325,17 @@ export default function DraftEditor({
       setNote(`Couldn't copy — select the ${what} under “Show the files” instead.`);
     }
   };
-  const files = problems.length ? [] : exportFiles(draft, ctx, vocabularyText);
-  const deletions = problems.length ? [] : removedFiles(draft, ctx.confirmed);
-  const prText = problems.length ? '' : pullRequestText(draft, ctx);
+  const { files, deletions, prText } = useMemo(
+    () =>
+      problems.length
+        ? { files: [], deletions: [], prText: '' }
+        : {
+            files: exportFiles(checked, checkedCtx, vocabularyText),
+            deletions: removedFiles(checked, checkedCtx.confirmed),
+            prText: pullRequestText(checked, checkedCtx),
+          },
+    [problems, checked, checkedCtx],
+  );
 
   return (
     <div className="draft-editor">
