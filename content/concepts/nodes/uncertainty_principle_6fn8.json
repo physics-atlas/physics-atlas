@@ -1,0 +1,14 @@
+{
+  "id": "uncertainty_principle_6fn8",
+  "label": "Uncertainty principle",
+  "type": "equation",
+  "importance": 6,
+  "generality": 5,
+  "attrs": {
+    "description": "Of which a special case is Heisenbergs uncertainty principle. \nNon-commuting pairs of measurements cannot be determined simultaneously. For example if you measure position very precisely then you can only have a much broader measurement of the momentum.",
+    "equation": "\\Delta A\\,\\Delta B \\geq \\frac{1}{2}\\left|\\langle[\\hat{A},\\hat{B}]\\rangle\\right|",
+    "variables": [],
+    "conditions": [],
+    "representations": []
+  }
+}
