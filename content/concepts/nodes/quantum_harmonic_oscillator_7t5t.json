@@ -1,0 +1,10 @@
+{
+  "id": "quantum_harmonic_oscillator_7t5t",
+  "label": "Quantum harmonic oscillator",
+  "type": "physical_system",
+  "importance": 7,
+  "generality": 5,
+  "attrs": {
+    "description": "A system that contains quantum \"particles\" in the simplest bound state, can be used to approximate most bound systems"
+  }
+}
