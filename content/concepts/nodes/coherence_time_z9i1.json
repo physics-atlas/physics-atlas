@@ -1,0 +1,15 @@
+{
+  "id": "coherence_time_z9i1",
+  "label": "Coherence time",
+  "type": "property",
+  "importance": 3,
+  "generality": 2,
+  "tags": {
+    "semantic": [
+      "State characteristic"
+    ]
+  },
+  "attrs": {
+    "description": "For an electromagnetic wave, the coherence time is the time over which a propagating wave (especially a laser or maser beam) may be considered coherent, meaning that its phase is, on average, predictable."
+  }
+}
