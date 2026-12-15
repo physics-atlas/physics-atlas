@@ -10,6 +10,6 @@
     ]
   },
   "attrs": {
-    "description": "Transmission of light with streams of photons in uneven groups. Uneven distribution of power being transferred. The most common natural system. Contrasted to coherent or unbunched/antibunched light."
+    "description": "Transmission of light with streams of photons in uneven groups. Uneven distribution of power being transferred. The most common natural system. Contrasted to coherent (constant power, single frequency?, found in lasers) or unbunched/antibunched (single photon, quantum, systems) light."
   }
 }
