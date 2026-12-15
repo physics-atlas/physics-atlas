@@ -1,0 +1,15 @@
+{
+  "id": "bunched_light_ngbx",
+  "label": "Bunched light",
+  "type": "physical_system",
+  "importance": 2,
+  "generality": 2,
+  "tags": {
+    "semantic": [
+      "State characteristic"
+    ]
+  },
+  "attrs": {
+    "description": "Transmission of light with streams of photons in uneven groups. Uneven distribution of power being transferred. The most common natural system. Contrasted to coherent or unbunched/antibunched light."
+  }
+}
