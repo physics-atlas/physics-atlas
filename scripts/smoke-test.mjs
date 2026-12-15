@@ -711,7 +711,7 @@ await p3.keyboard.type('Structure Form');
 await wait(150);
 await p3.keyboard.press('Enter');
 await wait(1600);
-await p3.evaluate(() => [...document.querySelectorAll('.draft-submit button')].find((b) => b.textContent.includes('Submit as a pull request'))?.click());
+await p3.evaluate(() => [...document.querySelectorAll('.draft-footer button')].find((b) => b.textContent.includes('Submit as a pull request'))?.click());
 await wait(1500);
 const submitted = await p3.evaluate(() => ({
   editorOpen: Boolean(document.querySelector('.draft-editor')),

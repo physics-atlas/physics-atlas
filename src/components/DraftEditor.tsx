@@ -1,5 +1,5 @@
 import { useDeferredValue, useEffect, useId, useMemo, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import {
   CONCEPT_DOMAINS,
   EDGE_SENTENCE_TEMPLATES,
@@ -59,6 +59,7 @@ import TagInput from './TagInput';
 import { concepts as atlasConcepts } from '../data/loadConcepts';
 import { TAG_LAYERS, tagSuggestions } from '../data/tags';
 import { pageMathProblems } from '../lib/pageMaths';
+import { reducedMotion } from '../lib/motion';
 import { equationSymbols, symbolKey } from '../lib/equationSymbols';
 import AccessQuestionnaire from './AccessQuestionnaire';
 import { FORMAT_FROM_MEDIA } from '../data/access';
@@ -201,6 +202,7 @@ export default function DraftEditor({
   const [sending, setSending] = useState<'review' | 'publish' | null>(null);
   const [sendError, setSendError] = useState<{ error: string; problems?: string[] } | null>(null);
   const exportRef = useRef<HTMLElement>(null);
+  const saveRef = useRef<HTMLElement>(null);
 
   const shape = useMemo(() => draftShape(draft, ctx), [draft, ctx]);
   const own = mapId(draft);
@@ -335,6 +337,61 @@ export default function DraftEditor({
             prText: pullRequestText(checked, checkedCtx),
           },
     [problems, checked, checkedCtx],
+  );
+
+  /** Scrolls the card to its check section and puts focus there (its first problem, if any). */
+  const toCheck = (ref: RefObject<HTMLElement | null>) => {
+    const section = ref.current;
+    if (!section) return;
+    section.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' });
+    const target = section.querySelector<HTMLElement>('.draft-problems button, h3');
+    if (target && !target.matches('button')) target.tabIndex = -1;
+    target?.focus({ preventScroll: true });
+  };
+  const toFix = problems.length > 0 ? `${problems.length} ${problems.length === 1 ? 'thing' : 'things'} to fix` : null;
+  const primaryActions = mapSave ? (
+    !toFix && deps.length === 0 ? (
+      <button
+        type="button"
+        className="draft-button draft-button-primary"
+        onClick={() => void saveToMap()}
+        disabled={saving}
+        aria-disabled={saving}
+      >
+        {saving ? 'Saving…' : original ? 'Save the changes' : 'Save to the map'}
+      </button>
+    ) : (
+      <button type="button" className="draft-button draft-button-primary" onClick={() => toCheck(saveRef)}>
+        {toFix ?? 'Check and save'} <span aria-hidden>↓</span>
+      </button>
+    )
+  ) : !toFix && submission?.user && submission.invited && unsubmitted.length === 0 ? (
+    <>
+      <button
+        type="button"
+        className="draft-button draft-button-primary"
+        onClick={() => void send(false)}
+        disabled={sending !== null}
+        aria-disabled={sending !== null}
+      >
+        {sending === 'review' ? 'Submitting…' : 'Submit as a pull request'}
+      </button>
+      {submission.canPublish && deps.length === 0 && (
+        <button
+          type="button"
+          className="draft-button"
+          onClick={() => void send(true)}
+          disabled={sending !== null}
+          aria-disabled={sending !== null}
+        >
+          {sending === 'publish' ? 'Publishing…' : 'Publish now'}
+        </button>
+      )}
+    </>
+  ) : (
+    <button type="button" className="draft-button draft-button-primary" onClick={() => toCheck(exportRef)}>
+      {toFix ?? 'Check and export'} <span aria-hidden>↓</span>
+    </button>
   );
 
   return (
@@ -932,7 +989,7 @@ export default function DraftEditor({
       </section>
 
       {mapSave ? (
-        <section className="rel-block draft-section" aria-labelledby={fieldId('h-save')}>
+        <section className="rel-block draft-section" ref={saveRef} aria-labelledby={fieldId('h-save')}>
           <h3 className="block-heading" id={fieldId('h-save')}>
             Check and save
           </h3>
@@ -960,17 +1017,6 @@ export default function DraftEditor({
           ) : (
             <>
               <p>Ready. Saving puts it on the map for everyone on it; the map’s history records who saved it.</p>
-              <div className="draft-row-actions">
-                <button
-                  type="button"
-                  className="draft-button draft-button-primary"
-                  onClick={() => void saveToMap()}
-                  disabled={saving}
-                  aria-disabled={saving}
-                >
-                  {saving ? 'Saving…' : original ? 'Save the changes' : 'Save to the map'}
-                </button>
-              </div>
             </>
           )}
           {sendError && (
@@ -1150,28 +1196,7 @@ export default function DraftEditor({
                           merged; it can be reverted from its pull request.
                         </p>
                       ))}
-                    <div className="draft-row-actions">
-                      <button
-                        type="button"
-                        className="draft-button draft-button-primary"
-                        onClick={() => void send(false)}
-                        disabled={sending !== null}
-                        aria-disabled={sending !== null}
-                      >
-                        {sending === 'review' ? 'Submitting…' : 'Submit as a pull request'}
-                      </button>
-                      {submission.canPublish && deps.length === 0 && (
-                        <button
-                          type="button"
-                          className="draft-button"
-                          onClick={() => void send(true)}
-                          disabled={sending !== null}
-                          aria-disabled={sending !== null}
-                        >
-                          {sending === 'publish' ? 'Publishing…' : 'Publish now'}
-                        </button>
-                      )}
-                    </div>
+                    <p className="draft-hint">The buttons to submit are at the bottom of this card.</p>
                   </>
                 )}
                 {sendError && (
@@ -1244,7 +1269,9 @@ export default function DraftEditor({
       </>
       )}
 
-      <div className="map-card-cta draft-footer">
+      {/* Pinned to the bottom of the card while the form scrolls: the way to finish is always in reach. */}
+      <div className="map-card-cta draft-footer" role="group" aria-label="Finish">
+        {primaryActions}
         <button type="button" className="draft-button" onClick={onClose}>
           Close — keep the drafts
         </button>
