@@ -802,6 +802,14 @@ rules in BACKLOG feature-66 first).
 | Panning on a phone | A drag that starts on a concept pans the map, as one on the background does (an 8px slop keeps taps as taps). Cytoscape leaves such a drag still because the concepts can't be moved — and at the whole-map zoom on a phone the circles and their touch margin cover most of the screen, so a finger rarely found anywhere that panned. Also works around a Cytoscape 3.34 throw on a pinch that starts on a concept. |
 | Zoom-out limit | The map zooms out to half the whole-map view (`minZoom`, following the layout and the window). Past three quarters of it, or panned until none of the map is on screen, a **Take me back!** button returns to the first view. |
 
+## Decision 71 — A smaller map shows its concepts as close in as the atlas does (2026-12)
+
+| Piece | Rule |
+|---|---|
+| Before | A concept showed from `revealZoom(importance) × the map's whole-map zoom` (Decision 17): importance 1 about 20× closer than the overview. On the atlas that is about zoom 1.5. A personal map has fewer concepts, so its overview is already closer in — a 12-concept map's is about 5× the atlas's — and the same 20× pushed its minor concepts to zoom 8: of its 20 relations, 3 showed on the whole-map view and 10 even at 5×. |
+| Now | `revealZoomAt(importance, overview)` in `src/graph/concepts.ts`: the same, but counted from `min(overview, ATLAS_OVERVIEW_ZOOM)` — the atlas's whole-map zoom on a desktop screen (0.075). Circles and names are the same size on every map, so a concept shows once you're as close as the atlas needs. Same maps: 12 concepts — 10 of 20 relations on the whole-map view, all 20 from 2×; 40 concepts — 16 of 67 on the whole-map view (was 13), 40 at 2× (was 16), all at 5× (was 40). |
+| Unchanged | The atlas (its overview is at or below 0.075, so the rule is the old one); a map larger than the atlas likewise. |
+
 ## Decision 70 — Typing in the proposal forms costs only the field (2026-12)
 
 Some visitors saw three to four seconds between a key and the letter. None of it was the server: LaTeX is typeset in the browser (KaTeX), and a draft is only sent when it's submitted. Each keystroke redrew the whole map and the page around the form. Measured on the production build with the CPU slowed six times: a new concept's name went from 6.1 s to 51 ms a key (median), its description from 11 s to 36 ms; an edit's description 60 ms, its equation 71 ms.

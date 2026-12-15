@@ -5,7 +5,7 @@ import type { ConceptGraph, GraphEdge, GraphNode, NodeType } from '../data/types
 import type { ConceptOverlay } from '../community/proposals';
 import type { MapExit } from '../maps/exits';
 import type { DraftShape } from '../community/draft';
-import { assumedConceptIds, buildConceptIndex, EDGE_LABEL_FONT, edgeWeight, labelSize, lonelyLine, relationFontAt, relationFontSize, revealZoom } from '../graph/concepts';
+import { assumedConceptIds, buildConceptIndex, EDGE_LABEL_FONT, edgeWeight, labelSize, lonelyLine, relationFontAt, relationFontSize, revealZoomAt } from '../graph/concepts';
 import type { ConceptIndex } from '../graph/concepts';
 import { TYPE_COLORS } from '../graph/typeColors';
 import { typeIconUri } from '../graph/typeIcons';
@@ -1556,9 +1556,9 @@ export default function GraphView({
       cy.batch(() => {
         cy.nodes().forEach((n) => {
           const pinned = showAllRef.current || PINNED.some((c) => n.hasClass(c));
-          const reveal = revealZoom(n.data('importance') as number);
+          const reveal = revealZoomAt(n.data('importance') as number, overview);
           const onScreen = 2 * (n.data('radius') as number) * z;
-          n.toggleClass('zoom-hidden', !pinned && z < reveal * overview);
+          n.toggleClass('zoom-hidden', !pinned && z < reveal);
           n.toggleClass('zoom-past', !n.hasClass('chosen') && onScreen > pastAt);
           n.toggleClass('icon-boost', (n.data('radius') as number) * z < ICON_BOOST_PX);
         });
