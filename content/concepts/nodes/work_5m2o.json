@@ -12,7 +12,12 @@
   "expressions": [
     {
       "tex": "W = F \\cdot s",
-      "note": "s is the displacemnt vector of the object"
+      "note": "Constant force",
+      "plain": "The energy transferred to an object by a constant force, F is the component of the force in the direction of the displacement of the object, s times the magnitude of the displacement."
+    },
+    {
+      "tex": "W = \\int_{\\mathbf r_i}^{\\mathbf r_f} \\mathbf{F}(\\mathbf{r}) \\cdot d\\mathbf{r}",
+      "note": "Position-dependent force"
     }
   ],
   "attrs": {
