@@ -75,8 +75,11 @@ export function useMapFont(): { font: MapFont; setFont: (font: MapFont) => void;
     let live = true;
     const family = MAP_FONTS.find((f) => f.key === font)!.label;
     const fonts = typeof document !== 'undefined' ? document.fonts : undefined;
-    // Names are italic, concept names upright: both faces.
-    Promise.all(fonts ? [fonts.load(`16px "${family}"`), fonts.load(`italic 16px "${family}"`)] : [])
+    // Every face the map draws in: concept names upright, relation names italic, and both
+    // bold when hovered or highlighted. A canvas never loads a face itself — it draws in
+    // the next font of the list instead — so each is loaded before the map redraws.
+    const faces = ['', 'italic ', 'bold ', 'italic bold '].map((style) => `${style}16px "${family}"`);
+    Promise.all(fonts ? faces.map((f) => fonts.load(f)) : [])
       .catch(() => undefined)
       .then(() => {
         if (live) setLoaded(font);
