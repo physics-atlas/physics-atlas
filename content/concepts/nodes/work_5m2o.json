@@ -12,15 +12,10 @@
   "expressions": [
     {
       "tex": "W = F \\cdot s",
-      "note": "Constant force",
-      "plain": "The energy transferred to an object by a constant force, F is the component of the force in the direction of the displacement of the object, s times the magnitude of the displacement."
-    },
-    {
-      "tex": "W = \\int_{\\mathbf r_i}^{\\mathbf r_f} \\mathbf{F}(\\mathbf{r}) \\cdot d\\mathbf{r}",
-      "note": "Position-dependent force"
+      "note": "s is the displacemnt vector of the object"
     }
   ],
   "attrs": {
-    "description": "Energy transferred when a force moves an object."
+    "description": "Energy transferred when a force moves an object. The ernergy transfer can either be: \n-between the potential and kinetic energy of the object eg. Gravitational potential turning into kinetic when an object is falling\n-Energy transferring to the object from an outside source, eg. I push an object and it accelerates."
   }
 }
