@@ -1,0 +1,22 @@
+{
+  "id": "power_4psn",
+  "label": "Power",
+  "type": "property",
+  "importance": 3,
+  "generality": 2,
+  "tags": {
+    "representation": [
+      "Scalar"
+    ]
+  },
+  "expressions": [
+    {
+      "tex": "P = \\frac{\\text{d}W}{\\text{d}t}",
+      "note": "Instantaneous power",
+      "plain": "Power is how much energy is transferred per unit of time"
+    }
+  ],
+  "attrs": {
+    "description": "Rate of transfer of energy"
+  }
+}
