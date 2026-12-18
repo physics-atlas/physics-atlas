@@ -16,6 +16,6 @@
     }
   ],
   "attrs": {
-    "description": "Energy transferred when a force moves an object."
+    "description": "Energy transferred when a force moves an object. The ernergy transfer can either be: \n-between the potential and kinetic energy of the object eg. Gravitational potential turning into kinetic when an object is falling\n-Energy transferring to the object from an outside source, eg. I push an object and it accelerates."
   }
 }

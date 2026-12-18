@@ -4710,3 +4710,39 @@ a.mode-tab {
   margin: 0 0 8px;
   text-align: right;
 }
+
+/* The editor card: its close button and its finishing buttons stay in reach
+   while the form scrolls between them (the card is the scroller). The pin has
+   no height, so the form flows under the button as it did. */
+.map-card-pin {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  height: 0;
+}
+
+.map-card-pin .map-card-close {
+  top: -10px;
+  right: -16px;
+  border-radius: 999px;
+  background: rgba(var(--panel-rgb), 0.92);
+}
+
+.draft-card .draft-footer {
+  position: sticky;
+  bottom: -20px;
+  z-index: 2;
+  margin: 14px -24px -20px;
+  padding: 12px 24px 16px;
+  background: rgba(var(--panel-rgb), 0.96);
+  border-radius: 0 0 16px 16px;
+  box-shadow: 0 -8px 16px -12px rgba(2, 4, 10, 0.5);
+}
+
+/* On narrow screens the map controls rise above the legend, over the card's
+   lower edge: while editing, the card (and its footer) goes on top of them. */
+@media (max-width: 720px) {
+  .concept-map-view .graph-pane > .draft-card {
+    z-index: 6;
+  }
+}

@@ -20,6 +20,8 @@ import {
   RELATION_READABLE_PX,
   relationFontSize,
   revealZoom,
+  revealZoomAt,
+  ATLAS_OVERVIEW_ZOOM,
   sentenceParts,
   SIZE_SCALE,
   splitFluff,
@@ -263,6 +265,20 @@ describe('relationFontAt (Decision 68)', () => {
     expect(relationFontAt(14, 0.1, 2)).toBe(28);
     expect(relationFontAt(14, 0.1, 1)).toBe(14);
     expect(relationFontAt(14, 0.1, 0.5)).toBe(14);
+  });
+});
+
+describe('revealZoomAt (Decision 71)', () => {
+  it('on a map as crowded as the atlas, or more, is relative to its overview', () => {
+    expect(revealZoomAt(4, 0.05)).toBeCloseTo(revealZoom(4) * 0.05);
+    expect(revealZoomAt(8, ATLAS_OVERVIEW_ZOOM)).toBeCloseTo(ATLAS_OVERVIEW_ZOOM);
+  });
+  it('on a smaller map, shows a concept at the zoom it shows on the atlas', () => {
+    expect(revealZoomAt(1, 0.4)).toBeCloseTo(revealZoom(1) * ATLAS_OVERVIEW_ZOOM);
+    expect(revealZoomAt(1, 0.4)).toBeLessThan(revealZoom(1) * 0.4);
+  });
+  it('landmarks always show', () => {
+    expect(revealZoomAt(10, 0.4)).toBe(0);
   });
 });
 

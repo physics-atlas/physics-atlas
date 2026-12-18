@@ -1,0 +1,6 @@
+{
+  "id": "power_4psn_e1",
+  "source": "power_4psn",
+  "target": "work_5m2o",
+  "relationship": "depends on"
+}

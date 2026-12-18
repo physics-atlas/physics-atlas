@@ -250,6 +250,23 @@ export function revealZoom(importance: number): number {
 }
 
 /**
+ * The atlas's whole-map zoom on a desktop screen (157 concepts, 2026-12): the level of
+ * detail counts from here at most (Decision 71).
+ */
+export const ATLAS_OVERVIEW_ZOOM = 0.075;
+
+/**
+ * The zoom from which a concept shows on a map whose whole-map view is at `overview`
+ * (Decision 71). Relative to the overview, as on the atlas (Decision 17) — but a map
+ * with fewer concepts, whose overview is already closer in, counts from no closer
+ * than the atlas's: sizes are the same on every map, so a concept shows once you are
+ * as close as the atlas needs, not twenty times closer than a view that's already close.
+ */
+export function revealZoomAt(importance: number, overview: number): number {
+  return revealZoom(importance) * Math.min(overview, ATLAS_OVERVIEW_ZOOM);
+}
+
+/**
  * The research domains a concept belongs to: `attrs.domain` lists them as
  * "A / B". Mirrored in scripts/validate-concepts.mjs.
  */

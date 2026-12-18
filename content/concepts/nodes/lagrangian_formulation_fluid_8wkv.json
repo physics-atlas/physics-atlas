@@ -2,9 +2,36 @@
   "id": "lagrangian_formulation_fluid_8wkv",
   "label": "Lagrangian Formulation (fluid)",
   "type": "method",
-  "importance": 4,
-  "generality": 4,
+  "importance": 5,
+  "generality": 3,
   "attrs": {
     "description": "formulates equations in a way that \"follows\" the path of individual particles. so there are 2 fields. instead of the velocity at a point. we work with the displacement function."
-  }
+  },
+  "expressions": [
+    {
+      "tex": "\\mathbf{x}(\\mathbf{q},t) = \\mathbf{q} + \\mathbf{\\Gamma}(\\mathbf{q},t)",
+      "note": "Transformation between Eulerian and Lagrangian coords.",
+      "plain": "The current position of a fluid element is the sum of the current position with a displacement vector that depends on time.",
+      "variables": [
+        {
+          "symbol": "\\mathbf{x}(q,t)",
+          "meaning": "eulerian coordinates",
+          "plain": "normal coordinates"
+        },
+        {
+          "symbol": "\\mathbf{q}",
+          "meaning": "Lagrangian coordinates",
+          "plain": "label on fluid elements of their initial positions"
+        },
+        {
+          "symbol": "t",
+          "meaning": "time"
+        },
+        {
+          "symbol": "\\mathbf{\\Gamma}(q,t)",
+          "meaning": "displacement vector field"
+        }
+      ]
+    }
+  ]
 }

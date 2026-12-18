@@ -868,6 +868,12 @@ export default function ConceptMapView({
             tabIndex={-1}
             aria-labelledby={CONCEPT_CARD_TITLE_ID}
           >
+            {/* First, and pinned to the top while the form scrolls under it. */}
+            <div className="map-card-pin">
+              <button className="map-card-close" onClick={closeEditor} aria-label={`Close the ${mapEditing ? 'editor' : 'proposal editor'} (the draft is kept)`}>
+                ×
+              </button>
+            </div>
             <Suspense fallback={<p className="concept-empty">Loading the editor…</p>}>
               <DraftEditor
                 onEditPage={onEditPage}
@@ -905,9 +911,6 @@ export default function ConceptMapView({
                 }
               />
             </Suspense>
-            <button className="map-card-close" onClick={closeEditor} aria-label={`Close the ${mapEditing ? 'editor' : 'proposal editor'} (the draft is kept)`}>
-              ×
-            </button>
           </aside>
         )}
 
