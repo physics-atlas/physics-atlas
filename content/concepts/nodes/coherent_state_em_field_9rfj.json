@@ -1,0 +1,10 @@
+{
+  "id": "coherent_state_em_field_9rfj",
+  "label": "Coherent state (EM field)",
+  "type": "physical_system",
+  "importance": 3,
+  "generality": 2,
+  "attrs": {
+    "description": "A quantum state of the EM field with a large number of different photon numbers superposed. This results in the state remaining the same when photons are added or removed.  Mathematically the eigenstate of the annihilation operator (the operator which remove photons from a state."
+  }
+}
