@@ -649,9 +649,17 @@ describe('a new kind of relation ("Other…")', () => {
     expect(JSON.parse(vocab!.content).edgeTemplates['is a sample limit of']).toBe('{s} is a sample limit of {t}.');
     expect(pullRequestText(d, alone(d))).toContain('adds “is a sample limit of”');
   });
-  it('needs words and a kind, and refuses one that already exists', () => {
+  it('needs words and a kind', () => {
     expect(draftProblems(withNew('', ''), alone()).filter((p) => p.field === 'relations')).toHaveLength(2);
-    expect(draftProblems(withNew('relates', 'association'), alone())[0].message).toMatch(/already a relation/);
+  });
+  it('uses the relation the vocabulary has when the words name one, and adds nothing', () => {
+    for (const words of ['described by', ' Is described by ']) {
+      const d = withNew(words, '');
+      const p = draftProposal(d, alone(d));
+      expect(p.edges[0].relationship).toBe('described by');
+      expect(p.relationTypes ?? []).toEqual([]);
+      expect(draftProblems(d, alone(d))).toEqual([]);
+    }
   });
 });
 

@@ -12,7 +12,7 @@ import type { EdgeType, EquationVariable, GraphEdge, GraphNode, NodeType } from 
 import { figureUrl } from '../data/media';
 import vocabularyText from '../data/conceptVocabulary.json?raw';
 import { FIGURE_MAX_SIDE, FIGURE_TYPES, MAX_FIGURES } from '../community/figures';
-import { OTHER_RELATION } from '../community/relationTypes';
+import { OTHER_RELATION, knownRelationType, relationWords } from '../community/relationTypes';
 import { prepareImage } from '../lib/prepareImage';
 import {
   EVIDENCE_LABELS,
@@ -44,7 +44,7 @@ import type { Evidence, EvidenceKind } from '../community/types';
 import type { SignedInUser, SubmitResult } from '../community/api';
 import { edgeConflicts } from '../graph/conflicts';
 import type { EdgeConflict, LabelMatch } from '../graph/conflicts';
-import { GENERALITY_MAX, IMPORTANCE_MAX, normalizeRelationship, sentenceParts } from '../graph/concepts';
+import { GENERALITY_MAX, IMPORTANCE_MAX, normalizeRelationship, relationTypesByKinds, sentenceParts } from '../graph/concepts';
 import type { ConceptIndex, ConceptMap } from '../graph/concepts';
 import { FUN_TYPES } from '../graph/typeColors';
 import { CONCEPT_CARD_TITLE_ID } from './ConceptCard';
@@ -261,6 +261,14 @@ export default function DraftEditor({
     () => ctx.confirmed.edges.filter((e) => !draft.removals.includes(e.id)),
     [ctx.confirmed.edges, draft.removals],
   );
+  // The relations already in use between two kinds: on the atlas, and in the personal map being edited.
+  const typesBetween = useMemo(() => relationTypesByKinds([atlasConcepts, ctx.confirmed]), [ctx.confirmed]);
+  /** What the picker offers: what the two kinds already use, the neutral "relates", and the relation's own type. */
+  const offeredTypes = (a: NodeType | '' | undefined, b: NodeType | '' | undefined, current: EdgeType | null) => {
+    if (!a || !b) return RELATION_TYPES;
+    const used = typesBetween(a, b);
+    return RELATION_TYPES.filter((t) => t === 'relates' || t === current || used.includes(t));
+  };
   const original = draft.editOf ? index.byId.get(draft.editOf) : undefined;
   const existing = draft.editOf
     ? [...(index.outgoing.get(draft.editOf) ?? []), ...(index.incoming.get(draft.editOf) ?? [])]
@@ -680,6 +688,9 @@ export default function DraftEditor({
             const type = normalizeRelationship(r.relationship) ?? 'relates';
             const kindOf = (x: string) => (x === own ? draft.type : byId.get(x)?.type);
             const rule = relationRule(kindOf(edge.source), kindOf(edge.target));
+            const other = r.newCategory !== undefined;
+            const known = other ? knownRelationType(r.relationship) : null;
+            const types = rule ? rule.types : offeredTypes(kindOf(edge.source), kindOf(edge.target), other ? null : type);
             const waitingOn = [edge.source, edge.target]
               .filter((x) => x !== own && !index.byId.has(x))
               .map(pendingTitle)
@@ -698,8 +709,8 @@ export default function DraftEditor({
                 <Field id={fieldId(`relations-${i}`)} label="Relation" hint={rule?.why}>
                   <RelationPicker
                     id={fieldId(`relations-${i}`)}
-                    value={r.newCategory !== undefined ? OTHER_RELATION : type}
-                    types={rule ? rule.types : RELATION_TYPES}
+                    value={other ? OTHER_RELATION : type}
+                    types={types}
                     allowOther={!rule}
                     describedBy={rule ? fieldId(`relations-${i}-hint`) : undefined}
                     from={from}
@@ -713,12 +724,12 @@ export default function DraftEditor({
                     }
                   />
                 </Field>
-                {r.newCategory !== undefined && (
+                {other && (
                   <div className="draft-new-type">
                     <Field
                       id={fieldId(`rel-${r.key}-new`)}
-                      label="The new relation"
-                      hint={`How it reads between the two — “${from} … ${to}” — in lower case, e.g. “is a limit of”. It's proposed with this relation and joins the list once accepted.`}
+                      label="The relation"
+                      hint={`How it reads between the two — “${from} … ${to}” — in lower case, e.g. “is a limit of”. Relations used elsewhere on the map are suggested as you type; a new one is proposed with this connection.`}
                     >
                       <input
                         id={fieldId(`rel-${r.key}-new`)}
@@ -727,28 +738,39 @@ export default function DraftEditor({
                         onChange={(e) => setRelation(r.key, (x) => ({ ...x, relationship: e.target.value }))}
                         aria-describedby={fieldId(`rel-${r.key}-new-hint`)}
                         autoComplete="off"
+                        list={fieldId(`rel-${r.key}-known`)}
                       />
-                    </Field>
-                    <Field
-                      id={fieldId(`rel-${r.key}-kind`)}
-                      label="Which kind of relation it is"
-                      hint="Every relation belongs to one of these broader kinds; they group the filters and the relations on a page."
-                    >
-                      <select
-                        id={fieldId(`rel-${r.key}-kind`)}
-                        className="draft-input"
-                        value={r.newCategory}
-                        onChange={(e) => setRelation(r.key, (x) => ({ ...x, newCategory: e.target.value }))}
-                        aria-describedby={fieldId(`rel-${r.key}-kind-hint`)}
-                      >
-                        <option value="">Choose…</option>
-                        {RELATION_CATEGORIES.map((c) => (
-                          <option key={c.key} value={c.key}>
-                            {c.label} — {c.description}
-                          </option>
+                      <datalist id={fieldId(`rel-${r.key}-known`)}>
+                        {RELATION_TYPES.filter((t) => !types.includes(t)).map((t) => (
+                          <option key={t} value={relationWords(t)} />
                         ))}
-                      </select>
+                      </datalist>
                     </Field>
+                    <p className="draft-hint" role="status">
+                      {known && `“${relationWords(known)}” is already a relation on the atlas, so there's nothing more to fill in.`}
+                    </p>
+                    {!known && (
+                      <Field
+                        id={fieldId(`rel-${r.key}-kind`)}
+                        label="Which kind of relation it is"
+                        hint="Every relation belongs to one of these broader kinds; they group the filters and the relations on a page."
+                      >
+                        <select
+                          id={fieldId(`rel-${r.key}-kind`)}
+                          className="draft-input"
+                          value={r.newCategory}
+                          onChange={(e) => setRelation(r.key, (x) => ({ ...x, newCategory: e.target.value }))}
+                          aria-describedby={fieldId(`rel-${r.key}-kind-hint`)}
+                        >
+                          <option value="">Choose…</option>
+                          {RELATION_CATEGORIES.map((c) => (
+                            <option key={c.key} value={c.key}>
+                              {c.label} — {c.description}
+                            </option>
+                          ))}
+                        </select>
+                      </Field>
+                    )}
                   </div>
                 )}
                 {SHOW_GOAL_RATINGS && [edge.source, edge.target].some((x) => kindOf(x) === 'learning_goal') && (

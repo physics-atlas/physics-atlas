@@ -42,7 +42,7 @@ export interface CourseGoal {
   position: number;
 }
 
-export const COURSE_GOAL_LIMITS = { name: 120, goals: 200, perMap: 100 };
+export const COURSE_GOAL_LIMITS = { name: 200, goals: 200, perMap: 100 };
 
 /**
  * A learning goal someone has completed in a map, as kept in their own browser

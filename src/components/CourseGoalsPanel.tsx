@@ -124,7 +124,7 @@ export default function CourseGoalsPanel({ resolved, saved, editable, view, onPi
           </ol>
           {editable && (
             <form
-              className="map-panel-row"
+              className="goals-name-form"
               onSubmit={async (e) => {
                 e.preventDefault();
                 const n = name.trim();
@@ -135,16 +135,12 @@ export default function CourseGoalsPanel({ resolved, saved, editable, view, onPi
               }}
             >
               <label htmlFor={ids.name}>New course goal</label>
-              <input
-                id={ids.name}
-                className="draft-input"
-                value={name}
-                maxLength={COURSE_GOAL_LIMITS.name}
-                onChange={(e) => setName(e.target.value)}
-              />
-              <button type="submit" className="draft-button" disabled={busy || !name.trim()}>
-                Make it
-              </button>
+              <GoalNameField id={ids.name} value={name} onChange={setName} />
+              <div className="map-panel-row">
+                <button type="submit" className="draft-button" disabled={busy || !name.trim()}>
+                  Make it
+                </button>
+              </div>
             </form>
           )}
         </div>
@@ -279,6 +275,32 @@ function CourseGoalItem({ goal, resolved, learningGoals, editable, busy, first, 
             {topics.length > 0 && !editable && `, ${topics.filter((n) => done(n.id)).length} completed`})
           </span>
         </h3>
+        {editable &&
+          (renaming ? (
+            <form
+              className="goals-name-form"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const n = title.trim();
+                if (n && n !== goal.name && (await onSave({ ...goal, name: n }, `Renamed the course goal to “${n}”.`))) setRenaming(false);
+              }}
+            >
+              <label htmlFor={ids.name}>Name</label>
+              <GoalNameField id={ids.name} value={title} onChange={setTitle} autoFocus />
+              <div className="map-panel-row">
+                <button type="submit" className="draft-button" disabled={busy || !title.trim() || title.trim() === goal.name}>
+                  Save name
+                </button>
+                <button type="button" className="draft-button" onClick={() => (setRenaming(false), setTitle(goal.name))}>
+                  Cancel
+                </button>
+              </div>
+            </form>
+          ) : (
+            <button type="button" className="draft-link goals-rename" onClick={() => (setTitle(goal.name), setRenaming(true))} aria-label={`Edit the name of ${goal.name}`}>
+              Edit name
+            </button>
+          ))}
         {topics.length > 0 ? (
           <ol className="goals-topics">
             {topics.map((n) => (
@@ -333,50 +355,44 @@ function CourseGoalItem({ goal, resolved, learningGoals, editable, busy, first, 
                 </button>
               </div>
             )}
-            {renaming ? (
-              <form
-                className="map-panel-row"
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  const n = title.trim();
-                  if (n && n !== goal.name && (await onSave({ ...goal, name: n }, `Renamed the course goal to “${n}”.`))) setRenaming(false);
-                }}
-              >
-                <label htmlFor={ids.name}>Name</label>
-                <input
-                  id={ids.name}
-                  className="draft-input"
-                  value={title}
-                  maxLength={COURSE_GOAL_LIMITS.name}
-                  onChange={(e) => setTitle(e.target.value)}
-                  autoFocus
-                />
-                <button type="submit" className="draft-button" disabled={busy || !title.trim() || title.trim() === goal.name}>
-                  Rename
-                </button>
-                <button type="button" className="draft-button" onClick={() => (setRenaming(false), setTitle(goal.name))}>
-                  Cancel
-                </button>
-              </form>
-            ) : (
-              <div className="map-panel-row">
-                <button type="button" className="draft-button map-panel-remove" onClick={() => setRenaming(true)} aria-label={`Rename ${goal.name}`}>
-                  Rename
-                </button>
-                <button type="button" className="draft-button map-panel-remove" disabled={busy || first} onClick={() => onMove(-1)} aria-label={`Move ${goal.name} up`}>
-                  Move up
-                </button>
-                <button type="button" className="draft-button map-panel-remove" disabled={busy || last} onClick={() => onMove(1)} aria-label={`Move ${goal.name} down`}>
-                  Move down
-                </button>
-                <button type="button" className="draft-button map-panel-remove" disabled={busy} onClick={onDelete} aria-label={`Delete ${goal.name}`}>
-                  Delete
-                </button>
-              </div>
-            )}
+            <div className="map-panel-row">
+              <button type="button" className="draft-button map-panel-remove" disabled={busy || first} onClick={() => onMove(-1)} aria-label={`Move ${goal.name} up`}>
+                Move up
+              </button>
+              <button type="button" className="draft-button map-panel-remove" disabled={busy || last} onClick={() => onMove(1)} aria-label={`Move ${goal.name} down`}>
+                Move down
+              </button>
+              <button type="button" className="draft-button map-panel-remove" disabled={busy} onClick={onDelete} aria-label={`Delete ${goal.name}`}>
+                Delete
+              </button>
+            </div>
           </div>
         )}
       </article>
     </li>
+  );
+}
+
+/**
+ * A course goal's name: wraps over as many lines as it needs, so a long name
+ * stays readable while it's typed; Enter saves (a name has no line breaks).
+ */
+function GoalNameField({ id, value, onChange, autoFocus }: { id: string; value: string; onChange: (v: string) => void; autoFocus?: boolean }) {
+  return (
+    <textarea
+      id={id}
+      className="draft-input goals-name-input"
+      rows={2}
+      value={value}
+      maxLength={COURSE_GOAL_LIMITS.name}
+      autoFocus={autoFocus}
+      onChange={(e) => onChange(e.target.value.replace(/\s*\n\s*/g, ' '))}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          e.currentTarget.form?.requestSubmit();
+        }
+      }}
+    />
   );
 }

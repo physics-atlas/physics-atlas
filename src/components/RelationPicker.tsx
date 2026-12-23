@@ -9,7 +9,7 @@ import { OTHER_RELATION } from '../community/relationTypes';
 // strict prerequisite for** Structure Formation"). A native <select> can't
 // style part of an option, so this is the WAI-ARIA APG select-only combobox: a
 // button that opens a listbox, with the keyboard of a native select. Its last
-// choice, "Other…", asks for a new kind of relation (relationTypes.ts).
+// choice, "Other…", asks for one that isn't listed (relationTypes.ts).
 
 type Choice = EdgeType | typeof OTHER_RELATION;
 
@@ -18,7 +18,7 @@ function Sentence({ type, from, to }: { type: Choice; from: string; to: string }
   if (type === OTHER_RELATION)
     return (
       <span className="relation-sentence">
-        <strong className="relation-name">Other…</strong> <span className="relation-end">a new kind of relation</span>
+        <strong className="relation-name">Other…</strong> <span className="relation-end">another relation, or a new one</span>
       </span>
     );
   const runs = EDGE_SENTENCE_TEMPLATES[type]

@@ -5,6 +5,8 @@
 // conceptVocabulary.json — a sentence template and a place in its category,
 // since every type has to fit one (Decision 37). Pure: shared by the editor,
 // the proposal checks and the backend.
+import { EDGE_SENTENCE_TEMPLATES } from '../data/types';
+import type { EdgeType } from '../data/types';
 import type { ProposedRelationType } from './types';
 
 /** The relation picker's "Other…" choice: not a type, a request for one. */
@@ -15,6 +17,16 @@ const PHRASE = /^[a-z][a-z' -]{0,46}[a-z]$/;
 
 /** The phrase as the vocabulary keys it: trimmed, single spaces, lower case. */
 export const relationPhrase = (raw: string) => raw.trim().replace(/\s+/g, ' ').toLowerCase();
+
+/** A type's own words, as its sentence says them: "is described by" for "described by". */
+export const relationWords = (type: EdgeType) => EDGE_SENTENCE_TEMPLATES[type].replace(/\{s\}|\{t\}|\.$/g, '').trim();
+
+/** The type the vocabulary already has for this phrase, by its key or its sentence's words. */
+export function knownRelationType(raw: string): EdgeType | null {
+  const phrase = relationPhrase(raw);
+  const types = Object.keys(EDGE_SENTENCE_TEMPLATES) as EdgeType[];
+  return types.find((t) => t === phrase) ?? types.find((t) => relationWords(t).toLowerCase() === phrase) ?? null;
+}
 
 /** What's wrong with a proposed relation type (empty: it can be added). */
 export function relationTypeProblems(t: ProposedRelationType, known: Iterable<string>, categories: string[]): string[] {

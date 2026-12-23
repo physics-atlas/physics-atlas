@@ -6,6 +6,39 @@
 
 <!-- ROADMAP-INSERT-HERE: planner inserts new entries directly below this line, newest first -->
 
+## feature-99: the relation picker offers what the two kinds already use
+
+**Status:** ✅ Implemented <!-- status-line: feature-99 -->
+**Planned:** 2026-12-23 — requested: when creating a concept, show only the connection types that already exist between the two kinds of concept, and keep "Other" for adding one
+**Implemented:** 2026-12-23
+
+### Implemented
+- Decision 73. `relationTypesByKinds()` in `src/graph/concepts.ts`; `DraftEditor.tsx` offers those types, "relates to" and **Other…**
+- **Other…** suggests the remaining types and reuses one when its words are written (`knownRelationType()` in `community/relationTypes.ts`)
+- Tests: the types between two kinds; an existing relation written under **Other…**
+
+### Review
+Not run — direct session.
+
+
+## feature-98: sign in from the header; a filter lifts what it keeps; course goal names; guide notes
+
+**Status:** ✅ Implemented <!-- status-line: feature-98 -->
+**Planned:** 2026-12-18 — requested: a sign-in button in the top bar instead of only on the Community tab; the guide notes dyslexia-friendly fonts and asks for feedback instead of explaining OpenDyslexic; "page-only navigation" in the points to improve, and an invitation to tell us how to make the site more accessible or useful; a way to edit course goal names and a longer name field; larger text and a temporary rise in importance for what a filter keeps
+**Implemented:** 2026-12-18
+
+### Implemented
+- Decision 72. Header **Sign in** / **@username · Sign out** (`App.tsx`)
+- `FILTER_IMPORTANCE_BOOST`, `FILTER_TEXT`, `FILTER_READABLE_PX`, `FILTER_GROW_MAX` in `GraphView.tsx`: kept relations as if 2 points more important; kept names larger, growing zoomed out up to 4×
+- Course goals: **Edit name** under the name; `GoalNameField`, a wrapping field across the panel; `COURSE_GOAL_LIMITS.name` 200
+- Guide: a line on the dyslexia-friendly fonts asking for feedback; sign in at the top of any page; "Page-only navigation" and an invitation to tell us how the site could be more accessible or useful
+- `index.html`: the page title is "Physics Atlas" (no subtitle in shared links)
+- Smoke: renaming a course goal, the 200-character field, the header when signed in and when signed out
+
+### Review
+Not run — direct session.
+
+
 ## feature-97: typing in the proposal forms without delay
 
 **Status:** ✅ Implemented <!-- status-line: feature-97 -->

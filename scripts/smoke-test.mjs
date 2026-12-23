@@ -1010,7 +1010,7 @@ if (guidePage.search !== '?mode=guide' || guidePage.sections < 2) errors.push(`t
   // Course goals: make one, add a learning goal, pick it — on the map, then on the pages.
   await pm.click('.map-bar-goals');
   await pm.waitForSelector('.goals-panel');
-  await pm.type('.goals-main > form input', 'Sample week 1');
+  await pm.type('.goals-main > form textarea', 'Sample week 1');
   await pm.keyboard.press('Enter');
   // Adding learning goals: the list of all of them offers a tick each, added together.
   await pm.waitForSelector('.goals-edit button[aria-pressed]');
@@ -1036,6 +1036,27 @@ if (guidePage.search !== '?mode=guide' || guidePage.sections < 2) errors.push(`t
   const goalSaves = sim.saves.slice(1).map((s) => s.changes.map((c) => `${c.kind}:${c.body?.goals?.join(',') ?? ''}`).join(' '));
   if (!goalsOnMap.button?.startsWith('Course goals (1)') || !goalsOnMap.heading?.startsWith('Sample week 1') || goalsOnMap.all !== 2 || goalsOnMap.cardTags !== 'Physical roleKinematic' || goalsOnMap.heading?.includes('completed') || goalsOnMap.ticks !== 0 || sim.saves.some((s) => JSON.stringify(s).includes('completed')) || JSON.stringify(goalSaves) !== JSON.stringify(['goal:', 'goal:sample_week_1_goal']))
     errors.push(`course goals: ${JSON.stringify({ goalsOnMap, goalSaves })}`);
+  // Renaming a course goal: "Edit name" beside it turns the name into a wrapping field; Enter saves.
+  await pm.click('.goals-rename');
+  await pm.waitForSelector('.goals-item .goals-name-input');
+  await pm.click('.goals-item .goals-name-input', { count: 3 });
+  await pm.type('.goals-item .goals-name-input', 'Sample week 1 (kinematics)');
+  await pm.keyboard.press('Enter');
+  await pm.waitForFunction(() => document.querySelector('.goals-name')?.textContent?.startsWith('Sample week 1 (kinematics)'), { timeout: 10000 }).catch(() => {});
+  const renamed = await pm.evaluate(() => ({
+    heading: document.querySelector('.goals-name')?.textContent,
+    field: Boolean(document.querySelector('.goals-item .goals-name-input')),
+    newField: document.querySelector('.goals-main > form textarea')?.getAttribute('maxlength'),
+  }));
+  if (!renamed.heading?.startsWith('Sample week 1 (kinematics)') || renamed.field || renamed.newField !== '200')
+    errors.push(`course goal rename: ${JSON.stringify(renamed)}`);
+  // Signed in: the header shows who, and signing out, on every view.
+  const header = await pm.evaluate(() => ({
+    who: document.querySelector('.app-header .header-account-name')?.textContent,
+    out: [...document.querySelectorAll('.app-header .header-account button')].map((b) => b.textContent).join(),
+    signIn: Boolean(document.querySelector('.app-header .header-signin')),
+  }));
+  if (header.who !== '@sample-owner' || header.out !== 'Sign out' || header.signIn) errors.push(`header account: ${JSON.stringify(header)}`);
 
   // The editor saves a new concept into the map (Phase 2, part 2).
   await pm.click('.map-bar-goals');
@@ -1271,6 +1292,9 @@ if (guidePage.search !== '?mode=guide' || guidePage.sections < 2) errors.push(`t
   console.log('shared map:', { student, studentPages });
   if (student.kind !== 'Shared map' || student.edit || !student.goals?.startsWith('Course goals (1)') || student.wide > 390)
     errors.push(`the shared map: ${JSON.stringify(student)}`);
+  // Signed out: the header offers signing in, from any view, and comes back here.
+  const signIn = await ps.$eval('.app-header .header-signin', (a) => ({ text: a.textContent, href: a.getAttribute('href') })).catch(() => null);
+  if (signIn?.text !== 'Sign in' || !signIn.href?.includes('mode%3Dmap')) errors.push(`header sign in: ${JSON.stringify(signIn)}`);
   if (
     studentPages.address !== '?mode=map&view=pages&concept=sample_week_1_goal#share=sample-share-token-0001' ||
     studentPages.links.some((h) => h.startsWith('?mode=map') && !h.endsWith('#share=sample-share-token-0001')) ||

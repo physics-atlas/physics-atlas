@@ -19,7 +19,7 @@ import type {
 import { UNCHARACTERISED_TYPES } from '../data/types';
 import { FIGURE_MAX_BYTES, FIGURE_TYPES, MAX_FIGURES, figurePath, figureSlug } from './figures';
 import type { FigureExt, FigureUpload } from './figures';
-import { relationPhrase, relationTypeProblems, withRelationTypes } from './relationTypes';
+import { knownRelationType, relationPhrase, relationTypeProblems, withRelationTypes } from './relationTypes';
 import { relationRuleProblem } from './relationRules';
 import { assumedConceptIds, GENERALITY_MAX, IMPORTANCE_MAX, normalizeRelationship, sentenceParts } from '../graph/concepts';
 import type { ConceptMap } from '../graph/concepts';
@@ -508,7 +508,7 @@ function edgesWith(d: Draft, end: (ref: string) => string | null, prefix: string
       id: `${prefix}_e${i + 1}`,
       source,
       target,
-      relationship: r.newCategory !== undefined ? relationPhrase(r.relationship) : r.relationship,
+      relationship: r.newCategory !== undefined ? otherRelation(r.relationship) : r.relationship,
       ...(description ? { description } : {}),
       ...(derivation ? { derivation } : {}),
       ...(assumes.length ? { assumes } : {}),
@@ -643,11 +643,14 @@ export function draftPage(d: Draft, id = conceptId(d)): ProposedPage | null {
 /** A depth's file. */
 export const pageFile = (concept: string, depth: number) => `content/pages/${concept}/depth-${depth}.md`;
 
+/** What an "Other…" relation is: a type the vocabulary has, when its words name one, or the new phrase. */
+const otherRelation = (raw: string) => knownRelationType(raw) ?? relationPhrase(raw);
+
 /** The relation types the draft's "Other…" relations add, each once. */
 export function draftRelationTypes(d: Draft): ProposedRelationType[] {
   const out = new Map<string, ProposedRelationType>();
   for (const r of d.relations)
-    if (r.newCategory !== undefined && relationPhrase(r.relationship) && !out.has(relationPhrase(r.relationship)))
+    if (r.newCategory !== undefined && !knownRelationType(r.relationship) && relationPhrase(r.relationship) && !out.has(relationPhrase(r.relationship)))
       out.set(relationPhrase(r.relationship), { type: relationPhrase(r.relationship), category: r.newCategory });
   return [...out.values()];
 }
@@ -884,7 +887,7 @@ export function draftProblems(d: Draft, ctx: DraftContext): DraftProblem[] {
   d.relations.forEach((r, index) => {
     const n = index + 1;
     const ruled = relationRuleProblem(
-      r.newCategory !== undefined ? relationPhrase(r.relationship) : (normalizeRelationship(r.relationship) ?? r.relationship),
+      r.newCategory !== undefined ? otherRelation(r.relationship) : (normalizeRelationship(r.relationship) ?? r.relationship),
       kindOf(r.source),
       kindOf(r.target),
     );
@@ -895,7 +898,7 @@ export function draftProblems(d: Draft, ctx: DraftContext): DraftProblem[] {
         index,
         message: `Relation ${n} points at a concept that's no longer proposed — remove it.`,
       });
-    if (r.newCategory !== undefined) {
+    if (r.newCategory !== undefined && !knownRelationType(r.relationship)) {
       for (const message of relationTypeProblems({ type: r.relationship, category: r.newCategory }, Object.keys(EDGE_SENTENCE_TEMPLATES), categories))
         out.push({ field: 'relations', index, message: `Relation ${n}: ${message}` });
       const phrase = relationPhrase(r.relationship);

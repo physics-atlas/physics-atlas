@@ -333,7 +333,9 @@ relation: **Under the assumption of…**.
 
 ### A relation type that isn't there yet
 
-When none of the types fits, the editor's relation list ends with **Other…**: write the
+The editor's relation list shows the types already used between the two kinds of concept
+(in either direction), plus **relates to**. When none of them fits, it ends with **Other…**:
+start typing to pick a relation used elsewhere on the atlas (suggested as you type), or write a
 new relation as it reads between the two (lower case, e.g. "is a limit of") and choose
 which broader kind it is. The proposal carries it (`relationTypes`), and its pull request
 adds it to `conceptVocabulary.json` — the sentence template ("{s} is a limit of {t}.")

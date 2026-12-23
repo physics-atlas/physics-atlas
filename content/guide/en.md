@@ -10,7 +10,7 @@ The Physics Atlas is a knowledge graph for the physics field. Concepts are store
 - **Icons** show the general categorisation of the concept. **Size** shows the generality and how far away you see it from is chosen by "importance". Click a category in the legend to read what it means.
 - **Search** at the top finds a concept and centres the map on it.
 - **Filter by** in the controls (bottom right) picks one or more categories (Knowledge, Research, Learning): their concepts and the relations between them stay clear, the rest fades.
-- **OpenDyslexic** in the controls writes the map in OpenDyslexic, a font some readers with dyslexia find easier, and lays it out again with room for its wider letters. Press it again for Lexend, the site's font. Your choice is kept in this browser.
+- **Fonts:** the atlas uses dyslexia-friendly fonts, and you can switch the map's font in the controls. If something about the fonts or the text still makes reading hard for you, or you have an idea to improve it, tell us through **Feedback**.
 
 ### In the atlas pages
 
@@ -18,7 +18,7 @@ Every concept has a page, built from its definition, equation, assumptions and c
 
 ### Proposing an edit or a new concept
 
-If we have approved your account, you can sign in with GitHub on the **Community** tab, then:
+If we have approved your account, you can **Sign in** with GitHub at the top of any page, then open the **Community** tab and:
 
 - **Propose an edit** on a concept's card to change an existing concept, or
 - **Propose a concept** to create a new one.
@@ -32,7 +32,8 @@ If you'd like to become a contributor or a moderator, email us at **morph_initia
 Apart from building and improving the content with everyone, we plan to improve:
 
 - **The map's layout:** where concepts sit, how big they are and how far apart.
-- **Moving through the atlas by its pages.**
+- **Page-only navigation:** moving through the atlas by its pages alone, without the map.
+- **Accessibility and usefulness for you:** we'd love to hear how the site could be more accessible or more useful to you. Tell us through **Feedback**.
 - **An access filter for the resources:** every educational resource now lists the access it provides (**Access** on its card); next, a filter so you can find the ones that suit your access needs.
 - **Considering which extra features would be useful.** E.g. forums for discussion on each concept, filters, etc.
 

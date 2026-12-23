@@ -15,7 +15,7 @@ import type { PageRef } from './lib/pageLinks';
 import { useArrangement } from './lib/useArrangement';
 import { MapScope } from './lib/mapScope';
 import { mapPageSource, PageSourceContext } from './data/pageSources';
-import { fetchMe, loginHref } from './community/api';
+import { fetchMe, loginHref, logout } from './community/api';
 import type { Me } from './community/api';
 import { canEdit, deleteConceptChanges, proposalChanges, readMap, readShared, saveMap } from './maps/api';
 import type { MapChange } from './maps/items';
@@ -647,6 +647,28 @@ export default function App() {
           >
             Privacy
           </a>
+          {me?.configured &&
+            (me.user ? (
+              <span className="header-account">
+                {me.user.avatar && <img className="community-avatar" src={me.user.avatar} alt="" width={24} height={24} />}
+                <span className="header-account-name">@{me.user.login}</span>
+                <button
+                  type="button"
+                  className="header-feedback"
+                  onClick={async () => {
+                    await logout();
+                    // Every view holds its own copy of the account: start again signed out.
+                    window.location.reload();
+                  }}
+                >
+                  Sign out
+                </button>
+              </span>
+            ) : (
+              <a className="header-feedback header-signin" href={loginHref(window.location.pathname + window.location.search)}>
+                Sign in
+              </a>
+            ))}
           <div className="header-settings" role="group" aria-label="Display settings">
             {motionButton}
             {themeButton}

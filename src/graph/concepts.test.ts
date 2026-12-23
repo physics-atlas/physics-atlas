@@ -25,6 +25,7 @@ import {
   sentenceParts,
   SIZE_SCALE,
   splitFluff,
+  relationTypesByKinds,
 } from './concepts';
 import { goalRating, learningGoalsOf } from './cardSections';
 
@@ -282,3 +283,29 @@ describe('revealZoomAt (Decision 71)', () => {
   });
 });
 
+describe('relationTypesByKinds', () => {
+  const between = relationTypesByKinds([
+    {
+      nodes: [
+        { id: 'a', type: 'property' },
+        { id: 'b', type: 'equation' },
+        { id: 'c', type: 'theory' },
+      ],
+      edges: [
+        { source: 'a', target: 'b', relationship: 'Leads to' },
+        { source: 'b', target: 'a', relationship: 'is a' },
+        { source: 'a', target: 'b', relationship: 'leads to' },
+        { source: 'a', target: 'b', relationship: 'not in the vocabulary' },
+        { source: 'a', target: 'gone', relationship: 'uses' },
+      ],
+    },
+    { nodes: [{ id: 'd', type: 'property' }, { id: 'e', type: 'equation' }], edges: [{ source: 'd', target: 'e', relationship: 'uses' }] },
+  ]);
+  it('lists each type in use between two kinds once, whichever way it points, from every graph', () => {
+    expect([...between('property', 'equation')].sort()).toEqual(['is a', 'leads to', 'uses']);
+    expect(between('equation', 'property')).toEqual(between('property', 'equation'));
+  });
+  it('is empty for two kinds nothing connects yet', () => {
+    expect(between('property', 'theory')).toEqual([]);
+  });
+});

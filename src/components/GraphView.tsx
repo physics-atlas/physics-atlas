@@ -5,7 +5,7 @@ import type { ConceptGraph, GraphEdge, GraphNode, NodeType } from '../data/types
 import type { ConceptOverlay } from '../community/proposals';
 import type { MapExit } from '../maps/exits';
 import type { DraftShape } from '../community/draft';
-import { assumedConceptIds, buildConceptIndex, EDGE_LABEL_FONT, edgeWeight, labelSize, lonelyLine, relationFontAt, relationFontSize, revealZoomAt } from '../graph/concepts';
+import { assumedConceptIds, buildConceptIndex, EDGE_LABEL_FONT, edgeWeight, IMPORTANCE_MAX, labelSize, lonelyLine, relationFontAt, relationFontSize, revealZoomAt } from '../graph/concepts';
 import type { ConceptIndex } from '../graph/concepts';
 import { TYPE_COLORS } from '../graph/typeColors';
 import { typeIconUri } from '../graph/typeIcons';
@@ -75,6 +75,16 @@ const PINNED = [
   // A type filter: the chosen kinds show at any zoom, even the small ones.
   'type-match',
 ];
+/**
+ * A type filter lifts what it keeps while it's on (Decision 72): each kept concept and
+ * relation counts as this much more important (a thicker line, a larger relation name), and
+ * a kept concept's name is drawn this much larger, growing zoomed out to stay readable,
+ * up to FILTER_GROW_MAX times its own size.
+ */
+const FILTER_IMPORTANCE_BOOST = 2;
+const FILTER_TEXT = 1.2;
+const FILTER_READABLE_PX = 12;
+const FILTER_GROW_MAX = 4;
 /** Neither layer of reviewed content: the proposals and the proposer's own draft. */
 const NOT_CONFIRMED = '.overlay, .draft';
 const NEAR_COUNT = 6;
@@ -907,6 +917,11 @@ const styleFor = (light: boolean, font: MapFont) => {
     selector: 'node.concept-node.label-inside.edge-end, node.concept-node.label-inside.edge-sel-end',
     style: { 'text-margin-y': 'data(labelShift)' },
   },
+  // Kept by a type filter: a larger name, whatever else is on it (set in applyFade).
+  {
+    selector: 'node.concept-node.type-match[fontSizeFilter]',
+    style: { 'font-size': 'data(fontSizeFilter)', 'text-max-width': 'data(labelWidthFilter)' },
+  },
 ] as unknown as cytoscape.StylesheetJson;
 };
 
@@ -1561,16 +1576,24 @@ export default function GraphView({
           n.toggleClass('zoom-hidden', !pinned && z < reveal);
           n.toggleClass('zoom-past', !n.hasClass('chosen') && onScreen > pastAt);
           n.toggleClass('icon-boost', (n.data('radius') as number) * z < ICON_BOOST_PX);
+          if (n.hasClass('type-match') && n.hasClass('concept-node') && !n.hasClass('label-inside')) {
+            const own = Math.max(n.data('fontSizeEmph') as number, labelSize(Math.min(IMPORTANCE_MAX, (n.data('importance') as number) + FILTER_IMPORTANCE_BOOST)));
+            const font = Math.round(2 * Math.max(own * FILTER_TEXT, Math.min(FILTER_READABLE_PX / z, own * FILTER_GROW_MAX))) / 2;
+            if (n.data('fontSizeFilter') !== font)
+              n.data({ fontSizeFilter: font, labelWidthFilter: ((n.data('labelWidth') as number) * font) / (n.data('fontSize') as number) });
+          } else if (n.data('fontSizeFilter') !== undefined) n.removeData('fontSizeFilter labelWidthFilter');
         });
         cy.edges().forEach((e) => {
           const [s, t] = [e.source(), e.target()];
           e.toggleClass('zoom-hidden', s.hasClass('zoom-hidden') || t.hasClass('zoom-hidden'));
+          const lift = e.hasClass('type-link') ? FILTER_IMPORTANCE_BOOST : 0;
+          const importances: [number, number] = [
+            Math.min(IMPORTANCE_MAX, (s.data('importance') as number) + lift),
+            Math.min(IMPORTANCE_MAX, (t.data('importance') as number) + lift),
+          ];
           // Zoomed out, a line keeps an on-screen width that follows the more
           // general of its two concepts; zoomed in, it grows with the map.
-          const { px, strength } = edgeWeight(
-            [s.data('radius') as number, t.data('radius') as number],
-            [s.data('importance') as number, t.data('importance') as number],
-          );
+          const { px, strength } = edgeWeight([s.data('radius') as number, t.data('radius') as number], importances);
           const width = Math.round(100 * Math.max(EDGE_WIDTH, px / z)) / 100;
           const emph = Math.round(100 * Math.max(EDGE_WIDTH_EMPH, (px + 1.5) / z)) / 100;
           if (e.data('width') !== width) e.data({ width, widthEmph: emph });
@@ -1579,10 +1602,7 @@ export default function GraphView({
           // (relationFontSize) — the same size the layout made room for — and,
           // zoomed out, grows into the room around it to stay readable (Decision 68).
           const font = relationFontAt(
-            relationFontSize(
-              [s.data('radius') as number, t.data('radius') as number],
-              [s.data('importance') as number, t.data('importance') as number],
-            ),
+            relationFontSize([s.data('radius') as number, t.data('radius') as number], importances) * (lift ? FILTER_TEXT : 1),
             z,
             roomRef.current.get(e.id()) ?? 1,
           );

@@ -1822,6 +1822,25 @@ a.map-hint-toggle[aria-current='page'] {
   text-decoration: none;
 }
 
+button.header-feedback {
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.header-signin {
+  border-color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.header-account {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+}
+
 .header-feedback:hover,
 .header-feedback[aria-current='page'] {
   border-color: var(--accent-ink);
@@ -4636,6 +4655,22 @@ a.mode-tab {
 .goals-name {
   margin: 0 0 4px;
   font-size: 15px;
+}
+
+.goals-name-form {
+  display: grid;
+  gap: 4px;
+  margin: 4px 0 6px;
+}
+
+.goals-name-input {
+  width: 100%;
+  resize: vertical;
+  line-height: 1.4;
+}
+
+.goals-rename {
+  margin-bottom: 4px;
 }
 
 .goals-edit {

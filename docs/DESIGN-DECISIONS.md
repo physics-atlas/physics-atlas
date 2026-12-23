@@ -802,6 +802,22 @@ rules in BACKLOG feature-66 first).
 | Panning on a phone | A drag that starts on a concept pans the map, as one on the background does (an 8px slop keeps taps as taps). Cytoscape leaves such a drag still because the concepts can't be moved — and at the whole-map zoom on a phone the circles and their touch margin cover most of the screen, so a finger rarely found anywhere that panned. Also works around a Cytoscape 3.34 throw on a pinch that starts on a concept. |
 | Zoom-out limit | The map zooms out to half the whole-map view (`minZoom`, following the layout and the window). Past three quarters of it, or panned until none of the map is on screen, a **Take me back!** button returns to the first view. |
 
+## Decision 73 — The relation picker offers what the two kinds already use (2026-12)
+
+| Piece | Rule |
+|---|---|
+| Offered | Between two kinds of concept, the picker lists the relation types the atlas already has between them, in **either direction** (**Swap direction** turns the connection round), and in a personal map also the map's own. **Relates to** is always there: it's the neutral start of a new connection. A connection's current type stays listed. Until the concept has a kind, every type is listed. The fixed pairs of Decision 52 are unchanged. |
+| Other… | Refines Decision 40: the field suggests the types not in the list. Words that name an existing type, by its key or as its sentence reads ("is described by"), use that type and add nothing to the vocabulary; only a new relation asks for its category. Without this, a type the pair doesn't use yet could be neither picked nor written. |
+| Not a rule | The list is a shortcut, not a check: a proposal may use any type, and once accepted it's offered for that pair from then on. |
+
+## Decision 72 — Sign in from the header; a filter lifts what it keeps; course goal names (2026-12)
+
+| Piece | Rule |
+|---|---|
+| Sign in | The header has **Sign in** (GitHub) on every view, once the site is connected to GitHub; it comes back to the same address. Signed in, it shows the GitHub username and **Sign out**, which reloads the page so every view starts again signed out. The Community tab's Account panel stays as it was, with the invite and privacy notes. |
+| Filter lift | While a type filter is on (Decision 63), what it keeps counts as more important: its concepts and the relations among them as **2 points more important** (`FILTER_IMPORTANCE_BOOST`), so the lines are thicker and the relation names larger, and the relation names are drawn 1.2× larger again. A kept concept's name is drawn 1.2× its size, at least its larger hover size; zoomed out it grows to hold 12 px on screen, up to **4×** its own size (`FILTER_GROW_MAX`). At 8× the names showed on the whole-map overview but piled into each other where learning concepts cluster; at 4× they show one or two zoom steps in, where the clusters have spread. A name written inside its circle keeps its size. Clearing the filter puts every size back. Nothing is moved. |
+| Course goal names | **Edit name** sits under a course goal's name (editors only), not among Move up / Move down / Delete; the name becomes the field in its place, **Save name** or Enter saves it. The new and renamed name fields span the panel and wrap onto more lines (a two-line text field, line breaks turned into spaces); a name may be up to 200 characters (was 120), checked the same on the server. |
+
 ## Decision 71 — A smaller map shows its concepts as close in as the atlas does (2026-12)
 
 | Piece | Rule |

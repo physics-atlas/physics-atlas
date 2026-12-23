@@ -1,5 +1,5 @@
 import { EDGE_SENTENCE_TEMPLATES } from '../data/types';
-import type { Assumption, ConceptGraph, EdgeType, GraphEdge, GraphNode } from '../data/types';
+import type { Assumption, ConceptGraph, EdgeType, GraphEdge, GraphNode, NodeType } from '../data/types';
 import { dfsClosure, kahnOrder } from './dag';
 
 export type ConceptMap = Map<string, GraphNode>;
@@ -13,6 +13,28 @@ export type ConceptMap = Map<string, GraphNode>;
 export function normalizeRelationship(raw: string): EdgeType | null {
   const key = raw.trim().replace(/\s+/g, ' ').toLowerCase();
   return key in EDGE_SENTENCE_TEMPLATES ? (key as EdgeType) : null;
+}
+
+/**
+ * The relation types the graphs already have between two kinds, in either
+ * direction and in the vocabulary's order.
+ */
+export function relationTypesByKinds(
+  graphs: { nodes: { id: string; type: NodeType }[]; edges: { source: string; target: string; relationship: string }[] }[],
+): (a: NodeType, b: NodeType) => EdgeType[] {
+  const pairs = new Map<string, Set<EdgeType>>();
+  const pair = (a: NodeType, b: NodeType) => [a, b].sort().join('|');
+  for (const { nodes, edges } of graphs) {
+    const kinds = new Map(nodes.map((n) => [n.id, n.type]));
+    for (const e of edges) {
+      const [source, target, type] = [kinds.get(e.source), kinds.get(e.target), normalizeRelationship(e.relationship)];
+      if (!source || !target || !type) continue;
+      const key = pair(source, target);
+      pairs.set(key, (pairs.get(key) ?? new Set()).add(type));
+    }
+  }
+  const order = Object.keys(EDGE_SENTENCE_TEMPLATES) as EdgeType[];
+  return (a, b) => order.filter((t) => pairs.get(pair(a, b))?.has(t));
 }
 
 /**

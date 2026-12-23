@@ -14,7 +14,6 @@ pull requests (the Community tab). The older topic layer (topics.json, topic map
 topic pages, "Learning goal" view) was retired — Decision 26.
 
 **Type:** SPA on a Cloudflare Worker (static assets + a small /api for sign-in and proposals)
-**Stack:** React 19 + TypeScript + Vite, Cytoscape.js for the graph
 **Audience:** Self-learners and domain experts; the content author is Sophie (non-dev)
 
 Design decisions + deliberately open alternatives:
@@ -30,43 +29,12 @@ backlog/roadmap entries and commit messages. The one exception: the German priva
 
 | Command | Value | Use |
 |---|---|---|
-| Install | `npm install` | Dependencies |
 | Build | `npm run build` | **Hard gate** — tsc + vite build, must run clean |
 | Typecheck | `npx tsc -b` | Typecheck gate |
-| Lint | `npm run lint` | oxlint |
 | Validate | `npm run validate` | Data gate: content/concepts/** (ids, refs, cycles, vocabularies) |
 | Test | `npm test` | Vitest unit tests (`src/**/*.test.ts`, `server/**/*.test.ts`, `scripts/**/*.test.mjs`) — pure logic: layout geometry, sentences, the concept file format, palette contrast, the API |
 | Smoke | `CHROME_BIN=/usr/bin/google-chrome npm run smoke` | Browser smoke via puppeteer; needs a running dev server |
-| Dev server | `npm run dev` | Vite |
 | Dev URL | `http://localhost:5173` | Chrome DevTools navigation target; `?mode=concepts` for the concept map; `?mode=community` for the community view (the **Community** tab); `?mode=page&concept=<id>` for a concept's atlas page (the **Atlas pages** tab) |
-| DB migrate | *(empty — no backend)* | |
-
-## Architecture Overview
-
-```
-sophie_scicom/
-├── content/
-│   ├── concepts/     # THE concept graph: graph.json + nodes/<id>.json + edges/<id>.json
-│   └── pages/        # atlas pages in Markdown + LaTeX: <concept-id>/depth-1.md, depth-2.md, … (checked by scripts/check-pages.mjs)
-├── src/
-│   ├── data/         # types.ts (schema) + conceptVocabulary.json; concepts.json is GENERATED (gitignored)
-│   ├── graph/        # concepts.ts (sizes, zoom depth, edge weight, learning path), dag.ts,
-│   │                 # layoutOptimize.ts (force layout), conceptLayout.ts (build-time layout), typeColors.ts, conflicts.ts,
-│   │                 # contents.ts (the atlas pages' chapters — closest more general concept, Decision 39 — reading order, sidebar views)
-│   ├── community/    # community review: proposal types, validation, overlay, store, claim text,
-│   │                 # the editor's draft (draft.ts: export without positions, useDraft.ts)
-│   ├── components/   # GraphView (Cytoscape wrapper), ConceptMapView, ConceptCard,
-│   │                 # DraftEditor, ProposalCard, Legend, PageView (the atlas pages, lazy)
-│   ├── maps/         # personal maps (Decision 50): map.ts (format, resolveMap with the atlas, checks), items.ts (saved rows ↔ map), api.ts (calls; a draft → a save, proposalChanges), comments.ts + useComments.ts (threads, Phase 3); course goals in map.ts
-│   ├── App.tsx       # mode switch (concepts — the front page | community | page | feedback | privacy | guide | map | maps), reads ?mode= (and ?concept=, ?map=) from the URL
-│   └── App.css       # all styles; tokens as CSS variables in :root
-├── server/           # community backend (Cloudflare): sign-in with GitHub, proposals ↔ pull requests; maps.ts — personal maps in D1
-├── worker/           # the Cloudflare Worker script: /api/* → server/api.ts, the rest → static assets
-├── community/        # experts.json — the invite list while the repo is private
-├── scripts/          # compile-concepts.mjs (content → src/data), check-pages.mjs (the atlas pages),
-│                     # build-layout.mjs, validate-concepts.mjs, lib/concept-files.mjs
-└── docs/             # DESIGN-DECISIONS.md, AUTHORING.md, COMMUNITY-BACKEND-SETUP.md
-```
 
 ## Key Patterns / Modules
 
@@ -83,21 +51,7 @@ sophie_scicom/
   app-chrome tokens in `App.css :root`.
 - **`GraphView.tsx`** — the only place that touches Cytoscape. Selection/
   highlight via classes (`chosen`, `dimmed`, `onpath`) without re-layout.
-- **Layout convention:** the concept map is direction-free: a force layout scored for
-  legibility (`src/graph/layoutOptimize.ts`, Decision 15), every ideal distance scaled by
-  `SPACING` (Decision 28), each relation long enough for its own name (Decision 32), big concepts kept apart and small ones
-  pulled to their most general neighbour (Decision 34). The layout is computed at build time
-  (`src/graph/conceptLayout.ts`, run by `scripts/build-layout.mjs` in `npm run build:content`) and shipped as
-  `src/data/conceptLayout.json` (generated, not committed); a change to the layout code re-runs it — no cache key to bump.
-  A second arrangement, **Even** (`src/graph/evenLayout.ts`, Decision 47): stress majorization, no gravity, no
-  concept on a line; shipped beside the clustered one and chosen in the map's control bar.
-  **For now Even is the only one** (`CLUSTERED_LAYOUT = false` in `conceptLayout.ts`): the clustered
-  search is skipped at build time and its switch hidden; the code stays. Even's last step takes out
-  crossings between relations of the same standing, zoom level by zoom level (Decision 54).
-  Learning concepts (goals, resources, misconceptions) are left out of the search and placed
-  afterwards around the concept they hang off (`src/graph/satellites.ts`, Decision 62).
-  The map has two fonts, Lexend and OpenDyslexic (Decision 69): names are measured from per-font glyph
-  tables (`src/graph/glyphWidths.json`, `scripts/measure-glyph-widths.mjs`), and the build ships one layout per font.
+- **Layout convention:** see `src/graph/CLAUDE.md` before changing the map layout.
 
 ## Subsystems (scope selection for the live-qa agent)
 
