@@ -19,6 +19,7 @@ import {
   MEDIA_TYPES,
   PROPOSABLE_TYPES,
   draftDependencies,
+  draftGroup,
   draftProblems,
   draftShape,
   exportFiles,
@@ -166,6 +167,13 @@ function download(file: ExportFile) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+const allProblems = (d: Draft, ctx: DraftContext) => [
+  ...draftProblems(d, ctx),
+  ...(d.page ?? []).flatMap((source, index) =>
+    pageMathProblems(source).map((message) => ({ field: 'page' as const, index, message: `Depth ${index + 1}: ${message}` })),
+  ),
+];
+
 /**
  * The proposal editor's form: everything the canvas does (connect, see what's
  * nearby, spot a duplicate) also works from here by keyboard. Loaded lazily
@@ -213,15 +221,11 @@ export default function DraftEditor({
   // shows at once, and the checks catch up in the background between keys.
   const checked = useDeferredValue(draft);
   const checkedCtx = useDeferredValue(ctx);
-  const problems = useMemo(
-    () => [
-      ...draftProblems(checked, checkedCtx),
-      ...(checked.page ?? []).flatMap((source, index) =>
-        pageMathProblems(source).map((message) => ({ field: 'page' as const, index, message: `Depth ${index + 1}: ${message}` })),
-      ),
-    ],
-    [checked, checkedCtx],
-  );
+  const problems = useMemo(() => allProblems(checked, checkedCtx), [checked, checkedCtx]);
+  // In a personal map: the drafts saved along with this one, and those of them that aren't finished.
+  const inMap = Boolean(mapSave);
+  const together = useMemo(() => (inMap ? draftGroup(checked, checkedCtx).slice(1) : []), [inMap, checked, checkedCtx]);
+  const unfinished = useMemo(() => together.filter((d) => allProblems(d, checkedCtx).length > 0), [together, checkedCtx]);
   // What an assumption can point to: confirmed concepts, not itself, not ones already pointed to.
   const confirmedEntries = useMemo(() => {
     const confirmed = new Set(ctx.confirmed.nodes.map((n) => n.id));
@@ -358,7 +362,7 @@ export default function DraftEditor({
   };
   const toFix = problems.length > 0 ? `${problems.length} ${problems.length === 1 ? 'thing' : 'things'} to fix` : null;
   const primaryActions = mapSave ? (
-    !toFix && deps.length === 0 ? (
+    !toFix && unfinished.length === 0 ? (
       <button
         type="button"
         className="draft-button draft-button-primary"
@@ -366,7 +370,7 @@ export default function DraftEditor({
         disabled={saving}
         aria-disabled={saving}
       >
-        {saving ? 'Saving…' : original ? 'Save the changes' : 'Save to the map'}
+        {saving ? 'Saving…' : together.length ? `Save all ${together.length + 1} to the map` : original ? 'Save the changes' : 'Save to the map'}
       </button>
     ) : (
       <button type="button" className="draft-button draft-button-primary" onClick={() => toCheck(saveRef)}>
@@ -408,7 +412,7 @@ export default function DraftEditor({
         {mapSave ? 'Draft · not on the map yet · kept in this browser' : 'Draft · not submitted · saved in this browser'}
       </p>
       <nav className="draft-switcher" aria-label="Your drafts">
-        <p className="draft-label">{mapSave ? 'Your drafts for this map — each one is saved on its own' : 'Your drafts — each one is its own proposal'}</p>
+        <p className="draft-label">{mapSave ? 'Your drafts for this map — the ones connected to each other are saved together' : 'Your drafts — each one is its own proposal'}</p>
         <ul className="draft-switcher-list">
           {ctx.drafts.map((d) => {
             const current = d.suffix === draft.suffix;
@@ -441,7 +445,7 @@ export default function DraftEditor({
         <p className="draft-intro">
           {original
             ? 'The form is filled in from the concept. Change what should change, add relations, or remove ones that are wrong; the concept on the map previews your edit. Saving changes it for everyone on the map.'
-            : 'Drag the dashed concept on the map to see where it fits — the concepts nearest it are offered as connections, and clicking any concept on the map connects it. Everything can also be done with this form alone. Where you put it is only a sketch. Saving adds it to the map for everyone on it.'}
+            : 'Drag the dashed concept on the map to see where it fits — the concepts nearest it are offered as connections, and clicking any concept on the map connects it. It doesn’t have to be connected to anything. Everything can also be done with this form alone. Where you put it is only a sketch. Saving adds it to the map for everyone on it.'}
         </p>
       ) : original ? (
         <p className="draft-intro">
@@ -656,7 +660,7 @@ export default function DraftEditor({
         </div>
 
         {draft.relations.length === 0 && (
-          <p className="concept-empty">{draft.editOf ? 'No new relations.' : 'No connections yet.'}</p>
+          <p className="concept-empty">{draft.editOf ? 'No new relations.' : mapSave ? 'No connections yet. They’re optional in a personal map.' : 'No connections yet.'}</p>
         )}
         <ol className="draft-relations">
           {draft.relations.map((r, i) => {
@@ -702,8 +706,9 @@ export default function DraftEditor({
                 </p>
                 {waitingOn.length > 0 && (
                   <p className="draft-hint">
-                    Depends on “{waitingOn.join('”, “')}”, which isn't accepted yet. If it's rejected, this relation is
-                    dropped.
+                    {mapSave
+                      ? `“${waitingOn.join('”, “')}” is a draft too: the two are saved together.`
+                      : `Depends on “${waitingOn.join('”, “')}”, which isn't accepted yet. If it's rejected, this relation is dropped.`}
                   </p>
                 )}
                 <Field id={fieldId(`relations-${i}`)} label="Relation" hint={rule?.why}>
@@ -1032,14 +1037,24 @@ export default function DraftEditor({
                 ))}
               </ul>
             </>
-          ) : deps.length > 0 ? (
-            <p>
-              Save {deps.map((x) => `“${x.title}”`).join(', ')} first: this one is connected to {deps.length === 1 ? 'it' : 'them'}.
-            </p>
-          ) : (
+          ) : unfinished.length > 0 ? (
             <>
-              <p>Ready. Saving puts it on the map for everyone on it; the map’s history records who saved it.</p>
+              <p>Drafts connected to each other are saved together. Finish these first, or remove the connection:</p>
+              <ul className="draft-problems">
+                {unfinished.map((d) => (
+                  <li key={d.suffix}>
+                    <button type="button" className="draft-link" onClick={() => onSwitch(d.suffix)}>
+                      {proposalTitle(d)}
+                    </button>
+                  </li>
+                ))}
+              </ul>
             </>
+          ) : (
+            <p>
+              Ready. Saving puts {together.length ? `this and ${together.map((d) => `“${proposalTitle(d)}”`).join(', ')}` : 'it'} on the
+              map for everyone on it; the map’s history records who saved it.
+            </p>
           )}
           {sendError && (
             <div className="draft-warning" role="alert">

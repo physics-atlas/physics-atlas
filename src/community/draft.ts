@@ -182,6 +182,8 @@ export interface DraftContext {
   drafts: Draft[];
   /** Other people's open proposals */
   proposals: Proposal[];
+  /** Inside a personal map: a new concept may stand alone there. The atlas needs it connected. */
+  personalMap?: boolean;
 }
 
 const randomSuffix = (random: () => number) =>
@@ -562,6 +564,18 @@ export function draftDependencies(d: Draft, ctx: DraftContext): { id: string; ti
   return [...seen].sort(([a], [b]) => a.localeCompare(b)).map(([id, title]) => ({ id, title }));
 }
 
+/** The draft and every draft it's connected to, directly or through another: a personal map saves them together. */
+export function draftGroup(d: Draft, ctx: DraftContext): Draft[] {
+  const group = [d];
+  for (const x of group)
+    for (const r of x.relations)
+      for (const ref of [r.source, r.target]) {
+        const other = isDraftRef(ref) ? otherDraft(ref, ctx) : undefined;
+        if (other && !group.some((g) => g.suffix === other.suffix)) group.push(other);
+      }
+  return group;
+}
+
 /** What the map draws for one draft. */
 export interface DraftShape {
   key: string;
@@ -865,7 +879,7 @@ export function draftProblems(d: Draft, ctx: DraftContext): DraftProblem[] {
     out.push({ field: 'generality', message: `Generality is a whole number from 1 to ${GENERALITY_MAX}.` });
   if (d.importance !== undefined && !inRange(d.importance, IMPORTANCE_MAX))
     out.push({ field: 'importance', message: `Importance is a whole number from 1 to ${IMPORTANCE_MAX}.` });
-  if (!d.editOf && d.relations.length === 0)
+  if (!ctx.personalMap && !d.editOf && d.relations.length === 0)
     out.push({ field: 'relations', message: 'Connect the concept to at least one concept on the map.' });
   // A page written on the page (Decision 49) is a change of its own.
   if (d.editOf && !editChanges(d, ctx.confirmed).length && !d.relations.length && !d.removals.length && !draftPage(d))

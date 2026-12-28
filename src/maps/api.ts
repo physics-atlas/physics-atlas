@@ -126,12 +126,12 @@ export function deleteConceptChanges(map: PersonalMap, id: string): MapChange[] 
 }
 
 /**
- * A draft from the editor, as a proposal carries it, turned into a save into the
- * map (Phase 2): its concept, relations, removals and page. What a map can't hold
+ * Drafts from the editor, as proposals carry them, turned into one save into the
+ * map (Phase 2): each one's concept, relations, removals and page. What a map can't hold
  * yet — new kinds of relation, pictures, removing the atlas's own relations — is
  * named in `problems` instead.
  */
-export function proposalChanges(map: PersonalMap, p: Proposal): { changes: MapChange[]; problems: string[] } {
+export function proposalChanges(map: PersonalMap, ...proposals: Proposal[]): { changes: MapChange[]; problems: string[] } {
   const problems: string[] = [];
   const own = new Set(map.edges.map((e) => e.id));
   const strip = (n: GraphNode): GraphNode => {
@@ -139,21 +139,29 @@ export function proposalChanges(map: PersonalMap, p: Proposal): { changes: MapCh
     void _f;
     return rest as GraphNode;
   };
+  const p = {
+    nodes: proposals.flatMap((x) => x.nodes),
+    edits: proposals.flatMap((x) => x.edits ?? []),
+    edges: proposals.flatMap((x) => x.edges),
+    removals: proposals.flatMap((x) => x.removals ?? []),
+    pages: proposals.flatMap((x) => x.pages ?? []),
+    relationTypes: proposals.flatMap((x) => x.relationTypes ?? []),
+  };
   const changes: MapChange[] = [
-    ...[...p.nodes, ...(p.edits ?? [])].map((n) => ({ kind: 'node' as const, id: n.id, body: strip(n) })),
+    ...[...p.nodes, ...p.edits].map((n) => ({ kind: 'node' as const, id: n.id, body: strip(n) })),
     ...p.edges.map((e) => ({ kind: 'edge' as const, id: e.id, body: e })),
   ];
-  for (const id of p.removals ?? []) {
+  for (const id of p.removals) {
     if (own.has(id)) changes.push({ kind: 'edge', id, body: null });
     else problems.push('A relation from the atlas can’t be removed in a map: it comes with its two concepts.');
   }
-  for (const page of p.pages ?? []) {
+  for (const page of p.pages) {
     const depths = page.depths.filter((d) => d.trim());
     changes.push({ kind: 'page', id: page.concept, body: depths.length ? depths : null });
   }
-  if (p.relationTypes?.length)
+  if (p.relationTypes.length)
     problems.push(`A map can’t add new kinds of relation yet (${p.relationTypes.map((t) => `“${t.type}”`).join(', ')}): choose one from the list.`);
-  if ([...p.nodes, ...(p.edits ?? [])].some((n) => n.figures?.length)) problems.push('A map can’t hold pictures yet.');
+  if ([...p.nodes, ...p.edits].some((n) => n.figures?.length)) problems.push('A map can’t hold pictures yet.');
   // A page the map never had, written empty, is no change.
   return { changes: changes.filter((c) => !(c.kind === 'page' && c.body === null && !map.pages?.[c.id])), problems: [...new Set(problems)] };
 }

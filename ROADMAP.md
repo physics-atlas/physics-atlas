@@ -6,6 +6,21 @@
 
 <!-- ROADMAP-INSERT-HERE: planner inserts new entries directly below this line, newest first -->
 
+## feature-100: concepts that stand alone in a personal map
+
+**Status:** ✅ Implemented <!-- status-line: feature-100 -->
+**Planned:** 2026-12-28 — requested: start a personal map on another subject, without connecting its concepts to the atlas; connections shouldn't be a condition for saving a concept in a personal map
+**Implemented:** 2026-12-28
+
+### Implemented
+- Decision 74. `DraftContext.personalMap`: a new concept needs no connection there
+- `draftGroup()` in `community/draft.ts`: connected drafts are saved together (`proposalChanges()` takes several)
+- Tests: a concept alone in a map and on the atlas; two drafts connected both ways saved into an empty map
+
+### Review
+Not run — direct session.
+
+
 ## feature-99: the relation picker offers what the two kinds already use
 
 **Status:** ✅ Implemented <!-- status-line: feature-99 -->

@@ -455,8 +455,8 @@ export default function App() {
     return {
       own: new Set(savedMap.map.nodes.map((n) => n.id)),
       ownEdges: new Set(savedMap.map.edges.map((e) => e.id)),
-      onSave: async (proposal) => {
-        const { changes, problems } = proposalChanges(savedMap.map, proposal);
+      onSave: async (proposals) => {
+        const { changes, problems } = proposalChanges(savedMap.map, ...proposals);
         if (problems.length) return { ok: false as const, error: 'This can’t be saved in a map as it is.', problems };
         return save(changes);
       },

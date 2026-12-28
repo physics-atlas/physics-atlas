@@ -802,6 +802,14 @@ rules in BACKLOG feature-66 first).
 | Panning on a phone | A drag that starts on a concept pans the map, as one on the background does (an 8px slop keeps taps as taps). Cytoscape leaves such a drag still because the concepts can't be moved — and at the whole-map zoom on a phone the circles and their touch margin cover most of the screen, so a finger rarely found anywhere that panned. Also works around a Cytoscape 3.34 throw on a pinch that starts on a concept. |
 | Zoom-out limit | The map zooms out to half the whole-map view (`minZoom`, following the layout and the window). Past three quarters of it, or panned until none of the map is on screen, a **Take me back!** button returns to the first view. |
 
+## Decision 74 — A personal map's concepts may stand alone (2026-12)
+
+| Piece | Rule |
+|---|---|
+| Connections | Optional for a new concept in a personal map, so a map can be about any subject, with nothing from the atlas. On the atlas a new concept still needs at least one. |
+| Connected drafts | Saved together, in one save: the draft and every draft it's connected to, directly or through another. Before, each had to wait for the other to be saved, so two drafts connected to each other couldn't be saved at all. If one of them isn't finished, the form names it and links to it. |
+| Unchanged | Proposals to the atlas: one pull request per concept, in the order of their dependencies. |
+
 ## Decision 73 — The relation picker offers what the two kinds already use (2026-12)
 
 | Piece | Rule |

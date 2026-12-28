@@ -4,6 +4,7 @@ import type { ConceptGraph, GraphEdge, GraphNode } from '../data/types';
 import {
   NEW_CONCEPT,
   conceptId,
+  draftGroup,
   draftProposal,
   draftUploads,
   draftRef,
@@ -117,7 +118,8 @@ export interface MapEditing {
   /** The map's own relations: the only ones an edit may remove */
   ownEdges: Set<string>;
   /** Saves a draft, as a proposal would carry it, into the map */
-  onSave: (proposal: Proposal) => ReturnType<MapSave['onSave']>;
+  /** The draft, and the drafts it's connected to, in one save */
+  onSave: (proposals: Proposal[]) => ReturnType<MapSave['onSave']>;
   /** Takes one of the map's own concepts out, with its relations and page */
   onDelete: (id: string) => ReturnType<MapSave['onSave']>;
   /** Opens the atlas to pick several of its concepts for the map (Decision 58) */
@@ -299,8 +301,8 @@ export default function ConceptMapView({
   const [draftStatus, setDraftStatus] = useState('');
   const [draftRecall, setDraftRecall] = useState(0);
   const draftCtx: DraftContext = useMemo(
-    () => ({ confirmed: graph, drafts: drafts.drafts, proposals: activeProposals }),
-    [graph, drafts.drafts, activeProposals],
+    () => ({ confirmed: graph, drafts: drafts.drafts, proposals: activeProposals, personalMap: Boolean(mapEditing) }),
+    [graph, drafts.drafts, activeProposals, mapEditing],
   );
   // What the map draws of the drafts, kept as it was while only text the map
   // doesn't show changes (a description, an equation, a page): typing there
@@ -418,7 +420,9 @@ export default function ConceptMapView({
     setDraftStatus(
       index.byId.has(ref)
         ? `Connected to ${label} — choose the relation under Connections.`
-        : `Connected to ${label}, which isn't accepted yet: this proposal now depends on it, and the relation is dropped if it's rejected.`,
+        : mapEditing
+          ? `Connected to ${label}, which is a draft too: the two are saved together.`
+          : `Connected to ${label}, which isn't accepted yet: this proposal now depends on it, and the relation is dropped if it's rejected.`,
     );
   };
   // While drafting, clicking a concept on the map connects it instead of opening its card.
@@ -448,7 +452,11 @@ export default function ConceptMapView({
   const addConceptDraft = () => {
     drafts.add(newDraft());
     setNear(NO_NEAR);
-    setDraftStatus('Started another concept. Each one is exported, and later submitted, on its own.');
+    setDraftStatus(
+      mapEditing
+        ? 'Started another concept. Drafts connected to each other are saved together.'
+        : 'Started another concept. Each one is exported, and later submitted, on its own.',
+    );
   };
   const proposeEdit = (node: GraphNode) => {
     const existing = drafts.drafts.find((d) => d.editOf === node.id);
@@ -508,15 +516,16 @@ export default function ConceptMapView({
   // Inside a personal map: saved into the map at once — no pull request, no review.
   const saveDraftToMap = async () => {
     if (!draft || !mapEditing) return { ok: false as const, error: 'There is nothing to save.' };
-    const result = await mapEditing.onSave(draftProposal(draft, draftCtx));
+    const group = draftGroup(draft, draftCtx);
+    const result = await mapEditing.onSave(group.map((d) => draftProposal(d, draftCtx)));
     if (result.ok) {
       const id = conceptId(draft);
-      const title = proposalTitle(draft);
-      drafts.submitted(draft.suffix);
+      const titles = group.map((d) => `“${proposalTitle(d)}”`);
+      for (const d of group) drafts.submitted(d.suffix);
       setNear(NO_NEAR);
       setDraftStatus('');
-      setMapNote(`Saved “${title}” to the map.`);
-      if (drafts.drafts.length <= 1) setEditorOpen(false);
+      setMapNote(`Saved ${titles.join(', ')} to the map.`);
+      if (drafts.drafts.length <= group.length) setEditorOpen(false);
       onFocus(id);
     }
     return result;

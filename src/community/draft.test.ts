@@ -6,6 +6,7 @@ import {
   conceptId,
   draftDependencies,
   draftEdges,
+  draftGroup,
   draftNode,
   draftPage,
   draftProblems,
@@ -27,6 +28,9 @@ import {
 import type { Draft, DraftContext } from './draft';
 import type { GraphNode, ResourceAttrs } from '../data/types';
 import { ACCESS_FORMATS, accessProblems, accessQuestions } from '../data/access';
+import { proposalChanges } from '../maps/api';
+import { applyChanges } from '../maps/items';
+import { mapProblems } from '../maps/map';
 import { proposalProblems, resolveDependencies } from './proposals';
 import { fixtureProposals } from './store';
 import vocabulary from '../data/conceptVocabulary.json?raw';
@@ -436,6 +440,33 @@ describe('several drafts, and relations between them', () => {
       index: 0,
       message: "Relation 1 points at a concept that's no longer proposed — remove it.",
     });
+  });
+});
+
+describe('drafts in a personal map', () => {
+  const empty = { ...concepts, nodes: [], edges: [] };
+  const inMap = (...drafts: Draft[]): DraftContext => ({ confirmed: empty, drafts, proposals: [], personalMap: true });
+  const a: Draft = { ...jeans(), suffix: 'aaaa', relations: [] };
+  const b: Draft = { ...jeans(), suffix: 'bbbb', label: 'Sample other', relations: [] };
+  const to = (d: Draft, other: Draft): Draft => ({
+    ...d,
+    relations: [{ key: 'r1', source: NEW_CONCEPT, target: draftRef(other.suffix), relationship: 'relates' }],
+  });
+  it('a new concept may stand alone there, and not on the atlas', () => {
+    expect(draftProblems(a, inMap(a))).toEqual([]);
+    expect(draftProblems(a, alone(a)).map((p) => p.field)).toEqual(['relations']);
+  });
+  it('drafts connected to each other, even both ways, are one group that saves into an empty map', () => {
+    const [x, y] = [to(a, b), to(b, a)];
+    const c: Draft = { ...jeans(), suffix: 'cccc', relations: [] };
+    const ctx = inMap(x, y, c);
+    expect(draftGroup(x, ctx).map((d) => d.suffix)).toEqual(['aaaa', 'bbbb']);
+    expect(draftProblems(x, ctx)).toEqual([]);
+    const map = { id: 'm', title: 'Sample map', nodes: [], edges: [], refs: [] };
+    const { changes, problems } = proposalChanges(map, ...draftGroup(x, ctx).map((d) => draftProposal(d, ctx)));
+    expect(problems).toEqual([]);
+    expect(changes.map((ch) => ch.kind)).toEqual(['node', 'node', 'edge', 'edge']);
+    expect(mapProblems(applyChanges(map, changes), concepts)).toEqual([]);
   });
 });
 
