@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://physics-atlas.gnmdaudt.workers.dev/sitemap.xml

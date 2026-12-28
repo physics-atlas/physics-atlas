@@ -20,3 +20,40 @@ body {
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
 }
+
+/* What index.html holds until the app replaces it (src/plain/plainPages.ts).
+   Shown after a moment, so a fast load goes straight to the map. */
+.before-app {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 3rem;
+  font-size: 1rem;
+  animation: before-app 0s 0.6s both;
+}
+
+.before-app ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.before-app h2 {
+  font-size: 1.1rem;
+  margin: 1.5rem 0 0.5rem;
+}
+
+.before-app a {
+  color: var(--accent-ink);
+}
+
+@keyframes before-app {
+  from {
+    visibility: hidden;
+  }
+  to {
+    visibility: visible;
+  }
+}

@@ -1,0 +1,61 @@
+/* The plain concept pages (src/plain/plainPages.ts). The colours are the app's
+   tokens (src/App.css :root), dark unless the reader's system asks for light. */
+:root {
+  color-scheme: dark;
+  --page: #070b14;
+  --ink: #eef2fb;
+  --muted: #cdd6ea;
+  --border: rgba(148, 166, 210, 0.18);
+  --accent-ink: #8fb7ff;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --page: #f3f5fa;
+    --ink: #1c2333;
+    --muted: #3a4560;
+    --border: rgba(28, 40, 70, 0.2);
+    --accent-ink: #2f6fc4;
+  }
+}
+body {
+  margin: 0 auto;
+  max-width: 44rem;
+  padding: 1.5rem 1.25rem 3rem;
+  background: var(--page);
+  color: var(--ink);
+  font: 1rem/1.6 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  overflow-wrap: break-word;
+}
+h1,
+h2,
+h3,
+h4 {
+  line-height: 1.25;
+}
+h2 {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+a {
+  color: var(--accent-ink);
+}
+a:focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 3px;
+}
+.open {
+  display: inline-block;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--accent-ink);
+  border-radius: 8px;
+}
+.maths {
+  overflow-x: auto;
+  padding: 0.5rem 0;
+}
+footer {
+  margin-top: 2.5rem;
+  color: var(--muted);
+}
