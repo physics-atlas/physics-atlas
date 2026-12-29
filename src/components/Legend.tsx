@@ -19,12 +19,12 @@ const STATUSES = [
 
 /**
  * Concept-type legend: each type is a button that opens what the type means.
- * It folds away to one "Legend" button, so on a small screen it needn't cover the map.
+ * It folds away to one "Legend" button, so it needn't cover the map.
  */
 function TypeLegend({ statuses, draft, fun }: { statuses: boolean; draft: boolean; fun: boolean }) {
   const [open, setOpen] = useState<NodeType | null>(null);
-  // Folded at first on a phone, then as the reader left it (lib/useFold.ts).
-  const [shown, setShown] = useFold(SHOWN_KEY);
+  // Folded at first, then as the reader left it (lib/useFold.ts).
+  const [shown, setShown] = useFold(SHOWN_KEY, true);
   const def = open ? NODE_TYPE_DEFINITIONS[open] : undefined;
   const toggle = () => {
     setShown(!shown);

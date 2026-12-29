@@ -6,6 +6,24 @@
 
 <!-- ROADMAP-INSERT-HERE: planner inserts new entries directly below this line, newest first -->
 
+## feature-104: a fluid map, names by importance, new glyph for mathematical objects
+
+**Status:** ✅ Implemented <!-- status-line: feature-104 -->
+**Planned:** 2026-12-30 — requested: the map lags on a weaker laptop; names should show importance again and stay inside their circles where they fit; a new sketch for the mathematical object's glyph
+**Implemented:** 2026-12-30
+
+### Implemented
+- Decision 78. Names and lines are sized when the map comes to rest; stored images while it moves; a speed check in the browser test
+- Names from 14px to 20px by importance, bold from 9, inside big circles where they fit
+- Mathematical object: three overlapping circles
+
+### Open
+- Whether the map opens with fewer concepts, importance 9 and 10 (Sophie)
+
+### Review
+Not run — direct session.
+
+
 ## feature-103: dyslexia-friendly reading
 
 **Status:** ✅ Implemented <!-- status-line: feature-103 -->
@@ -16,6 +34,7 @@
 - Decision 77. Cream light theme and two more papers, opaque panels, no italics or capitals, larger text, shorter lines
 - Map: upright relation names, bold concept names, readable names on the whole-map view, layouts for three fonts
 - **Reading** menu in the header; the theme follows the device until chosen
+- The legend starts folded on every screen
 
 ### Open
 - Text to speech on cards and pages

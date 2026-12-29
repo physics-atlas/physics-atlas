@@ -268,6 +268,44 @@ if (!guide.hidden || guide.button !== 'Atlas guide') errors.push(`the map guide 
     };
   });
   if (names.written < 10 || names.small.length || names.italic) errors.push(`names on the map: ${JSON.stringify(names)}`);
+  // While the map moves nothing is resized (Decision 78), so it stays fluid on a weaker
+  // computer: none of its elements is restyled, and a frame stays quick at a quarter of this one's speed.
+  const slow = await page.createCDPSession();
+  await slow.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  const motion = await page.evaluate(async () => {
+    const cy = window.__cy;
+    const [zoom, pan] = [cy.zoom(), { ...cy.pan() }];
+    const middle = { x: cy.width() / 2, y: cy.height() / 2 };
+    const frame = () => new Promise(requestAnimationFrame);
+    let resized = 0;
+    const count = () => resized++;
+    cy.on('data', count);
+    const median = async (step) => {
+      const times = [];
+      let last = await frame();
+      for (let i = 1; i <= 20; i++) {
+        step(i);
+        const now = await frame();
+        times.push(now - last);
+        last = now;
+      }
+      return Math.round(times.sort((a, b) => a - b)[10]);
+    };
+    const zooming = await median((i) => cy.zoom({ level: zoom * (1 + 0.05 * i), renderedPosition: middle }));
+    const sliding = await median((i) => cy.panBy({ x: i % 10 < 5 ? 8 : -8, y: 0 }));
+    const whileMoving = resized;
+    await new Promise((r) => setTimeout(r, 1500));
+    const atRest = resized;
+    cy.off('data', count);
+    cy.viewport({ zoom, pan });
+    return { zooming, sliding, whileMoving, atRest };
+  });
+  await slow.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  await slow.detach();
+  await new Promise((r) => setTimeout(r, 600));
+  console.log('moving the map at a quarter of the speed (ms per frame):', motion);
+  if (motion.whileMoving || !motion.atRest || motion.zooming > 200 || motion.sliding > 150)
+    errors.push(`the map isn't fluid while it moves: ${JSON.stringify(motion)}`);
   const lexend = await fontState();
   await pickFont('opendyslexic');
   await new Promise((r) => setTimeout(r, 1200));

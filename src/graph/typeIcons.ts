@@ -17,9 +17,8 @@ const ICON_MARKUP: Partial<Record<NodeType, string>> = {
     '<circle cx="8" cy="6" r="1.6" fill="currentColor"/>' +
     '<circle cx="16" cy="12" r="1.6" fill="currentColor"/>' +
     '<circle cx="12" cy="18" r="1.6" fill="currentColor"/>',
-  mathematical_object:
-    '<path d="M9.1 5.2C7.7 4.2 6.1 5 5.9 7.2L5.1 17.6C4.9 19.6 3.7 20.2 2.5 19.6M3.3 10.2h5.2' +
-    'M11.7 6.5Q9.3 12 11.7 17.5M20.3 6.5Q22.7 12 20.3 17.5M13.5 9.5l5 5M18.5 9.5l-5 5"/>',
+  // three overlapping circles, from the sketch of 2026-12 (it was an f(x))
+  mathematical_object: '<circle cx="14.1" cy="9" r="6.2"/><circle cx="8.9" cy="11.1" r="5.3"/><circle cx="12.8" cy="15.1" r="6.1"/>',
   equation: '<path d="M3.5 8h17M3.5 16h17" stroke-width="3"/>',
   // From Sophie's second sketch (2026-10), drawn in the same line style:
   // a flag (the sketch's summit read as a mountain, not a goal)
@@ -56,7 +55,6 @@ const ICON_MARKUP: Partial<Record<NodeType, string>> = {
  * changing or adding a glyph; a glyph not listed is already centred.
  */
 const CENTRING: Partial<Record<NodeType, [number, number]>> = {
-  mathematical_object: [0, -0.3],
   learning_goal: [-1.25, -0.15],
   resource: [0, -0.38],
   misconception: [-0.38, -0.41],

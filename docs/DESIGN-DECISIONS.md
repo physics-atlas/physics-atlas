@@ -798,9 +798,24 @@ rules in BACKLOG feature-66 first).
 |---|---|
 | Feedback | A **Feedback** link in the header (and on the home page) opens `?mode=feedback`: anyone signed in with GitHub — no invitation needed — picks what it's about, writes a title and a message, and may say which page it's about (the page they came from). The backend opens it as an **issue** in the atlas repository through the GitHub App (`POST /api/feedback`), labelled `feedback` and `feedback: <kind>`, naming the writer with an @mention so they follow the replies. Other @names in the words are made inert (a zero-width space) so the form can't ping strangers; one person may send 5 an hour per Worker instance. The form says before sending that issues are public. Without the backend (local development) it points to the GitHub issues page. |
 | Why issues, not email | The backend already has the App and sign-in; issues are tracked, labelled, answered and linked to the pull requests that fix them, in the same place as proposals; replies reach the writer without the site storing an address; and a Worker can't send email without a third-party mail service and another secret. The cost is that feedback is public — said on the form, with GitHub's private vulnerability reporting for security problems. Needs the App's **Issues: read and write** permission (docs/COMMUNITY-BACKEND-SETUP.md); until it's granted the form says the site can't open issues yet. |
-| Legend | Folds to one **Legend** button (`aria-expanded`); folded at first on a phone-sized screen, unfolded on a larger one, then as the reader last left it (localStorage, a convenience). The Community tab's account panel folds the same way, to **Account · not signed in** (or who's signed in); a sign-in problem shows either way (`lib/useFold.ts`). On a phone the map controls sit above the folded legend, the concept list keeps the top. |
+| Legend | Folds to one **Legend** button (`aria-expanded`); folded at first on every screen (since Decision 77; before, only on a phone), then as the reader last left it (localStorage, a convenience). The Community tab's account panel folds the same way, though at first only on a phone, to **Account · not signed in** (or who's signed in); a sign-in problem shows either way (`lib/useFold.ts`). On a phone the map controls sit above the folded legend, the concept list keeps the top. |
 | Panning on a phone | A drag that starts on a concept pans the map, as one on the background does (an 8px slop keeps taps as taps). Cytoscape leaves such a drag still because the concepts can't be moved — and at the whole-map zoom on a phone the circles and their touch margin cover most of the screen, so a finger rarely found anywhere that panned. Also works around a Cytoscape 3.34 throw on a pinch that starts on a concept. |
 | Zoom-out limit | The map zooms out to half the whole-map view (`minZoom`, following the layout and the window). Past three quarters of it, or panned until none of the map is on screen, a **Take me back!** button returns to the first view. |
+
+## Decision 78 — A fluid map on weaker computers, and names that show importance again (2026-12)
+
+Requested after the map lagged on a weaker laptop, and Decision 77 made every zoomed-out name look alike.
+
+| Piece | Rule |
+|---|---|
+| Cause of the lag | Every frame of a zoom gave names and lines a new size — all 230 relations, though 42 showed — and Cytoscape styled and measured each again. Mostly older than Decision 77, which added to it. |
+| Sizes at rest | Names, lines and which concepts show are worked out once the map has been still for 0.15 s. While it moves, everything scales with it. Hidden relations are sized only when they show, or on hover. |
+| Drawing | At rest everything is drawn directly, so it's sharp; while the map moves, Cytoscape's stored images of each element are used. Its whole-layer images stay off: they made the start of a zoom slower. |
+| Measured | Median frame with the processor slowed 4×: zooming about 450 → 14 ms, sliding about 30 → 14 ms. The first few frames of a movement are slower while the images are made. |
+| Kept so | The browser test fails if anything is resized while the map moves, or a frame is slow at a quarter of the speed. |
+| Names | Zoomed out, 14px up to importance 5, then up to 20px at 10; bold from 9 (it was all bold, all 14px). A name with no room at its size is written at 14px before it's left out. |
+| Inside the circle | A big concept's name is written inside its circle, under a smaller glyph, wherever it fits at 14px or more; else beside it. |
+| Unchanged | Which concepts show at which zoom. Considered: opening with importance 9 and 10 only (21 concepts instead of 42) — for Sophie to decide. |
 
 ## Decision 77 — Dyslexia-friendly reading: cream, no italics or capitals, one Reading menu (2026-12)
 
@@ -810,8 +825,8 @@ Requested after checking the site against the British Dyslexia Association's sty
 |---|---|
 | Light theme | Dark ink on cream instead of near-white; panels are opaque in both themes and light has no nebulae, so nothing shows through behind text. Links reach 7:1. Circles are filled lighter and names on them have no outline. |
 | Type | No italics, no block capitals; 14px at least, 16px for reading; about 70 characters a line. |
-| Map names | Concepts bold, relations regular: that replaces upright/italic (Decision 69). Both layouts were redone from regular and bold glyph tables. |
-| Zoomed out | Cytoscape's `min-zoomed-font-size` rounds the zoom up to a power of two, so names well under the 9px floor were drawn. Now a concept's name too small at its own size is written at 14px below, above or beside its circle, the more important first, and left out where there's no room (`src/graph/mapNames.ts`); a relation's name shows from 12px and never over a concept's. Fitting the view still counts names at their own size, or it would chase itself. |
+| Map names | Concepts bold (since Decision 78 only the most important), relations regular: that replaces upright/italic (Decision 69). Both layouts were redone from regular and bold glyph tables. |
+| Zoomed out | Cytoscape's `min-zoomed-font-size` rounds the zoom up to a power of two, so names well under the 9px floor were drawn. Now a concept's name too small at its own size is written at 14px (since Decision 78, up to 20px) below, above or beside its circle, the more important first, and left out where there's no room (`src/graph/mapNames.ts`); a relation's name shows from 12px and never over a concept's. Fitting the view still counts names at their own size, or it would chase itself. |
 | Reading menu | Background, font, spacing and text size in one header menu, for the whole site and the map. It replaces the pages' toolbar (Decisions 66, 67) and the map's OpenDyslexic button (Decision 69); choices made there are kept. Another paper only recolours the map. |
 | Theme | Follows the device until the reader picks one (it was always dark). |
 | Build | Open Sans gets a layout too: three searches instead of two, each in its own process. |
@@ -827,7 +842,7 @@ Requested after checking the site against the British Dyslexia Association's sty
 | Method/technique | Moves from the legend's Research to Knowledge, so the category filter marks it there too; its colour from pink to green (Decision 29: a type's group reads from its colour). |
 | Other | `other`, for a concept that fits no kind. Under Knowledge, in a neutral grey. |
 | Old data | Drafts in a browser and personal maps may still say `formalism`: they're read as `mathematical_object` (`currentType()` in types.ts). No database migration. |
-| Open path | Glyphs for Mathematical method and Other — plain circles until Sophie draws them. Mathematical object keeps the f(x). |
+| Open path | Glyphs for Mathematical method and Other — plain circles until Sophie draws them. Mathematical object kept the f(x) at first; since 2026-12-30 it has three overlapping circles, from a new sketch. |
 
 ## Decision 75 — A personal map can have its own relation types (2026-12)
 

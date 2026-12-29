@@ -32,7 +32,7 @@ import {
   wrapWidths,
 } from '../graph/conceptLayout';
 import type { MapFont } from '../graph/conceptLayout';
-import { nameCrosses, NAME_READABLE_PX, placeNames, RELATION_MIN_PX } from '../graph/mapNames';
+import { NAME_BOLD_IMPORTANCE, nameCrosses, nameInside, namePx, NAME_READABLE_PX, placeNames, RELATION_MIN_PX } from '../graph/mapNames';
 import type { MapName } from '../graph/mapNames';
 import { PAPERS, useMapFontLoaded, useReading } from '../lib/useReading';
 import type { Paper } from '../lib/useReading';
@@ -89,6 +89,8 @@ const FILTER_TEXT = 1.2;
 const FILTER_READABLE_PX = 14;
 /** Where a concept's name wraps when it's written beside its circle zoomed out, in screen px. */
 const NAME_WRAP_PX = 130;
+/** Still for this long, the map counts as at rest: names and lines take their size at the new zoom. */
+const REST_MS = 150;
 const FILTER_GROW_MAX = 4;
 /** Neither layer of reviewed content: the proposals and the proposer's own draft. */
 const NOT_CONFIRMED = '.overlay, .draft';
@@ -486,6 +488,7 @@ const styleFor = (light: boolean, font: MapFont, paper: Paper) => {
       'background-image-opacity': 0.95,
     },
   },
+  { selector: `node.concept-node[importance < ${NAME_BOLD_IMPORTANCE}]`, style: { 'font-weight': 'normal' } },
   // A big concept: its name inside the circle, outlined a little heavier to
   // stay readable over the fill, the glyph above it.
   {
@@ -982,6 +985,18 @@ const styleFor = (light: boolean, font: MapFont, paper: Paper) => {
     selector: 'node.concept-node[icon].name-out',
     style: { 'background-width': '76%', 'background-height': '76%', 'background-position-y': '50%' },
   },
+  // Inside a big circle where it fits, under a glyph that makes room for it.
+  {
+    selector: 'node.concept-node.name-out.name-inside',
+    style: {
+      'text-valign': 'center',
+      'text-margin-y': 'data(nameShift)',
+      'text-outline-width': light ? 0 : 'data(nameOutline)',
+      'background-width': 'data(nameIconSize)',
+      'background-height': 'data(nameIconSize)',
+      'background-position-y': 'data(nameIconTop)',
+    },
+  },
   // Kept by a type filter: a larger name, whatever else is on it (set in applyFade).
   {
     selector: 'node.concept-node.type-match[fontSizeFilter]',
@@ -1054,16 +1069,21 @@ function clusteredPositions(cy: cytoscape.Core, graph: ConceptGraph): Positions 
  * Cytoscape draws elements from bitmaps cached at fixed zoom steps, and while
  * you zoom it shows the nearest coarser one and sharpens it frames later —
  * names and glyphs look fuzzy, and a glyph cached before its image loaded
- * stays missing. The map has a few hundred elements, cheap to draw directly
- * every frame, so the caches are switched off: always sharp. These are
- * Cytoscape internals, so each is only touched when it's there.
+ * stays missing. So at rest everything is drawn directly, always sharp; while
+ * the map moves the bitmaps are used, as drawing every name afresh each frame
+ * is too slow on a weaker computer (Decision 78). These are Cytoscape
+ * internals, so each is only touched when it's there.
  */
-function sharpRendering(cy: cytoscape.Core) {
+function sharpAtRest(cy: cytoscape.Core, moving: () => boolean) {
   type Cache = { getElement?: unknown; getLayers?: unknown };
   const data = (cy as unknown as { renderer?: () => { data?: Record<string, Cache | undefined> } }).renderer?.()?.data;
   if (!data) return;
-  for (const key of ['eleTxrCache', 'lblTxrCache', 'slbTxrCache', 'tlbTxrCache'])
-    if (typeof data[key]?.getElement === 'function') data[key]!.getElement = () => null;
+  for (const key of ['eleTxrCache', 'lblTxrCache', 'slbTxrCache', 'tlbTxrCache']) {
+    const cache = data[key];
+    const cached = cache?.getElement;
+    if (typeof cached === 'function') cache!.getElement = (...args: unknown[]) => (moving() ? cached.apply(cache, args) : null);
+  }
+  // Whole layers of them cost more to build when a zoom starts than they save.
   if (typeof data.lyrTxrCache?.getLayers === 'function') data.lyrTxrCache.getLayers = () => null;
 }
 
@@ -1553,7 +1573,8 @@ export default function GraphView({
       style: styleFor(theme === 'light', mapFont, paperRef.current),
       wheelSensitivity: 1,
     });
-    sharpRendering(cy);
+    let moving = false;
+    sharpAtRest(cy, () => moving);
     // Rebuilt on a theme or graph change: "Move concepts" carries over.
     if (rearrangeRef.current) movableNodes(cy, concepts).grabify();
     // A user pan/zoom before the background layout search finishes means the
@@ -1615,8 +1636,14 @@ export default function GraphView({
     let lostFrame = 0;
     const checkLost = () => {
       lostFrame = 0;
-      const bb = cy.elements().renderedBoundingBox();
-      const offScreen = bb.x2 < 0 || bb.y2 < 0 || bb.x1 > cy.width() || bb.y1 > cy.height();
+      // From the circles alone: Cytoscape's own bounds would measure every name again.
+      const { x1, y1, x2, y2 } = cy.extent();
+      const offScreen = !cy.nodes().toArray().some((n) => {
+        if (n.hasClass('zoom-hidden') || n.hasClass('layer-hidden')) return false;
+        const p = n.position();
+        const r = (n.data('radius') as number | undefined) ?? 0;
+        return p.x + r > x1 && p.x - r < x2 && p.y + r > y1 && p.y - r < y2;
+      });
       setLost(cy.zoom() < overview * LOST_ZOOM_OF_OVERVIEW || offScreen);
     };
     const limitZoom = () => {
@@ -1633,9 +1660,11 @@ export default function GraphView({
     // Map-style level of detail: as you zoom out, less important concepts
     // (and the lines to them) disappear, leaving the landmarks; zooming in
     // brings them back. Thresholds are relative to the whole-map overview, so
-    // they hold however large the graph grows. rAF-throttled — 'zoom' fires
-    // per wheel tick.
-    let fadeFrame = 0;
+    // they hold however large the graph grows. Worked out when the map comes to
+    // rest, not on every frame of a zoom: each new size makes Cytoscape style and
+    // measure that name or line again (Decision 78).
+    let restTimer = 0;
+    let fadedAt = 0;
     const measure = glyphMeasureFor(mapFont);
     // Concept names at a readable size zoomed out, and no relation name too small to
     // read or written over one (Decision 77). Cytoscape's own cutoff rounds the zoom up
@@ -1647,39 +1676,60 @@ export default function GraphView({
       cy.nodes('.concept-node').forEach((n) => {
         // A type filter sizes the small concepts' names itself.
         if (!shown(n) || n.data('fontSizeFilter') !== undefined) {
-          n.removeClass('name-out name-above name-right name-left name-hidden');
+          n.removeClass('name-out name-inside name-above name-right name-left name-hidden');
           return;
         }
         const own = ownBox(n);
-        const widths = wrapWidths(String(n.data('label')), NAME_READABLE_PX, NAME_WRAP_PX, measure, true);
+        const label = String(n.data('label'));
+        const importance = n.data('importance') as number;
+        const bold = importance >= NAME_BOLD_IMPORTANCE;
+        const widths = wrapWidths(label, NAME_READABLE_PX, NAME_WRAP_PX, measure, bold);
+        const ownPx = (n.data('fontSize') as number) * z;
+        const px = namePx(importance);
+        const ownInside = n.hasClass('label-inside');
         names.push({
           id: n.id(),
           x: n.position('x') * z,
           y: n.position('y') * z,
           r: own.radius * z,
-          importance: n.data('importance') as number,
-          ownPx: (n.data('fontSize') as number) * z,
+          importance,
+          ownPx,
+          px,
+          ownInside,
+          inside:
+            ownInside && ownPx < px
+              ? nameInside(own.radius * z, px, Math.max(NAME_READABLE_PX, ownPx), (size, max) => wrapWidths(label, size, max, measure, bold))
+              : undefined,
           own: { left: own.left * z, right: own.right * z, top: own.top * z, bottom: own.bottom * z },
           width: Math.max(...widths),
           lines: widths.length,
           pinned: PINNED.some((c) => n.hasClass(c)),
         });
       });
-      const { places, boxes } = placeNames(names);
-      for (const { id, width } of names) {
+      const { places, sizes, boxes } = placeNames(names);
+      for (const { id, width: at14, inside } of names) {
         const n = cy.$id(id);
         const place = places.get(id)!;
-        if (place !== 'own' && n.data('nameZoom') !== z)
+        const px = sizes.get(id) ?? NAME_READABLE_PX;
+        const width = place === 'inside' ? inside!.width : (at14 * px) / NAME_READABLE_PX;
+        // The same label at the same zoom and size needs no new styles.
+        const key = `${z}|${px}|${width}|${place === 'inside'}`;
+        if (place !== 'own' && n.data('nameKey') !== key)
           n.data({
-            nameZoom: z,
-            nameFont: NAME_READABLE_PX / z,
+            nameKey: key,
+            nameFont: px / z,
+            ...(place === 'inside' && {
+              nameShift: inside!.shift / z,
+              nameIconTop: inside!.iconTop / z,
+              nameIconSize: inside!.iconSize / z,
+            }),
             nameWidth: ((width + 1) * WRAP_SLACK) / z,
             nameGap: 3 / z,
             nameGapUp: -3 / z,
             nameOutline: 2.5 / z,
           });
         n.toggleClass('name-out', place !== 'own');
-        for (const side of ['above', 'right', 'left', 'hidden'] as const) n.toggleClass(`name-${side}`, place === side);
+        for (const side of ['inside', 'above', 'right', 'left', 'hidden'] as const) n.toggleClass(`name-${side}`, place === side);
       }
       cy.edges('.concept-edge').forEach((e) => {
         if (!shown(e)) return;
@@ -1694,11 +1744,51 @@ export default function GraphView({
         e.toggleClass('name-small', hide);
       });
     };
+    // A relation's line and name at a zoom. One that's hidden is sized when it shows,
+    // here or on hover, so zooming out doesn't cost more for all that's hidden.
+    const sizeEdge = (e: cytoscape.EdgeSingular, z: number) => {
+      const [s, t] = [e.source(), e.target()];
+      const lift = e.hasClass('type-link') ? FILTER_IMPORTANCE_BOOST : 0;
+      const importances: [number, number] = [
+        Math.min(IMPORTANCE_MAX, (s.data('importance') as number) + lift),
+        Math.min(IMPORTANCE_MAX, (t.data('importance') as number) + lift),
+      ];
+      // Zoomed out, a line keeps an on-screen width that follows the more
+      // general of its two concepts; zoomed in, it grows with the map.
+      const { px, strength } = edgeWeight([s.data('radius') as number, t.data('radius') as number], importances);
+      const width = Math.round(100 * Math.max(EDGE_WIDTH, px / z)) / 100;
+      const emph = Math.round(100 * Math.max(EDGE_WIDTH_EMPH, (px + 1.5) / z)) / 100;
+      if (e.data('width') !== width) e.data({ width, widthEmph: emph });
+      if (e.data('strength') !== strength) e.data('strength', strength);
+      // A relation's name follows the smaller of its two concepts
+      // (relationFontSize) — the same size the layout made room for — and,
+      // zoomed out, grows into the room around it to stay readable (Decision 68).
+      const font = relationFontAt(
+        relationFontSize([s.data('radius') as number, t.data('radius') as number], importances) * (lift ? FILTER_TEXT : 1),
+        z,
+        roomRef.current.get(e.id()) ?? 1,
+      );
+      if (e.data('fontSize') !== font)
+        e.data({
+          fontSize: font,
+          fontSizeEmph: font * EDGE_FONT_EMPH,
+          fontSizeHover: font * EDGE_FONT_HOVER,
+          ...labelMaxes(e.data('wrapEm') as number, font),
+        });
+      // The safety net: a name a shown circle still covers stays hidden
+      // until the relation is highlighted (hover, selection, path).
+      const coverers = coversRef.current.get(e.id());
+      const covered = (coverers ?? []).some((id) => {
+        const n = cy.$id(id);
+        return n.nonempty() && !['zoom-hidden', 'zoom-past', 'layer-hidden'].some((c) => n.hasClass(c));
+      });
+      e.toggleClass('label-covered', covered);
+    };
     const applyFade = () => {
-      fadeFrame = 0;
       // A map rebuilt (theme, React's development double mount) can still be called through the old ref.
       if (cy.destroyed()) return;
       const z = cy.zoom();
+      fadedAt = z;
       const overview = overviewZoom(cy, overviewInsets());
       // Zoomed in so far that a circle is bigger than the view: you're past it.
       const pastAt = PAST_VIEW * Math.min(cy.width(), cy.height());
@@ -1720,41 +1810,7 @@ export default function GraphView({
         cy.edges().forEach((e) => {
           const [s, t] = [e.source(), e.target()];
           e.toggleClass('zoom-hidden', s.hasClass('zoom-hidden') || t.hasClass('zoom-hidden'));
-          const lift = e.hasClass('type-link') ? FILTER_IMPORTANCE_BOOST : 0;
-          const importances: [number, number] = [
-            Math.min(IMPORTANCE_MAX, (s.data('importance') as number) + lift),
-            Math.min(IMPORTANCE_MAX, (t.data('importance') as number) + lift),
-          ];
-          // Zoomed out, a line keeps an on-screen width that follows the more
-          // general of its two concepts; zoomed in, it grows with the map.
-          const { px, strength } = edgeWeight([s.data('radius') as number, t.data('radius') as number], importances);
-          const width = Math.round(100 * Math.max(EDGE_WIDTH, px / z)) / 100;
-          const emph = Math.round(100 * Math.max(EDGE_WIDTH_EMPH, (px + 1.5) / z)) / 100;
-          if (e.data('width') !== width) e.data({ width, widthEmph: emph });
-          if (e.data('strength') !== strength) e.data('strength', strength);
-          // A relation's name follows the smaller of its two concepts
-          // (relationFontSize) — the same size the layout made room for — and,
-          // zoomed out, grows into the room around it to stay readable (Decision 68).
-          const font = relationFontAt(
-            relationFontSize([s.data('radius') as number, t.data('radius') as number], importances) * (lift ? FILTER_TEXT : 1),
-            z,
-            roomRef.current.get(e.id()) ?? 1,
-          );
-          if (e.data('fontSize') !== font)
-            e.data({
-              fontSize: font,
-              fontSizeEmph: font * EDGE_FONT_EMPH,
-              fontSizeHover: font * EDGE_FONT_HOVER,
-              ...labelMaxes(e.data('wrapEm') as number, font),
-            });
-          // The safety net: a name a shown circle still covers stays hidden
-          // until the relation is highlighted (hover, selection, path).
-          const coverers = coversRef.current.get(e.id());
-          const covered = (coverers ?? []).some((id) => {
-            const n = cy.$id(id);
-            return n.nonempty() && !['zoom-hidden', 'zoom-past', 'layer-hidden'].some((c) => n.hasClass(c));
-          });
-          e.toggleClass('label-covered', covered);
+          if (!e.hasClass('zoom-hidden')) sizeEdge(e, z);
         });
         writeNames(z);
       });
@@ -1762,8 +1818,14 @@ export default function GraphView({
       placeBubblesRef.current?.();
     };
     applyFade();
-    cy.on('zoom', () => {
-      if (!fadeFrame) fadeFrame = window.requestAnimationFrame(applyFade);
+    cy.on('viewport', () => {
+      moving = true;
+      window.clearTimeout(restTimer);
+      restTimer = window.setTimeout(() => {
+        moving = false;
+        if (cy.zoom() !== fadedAt) applyFade();
+        cy.forceRender();
+      }, REST_MS);
     });
     applyFadeRef.current = applyFade;
 
@@ -1967,6 +2029,7 @@ export default function GraphView({
     cy.on('mouseover', 'node', (e) => {
       const n = e.target;
       cy.batch(() => {
+        n.connectedEdges('.zoom-hidden').forEach((edge: cytoscape.EdgeSingular) => sizeEdge(edge, cy.zoom()));
         cy.elements().addClass('hover-soft');
         n.incomers().removeClass('hover-soft').addClass('hover-pre');
         n.outgoers().removeClass('hover-soft').addClass('hover-post');
@@ -1998,7 +2061,7 @@ export default function GraphView({
 
     cyRef.current = cy;
     return () => {
-      if (fadeFrame) window.cancelAnimationFrame(fadeFrame);
+      window.clearTimeout(restTimer);
       if (dragFrame) window.cancelAnimationFrame(dragFrame);
       if (bubbleFrame) window.cancelAnimationFrame(bubbleFrame);
       if (lostFrame) window.cancelAnimationFrame(lostFrame);

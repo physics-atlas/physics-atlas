@@ -80,7 +80,7 @@ Every new UI element has to meet the rules below. The reviewer agent checks them
   | Count | outlined pill |
   | Note, hint, empty state, secondary context ("via …", "— parent topic") | plain text, in its own place and words |
   | Done / learned | strikethrough, beside the ticked checkbox or ✓ |
-  | Relation name on the map | regular weight on a background plate (concept names are bold) |
+  | Relation name on the map | regular weight on a background plate (the most important concepts' names are bold and larger) |
   | Big concept's name (generality 6+) | inside its circle, on a plate (surface colour, 78%) so it reads over the type colour |
   | Zoomed past a concept | its circle fades to a faint outline; the concept is still in the list, search and cards |
   | Proposed concept / changes requested | dashed / double outline + the status and its GitHub review in words in its label ("Proposed · ✓2 approvals · 1 comment", "⚑ Changes requested · …"); never a status colour |
@@ -219,8 +219,8 @@ long reading needs:
 ## Map on a phone, and feedback
 
 - **Legend:** folds to a **Legend** button (`aria-expanded`, `aria-controls`), folded at
-  first on a phone so it doesn't cover the map; the folded body is `hidden`. The
-  Community tab's account panel folds the same way, its button saying who's signed in
+  first so it doesn't cover the map; the folded body is `hidden`. The Community tab's
+  account panel folds the same way (at first only on a phone), its button saying who's signed in
   ("Account · not signed in"); a sign-in problem (`role="alert"`) stays outside the fold.
 - **Panning:** a one-finger drag pans wherever it starts, on a concept too; a tap still
   opens the card. The zoom and "Show the whole map" buttons stay the non-gesture way

@@ -1,7 +1,7 @@
 {
   "id": "hamiltonian_hy84",
   "label": "Hamiltonian",
-  "type": "formalism",
+  "type": "mathematical_object",
   "importance": 10,
   "generality": 9,
   "attrs": {
