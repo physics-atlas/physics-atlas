@@ -1,0 +1,63 @@
+{
+  "id": "time_evolution_operator_obic",
+  "label": "Time-evolution Operator",
+  "type": "formalism",
+  "tags": {
+    "semantic": [
+      "Dynamical"
+    ],
+    "representation": [
+      "Operator"
+    ]
+  },
+  "attrs": {
+    "description": "Applying this operator to a quantum state gives the same state at a later time. It is very easy to determine the time evolution of the state if the hamiltonian is time-independent, but if the potential energy of the system changes in time more complex methods must be used.",
+    "formulas": [
+      {
+        "equation": "|\\psi(t)\\rangle = \\hat{U}(t,t_0)|\\psi(t_0)\\rangle",
+        "plain": "the state phi at a certain time is the time evolution operator for that time acting on the state at the initial time."
+      },
+      {
+        "name": "the differential equation to solve to find the time evolution operator.",
+        "equation": "i\\hbar\\frac{\\partial}{\\partial t}\\hat{U}(t,t_0) = \\hat{H}(t)\\hat{U}(t,t_0)",
+        "variables": [
+          {
+            "symbol": "i",
+            "meaning": "imaginary symbol"
+          },
+          {
+            "symbol": "t",
+            "meaning": "time"
+          },
+          {
+            "symbol": "\\hat{U}",
+            "meaning": "time evolution operator"
+          },
+          {
+            "symbol": "t_{0}",
+            "meaning": "intial time"
+          },
+          {
+            "symbol": "\\hat{H}",
+            "meaning": "the hamiltonian operator",
+            "plain": "the operator for observing the energy of a state in a system"
+          }
+        ]
+      },
+      {
+        "equation": "\\hat{U}(t,t_0) = \\mathcal{T}\\exp\\left[ -\\frac{i}{\\hbar} \\int_{t_0}^{t}\\hat{H}(t')\\,dt' \\right]",
+        "plain": "the equation to find the time evolution operator of a system using its hamiltonian, if the hamiltonian is time-dependent",
+        "variables": [
+          {
+            "symbol": "\\mathcal{T}",
+            "meaning": "time ordering operator"
+          }
+        ]
+      },
+      {
+        "equation": "\\hat{U}(t,t_0) = \\exp\\left[-\\frac{i}{\\hbar}\\hat{H}\\cdot(t-t_0)\\right]",
+        "plain": "equation to find the time evolution operator if its hamiltonian does not depend on time."
+      }
+    ]
+  }
+}
