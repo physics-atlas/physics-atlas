@@ -1,7 +1,7 @@
 import type { EquationVariable } from '../data/types';
 import { InlineText, MathText } from './RichText';
 
-// The parts every typeset formula shares — an equation's, a formalism's formulas, a
+// The parts every typeset formula shares — an equation's, a mathematical concept's formulas, a
 // concept's mathematical expressions: what it says in plain words, and its variables.
 
 /** What a formula says without symbols; `empty` says so when it isn't written yet. */

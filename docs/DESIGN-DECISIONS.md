@@ -802,6 +802,42 @@ rules in BACKLOG feature-66 first).
 | Panning on a phone | A drag that starts on a concept pans the map, as one on the background does (an 8px slop keeps taps as taps). Cytoscape leaves such a drag still because the concepts can't be moved — and at the whole-map zoom on a phone the circles and their touch margin cover most of the screen, so a finger rarely found anywhere that panned. Also works around a Cytoscape 3.34 throw on a pinch that starts on a concept. |
 | Zoom-out limit | The map zooms out to half the whole-map view (`minZoom`, following the layout and the window). Past three quarters of it, or panned until none of the map is on screen, a **Take me back!** button returns to the first view. |
 
+## Decision 77 — Dyslexia-friendly reading: cream, no italics or capitals, one Reading menu (2026-12)
+
+Requested after checking the site against the British Dyslexia Association's style guide.
+
+| Piece | Rule |
+|---|---|
+| Light theme | Dark ink on cream instead of near-white; panels are opaque in both themes and light has no nebulae, so nothing shows through behind text. Links reach 7:1. Circles are filled lighter and names on them have no outline. |
+| Type | No italics, no block capitals; 14px at least, 16px for reading; about 70 characters a line. |
+| Map names | Concepts bold, relations regular: that replaces upright/italic (Decision 69). Both layouts were redone from regular and bold glyph tables. |
+| Zoomed out | Cytoscape's `min-zoomed-font-size` rounds the zoom up to a power of two, so names well under the 9px floor were drawn. Now a concept's name too small at its own size is written at 14px below, above or beside its circle, the more important first, and left out where there's no room (`src/graph/mapNames.ts`); a relation's name shows from 12px and never over a concept's. Fitting the view still counts names at their own size, or it would chase itself. |
+| Reading menu | Background, font, spacing and text size in one header menu, for the whole site and the map. It replaces the pages' toolbar (Decisions 66, 67) and the map's OpenDyslexic button (Decision 69); choices made there are kept. Another paper only recolours the map. |
+| Theme | Follows the device until the reader picks one (it was always dark). |
+| Build | Open Sans gets a layout too: three searches instead of two, each in its own process. |
+| Not done | Text to speech; simpler descriptions (Sophie's). |
+
+## Decision 76 — Mathematical objects and methods, methods under Knowledge, and Other (2026-12)
+
+| Piece | Rule |
+|---|---|
+| Mathematical formalism | Split in two: `mathematical_object` (a function, operator, space, distribution, map) and `mathematical_method` (a procedure, or a field of maths used as a toolkit). Both may carry `formulas`. |
+| Considered | "Mathematical representation" for the first — set aside: it doesn't suit a vector space or a PDF, and the tags' second layer already says how a concept is represented (Decision 12's types stay about what it is). |
+| Re-filed | 16 formalisms became objects; Linear Algebra and Differential Geometry methods, joined by Parallel Transport and Orthogonal Projection (were `method`); Kinetic theory a `theory`. |
+| Method/technique | Moves from the legend's Research to Knowledge, so the category filter marks it there too; its colour from pink to green (Decision 29: a type's group reads from its colour). |
+| Other | `other`, for a concept that fits no kind. Under Knowledge, in a neutral grey. |
+| Old data | Drafts in a browser and personal maps may still say `formalism`: they're read as `mathematical_object` (`currentType()` in types.ts). No database migration. |
+| Open path | Glyphs for Mathematical method and Other — plain circles until Sophie draws them. Mathematical object keeps the f(x). |
+
+## Decision 75 — A personal map can have its own relation types (2026-12)
+
+| Piece | Rule |
+|---|---|
+| Adding one | **Other…** in a personal map takes a new relation ("is implemented by") and its broader kind (Decision 37), saved with the connection. From then on the map offers it between those two kinds of concept, and suggests it under **Other…** elsewhere, without asking its kind again. It never reaches the atlas or another map. |
+| Stored | On the relation itself: `category`, the key of its broader kind. The map's own types are the ones its relations use, so there's no list to keep and no database migration; a type goes when its last relation does. The server checks the words as for the atlas, and that one type has one kind across the map. |
+| Shown | As its own words everywhere; under its broader kind on the pages and in their relation filter. |
+| Open path | Renaming a type, or changing its kind, means removing its relations and adding them again. |
+
 ## Decision 74 — A personal map's concepts may stand alone (2026-12)
 
 | Piece | Rule |

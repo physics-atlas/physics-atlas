@@ -1,6 +1,6 @@
 {
   "id": "airy_solution",
-  "type": "formalism",
+  "type": "mathematical_object",
   "label": "Airy solution",
   "importance": 4,
   "generality": 4,

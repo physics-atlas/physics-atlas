@@ -1,7 +1,7 @@
 {
   "id": "mass_density_field_abfr",
   "label": "Mass Density (field)",
-  "type": "formalism",
+  "type": "mathematical_object",
   "importance": 7,
   "generality": 6,
   "tags": {

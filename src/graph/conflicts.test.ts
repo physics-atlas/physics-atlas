@@ -106,3 +106,12 @@ describe('edgeConflicts', () => {
     expect(edgeConflicts(confirmed[2], { confirmed })).toEqual([]);
   });
 });
+
+describe('relation types outside the vocabulary', () => {
+  it('two different ones between the same concepts are no duplicate; the same one is', () => {
+    const e = (id: string, relationship: string) => ({ id, source: 'a', target: 'b', relationship });
+    const ctx = { confirmed: [e('e1', 'is a sample of')] };
+    expect(edgeConflicts(e('e2', 'is another sample of'), ctx)).toEqual([]);
+    expect(edgeConflicts(e('e2', 'is a sample of'), ctx).map((c) => c.kind)).toEqual(['duplicate']);
+  });
+});

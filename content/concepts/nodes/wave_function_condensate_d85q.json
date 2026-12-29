@@ -1,7 +1,7 @@
 {
   "id": "wave_function_condensate_d85q",
   "label": "\"Wave function\" - condensate",
-  "type": "formalism",
+  "type": "mathematical_object",
   "importance": 3,
   "generality": 3,
   "attrs": {

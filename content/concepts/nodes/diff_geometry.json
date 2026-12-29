@@ -1,6 +1,6 @@
 {
   "id": "diff_geometry",
-  "type": "formalism",
+  "type": "mathematical_method",
   "label": "Differential Geometry",
   "importance": 10,
   "generality": 10,

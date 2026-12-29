@@ -46,7 +46,7 @@ const COMPONENT_GAP = 120 * SPACING;
 const LONE_NODE_GAP = 40 * SPACING;
 const LEARNING = new Set<string>(LEARNING_TYPES);
 
-type Measure = (line: string, font: number, italic: boolean) => number;
+type Measure = (line: string, font: number, bold: boolean) => number;
 
 /**
  * The map's fonts (Decision 69): Lexend, or OpenDyslexic for readers who find
@@ -56,6 +56,7 @@ type Measure = (line: string, font: number, italic: boolean) => number;
 export const MAP_FONTS = [
   { key: 'lexend', label: 'Lexend', family: '"Lexend", system-ui, -apple-system, "Segoe UI", sans-serif' },
   { key: 'opendyslexic', label: 'OpenDyslexic', family: '"OpenDyslexic", system-ui, -apple-system, "Segoe UI", sans-serif' },
+  { key: 'open-sans', label: 'Open Sans', family: '"Open Sans", system-ui, -apple-system, "Segoe UI", sans-serif' },
 ] as const;
 export type MapFont = (typeof MAP_FONTS)[number]['key'];
 export const DEFAULT_MAP_FONT: MapFont = 'lexend';
@@ -66,8 +67,8 @@ const FALLBACK_EM = 0.6;
 /** A line's width in px in a map font, from its glyph table (unknown characters at 0.6 em). */
 export function glyphMeasureFor(font: MapFont): Measure {
   const table = glyphs[font];
-  return (line, size, italic) => {
-    const widths = (italic ? table.italic : table.normal) as Record<string, number>;
+  return (line, size, bold) => {
+    const widths = (bold ? table.bold : table.normal) as Record<string, number>;
     let w = 0;
     for (const c of line) w += widths[c] ?? FALLBACK_EM * table.em;
     return (w * size) / table.em;
@@ -96,24 +97,24 @@ export function nodeLabelLayout(node: GraphNode, degree: number) {
 }
 
 /** Cytoscape's 'text-wrap: wrap': greedy, at whitespace, a too-long word on its own line. */
-function wrapWidths(text: string, font: number, max: number, measure: Measure, italic = false): number[] {
+export function wrapWidths(text: string, font: number, max: number, measure: Measure, bold = false): number[] {
   const out: number[] = [];
   for (const line of text.split('\n')) {
-    if (measure(line, font, italic) <= max) {
-      out.push(measure(line, font, italic));
+    if (measure(line, font, bold) <= max) {
+      out.push(measure(line, font, bold));
       continue;
     }
     let sub = '';
     for (const m of line.matchAll(/(\S+)(\s*)/g)) {
       const [, word, sep] = m;
       const test = sub ? sub + word + sep : word;
-      if (measure(test, font, italic) <= max) sub = sub ? test : word + sep;
+      if (measure(test, font, bold) <= max) sub = sub ? test : word + sep;
       else {
-        if (sub) out.push(measure(sub, font, italic));
+        if (sub) out.push(measure(sub, font, bold));
         sub = word + sep;
       }
     }
-    if (sub.trim()) out.push(measure(sub, font, italic));
+    if (sub.trim()) out.push(measure(sub, font, bold));
   }
   return out;
 }
@@ -130,16 +131,16 @@ export const RELATION_MAX_LINES = 3;
 export function relationWrapEm(text: string, measure: Measure): number {
   const SIZE = 100;
   const [name, ...status] = text.split('\n');
-  const full = measure(name, SIZE, true);
-  const longestWord = Math.max(0, ...name.split(/\s+/).map((w) => measure(w, SIZE, true)));
+  const full = measure(name, SIZE, false);
+  const longestWord = Math.max(0, ...name.split(/\s+/).map((w) => measure(w, SIZE, false)));
   let max = Math.max(longestWord, Math.min(full, RELATION_WRAP_EM * SIZE));
-  while (max < full && wrapWidths(name, SIZE, max, measure, true).length > RELATION_MAX_LINES) max *= 1.05;
-  return Math.max(max, ...status.map((l) => measure(l, SIZE, true))) / SIZE;
+  while (max < full && wrapWidths(name, SIZE, max, measure).length > RELATION_MAX_LINES) max *= 1.05;
+  return Math.max(max, ...status.map((l) => measure(l, SIZE, false))) / SIZE;
 }
 
 /** How many lines a name wraps to at a font size and wrap width. */
-export function wrappedLineCount(text: string, font: number, max: number, measure: Measure = glyphMeasure): number {
-  return wrapWidths(text, font, max, measure).length;
+export function wrappedLineCount(text: string, font: number, max: number, measure: Measure = glyphMeasure, bold = false): number {
+  return wrapWidths(text, font, max, measure, bold).length;
 }
 
 /** Inside a big circle, the type glyph sits above the name: 42% of the
@@ -160,10 +161,10 @@ export function insideIcon(radius: number, labelShift: number, lines: number, fo
 /** A concept's label-inclusive extent, as offsets from its centre (NodeBox). */
 export function conceptNodeBox(node: GraphNode, degree: number, measure: Measure = glyphMeasure): NodeBox {
   const { radius, inside, fontSize, labelWidth, labelShift } = nodeLabelLayout(node, degree);
-  const lines = wrapWidths(node.label, fontSize, labelWidth, measure);
+  const lines = wrapWidths(node.label, fontSize, labelWidth, measure, true);
   // A name near the wrap width may stay on one line in a narrower font than
   // the table's: the box takes the wrapped height and the unwrapped width.
-  const oneLine = Math.max(0, ...node.label.split('\n').map((l) => measure(l, fontSize, false)));
+  const oneLine = Math.max(0, ...node.label.split('\n').map((l) => measure(l, fontSize, true)));
   const widest = Math.ceil(Math.max(...lines, Math.min(oneLine, labelWidth)));
   if (inside) {
     // Inside the circle on its plate (4px padding) — a name with a word too
@@ -184,7 +185,7 @@ export function relationText(edge: GraphEdge, status?: string): string {
 
 /**
  * A relation's name as the layout needs it: in the font it's drawn in
- * (relationFontSize, italic), wrapped where Cytoscape wraps it, plus its plate
+ * (relationFontSize), wrapped where Cytoscape wraps it, plus its plate
  * and the arrowhead that shifts it.
  */
 export function relationLabelBox(
@@ -196,7 +197,7 @@ export function relationLabelBox(
   if (!text.trim()) return undefined;
   const { px } = edgeWeight(radii, importances);
   const font = relationFontSize(radii, importances);
-  const widths = wrapWidths(text, font, relationWrapEm(text, measure) * font, measure, true);
+  const widths = wrapWidths(text, font, relationWrapEm(text, measure) * font, measure);
   const length = Math.max(0, ...widths);
   const lines = widths.length;
   // The arrowhead, as Cytoscape sizes it (max((width·13.37)^0.9, 29) × arrow-scale),

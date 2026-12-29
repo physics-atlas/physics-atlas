@@ -1,6 +1,6 @@
 {
   "id": "vector_space",
-  "type": "formalism",
+  "type": "mathematical_object",
   "label": "Vector space",
   "importance": 10,
   "generality": 10,

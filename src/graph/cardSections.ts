@@ -17,6 +17,8 @@ export interface ConditionSection {
   via?: NodeType[];
 }
 
+const MATHS: NodeType[] = ['mathematical_object', 'mathematical_method'];
+
 const PHYSICS: NodeType[] = [
   'physical_system',
   'property',
@@ -24,10 +26,11 @@ const PHYSICS: NodeType[] = [
   'process',
   'model_regime',
   'theory',
-  'formalism',
+  ...MATHS,
   'equation',
   'method',
   'experiment',
+  'other',
 ];
 
 /**
@@ -40,11 +43,11 @@ export const CARD_SECTIONS: Record<NodeType, CardSection[]> = {
   physical_system: [
     { heading: 'Exhibits', types: ['phenomenon', 'process'] },
     { heading: 'Properties', types: ['property'] },
-    { heading: 'Described by', types: ['model_regime', 'theory', 'equation', 'formalism'] },
+    { heading: 'Described by', types: ['model_regime', 'theory', 'equation', ...MATHS] },
   ],
   property: [
     { heading: 'Property of', types: ['physical_system', 'process'] },
-    { heading: 'Appears in', types: ['equation', 'formalism', 'method'] },
+    { heading: 'Appears in', types: ['equation', ...MATHS, 'method'] },
   ],
   phenomenon: [
     { heading: 'Seen in', types: ['physical_system'] },
@@ -59,22 +62,23 @@ export const CARD_SECTIONS: Record<NodeType, CardSection[]> = {
     { heading: 'Explains', types: ['phenomenon', 'process'] },
     { heading: 'Applies to', types: ['physical_system'] },
     { heading: 'Part of', types: ['theory'] },
-    { heading: 'Uses', types: ['formalism'] },
+    { heading: 'Uses', types: MATHS },
     { heading: 'Expressed by', types: ['equation'] },
     { heading: 'Tested by', types: ['experiment'] },
   ],
   theory: [
     { heading: 'Organises', types: ['model_regime', 'equation'] },
     { heading: 'Explains', types: ['phenomenon', 'process'] },
-    { heading: 'Uses', types: ['formalism'] },
+    { heading: 'Uses', types: MATHS },
     { heading: 'Tested by', types: ['experiment', 'finding'] },
   ],
-  formalism: [{ heading: 'Used in', types: ['model_regime', 'theory', 'equation', 'method', 'formalism'] }],
+  mathematical_object: [{ heading: 'Used in', types: ['model_regime', 'theory', 'equation', 'method', ...MATHS] }],
+  mathematical_method: [{ heading: 'Used with', types: ['model_regime', 'theory', 'equation', 'method', ...MATHS, 'physical_system', 'property', 'dataset'] }],
   equation: [
     { heading: 'Describes', types: ['physical_system', 'phenomenon', 'process', 'model_regime'] },
     { heading: 'Quantities', types: ['property'] },
   ],
-  method: [{ heading: 'Used with', types: ['equation', 'formalism', 'physical_system', 'property', 'dataset'] }],
+  method: [{ heading: 'Used with', types: ['equation', ...MATHS, 'physical_system', 'property', 'dataset'] }],
   experiment: [
     { heading: 'Tests', types: ['model_regime', 'theory', 'equation', 'claim'] },
     { heading: 'Evidence for', types: ['phenomenon', 'physical_system'] },
@@ -103,6 +107,7 @@ export const CARD_SECTIONS: Record<NodeType, CardSection[]> = {
     { heading: 'Addressed by', types: ['learning_goal'] },
     { heading: 'About', types: PHYSICS },
   ],
+  other: [{ heading: 'Connected to', types: [...PHYSICS, 'claim', 'finding', 'dataset'] }],
   fluff: [{ heading: 'Pokes fun at', types: [...PHYSICS, 'claim', 'finding', 'dataset', 'learning_goal', 'misconception'] }],
 };
 

@@ -17,7 +17,7 @@ const ICON_MARKUP: Partial<Record<NodeType, string>> = {
     '<circle cx="8" cy="6" r="1.6" fill="currentColor"/>' +
     '<circle cx="16" cy="12" r="1.6" fill="currentColor"/>' +
     '<circle cx="12" cy="18" r="1.6" fill="currentColor"/>',
-  formalism:
+  mathematical_object:
     '<path d="M9.1 5.2C7.7 4.2 6.1 5 5.9 7.2L5.1 17.6C4.9 19.6 3.7 20.2 2.5 19.6M3.3 10.2h5.2' +
     'M11.7 6.5Q9.3 12 11.7 17.5M20.3 6.5Q22.7 12 20.3 17.5M13.5 9.5l5 5M18.5 9.5l-5 5"/>',
   equation: '<path d="M3.5 8h17M3.5 16h17" stroke-width="3"/>',
@@ -56,7 +56,7 @@ const ICON_MARKUP: Partial<Record<NodeType, string>> = {
  * changing or adding a glyph; a glyph not listed is already centred.
  */
 const CENTRING: Partial<Record<NodeType, [number, number]>> = {
-  formalism: [0, -0.3],
+  mathematical_object: [0, -0.3],
   learning_goal: [-1.25, -0.15],
   resource: [0, -0.38],
   misconception: [-0.38, -0.41],

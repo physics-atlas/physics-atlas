@@ -1,5 +1,5 @@
 import type { GraphEdge, GraphNode } from '../data/types';
-import { normalizeRelationship } from './concepts';
+import { edgeTypeOf } from './concepts';
 
 // Live conflict detection for the proposal editor: "is this concept already
 // on the map?" and "does this relation already exist, or contradict one?".
@@ -122,7 +122,7 @@ export interface EdgeContext {
   proposals?: { edge: GraphEdge; title: string }[];
 }
 
-const typeOf = (e: GraphEdge) => normalizeRelationship(e.relationship);
+const typeOf = edgeTypeOf;
 
 /**
  * Why `edge` clashes with what's already there: a relation of the same type

@@ -1,6 +1,6 @@
 {
   "id": "linear_algebra",
-  "type": "formalism",
+  "type": "mathematical_method",
   "label": "Linear Algebra",
   "importance": 10,
   "generality": 10,

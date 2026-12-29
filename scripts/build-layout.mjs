@@ -4,8 +4,9 @@
 // has to search for a layout (src/graph/conceptLayout.ts). Generated, not
 // committed, like concepts.json. The file is reused while both the graph's
 // layout key and the layout code are unchanged, so only a change to either
-// costs the search (under a minute).
+// costs the search (a minute or two).
 // Run via `npm run build:content`, after compile-concepts.mjs.
+import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -40,6 +41,18 @@ const base = concepts.splitFluff(graph).base;
 const fonts = layout.MAP_FONTS.map((f) => f.key);
 const input = layout.conceptLayoutInput(base, layout.DEFAULT_MAP_FONT);
 
+const round = (pos) => Object.fromEntries(Object.entries(pos).map(([id, p]) => [id, { x: Math.round(10 * p.x) / 10, y: Math.round(10 * p.y) / 10 }]));
+// Each font is laid out in a process of its own, all at once: `--font <key>` is one of
+// them, and prints its layout.
+const only = process.argv.indexOf('--font');
+if (only > 0) {
+  const font = process.argv[only + 1];
+  const own = font === layout.DEFAULT_MAP_FONT ? input : layout.conceptLayoutInput(base, font);
+  const done = JSON.stringify(evenLayout.searchEvenLayout(own).map(round));
+  await new Promise((r) => process.stdout.write(done, r));
+  process.exit(0);
+}
+
 if (existsSync(OUT)) {
   const stored = JSON.parse(readFileSync(OUT, 'utf8'));
   if (stored.key === input.key && stored.code === codeHash && fonts.every((f) => stored.even?.[f])) {
@@ -48,13 +61,18 @@ if (existsSync(OUT)) {
   }
 }
 const started = Date.now();
-const round = (pos) => Object.fromEntries(Object.entries(pos).map(([id, p]) => [id, { x: Math.round(10 * p.x) / 10, y: Math.round(10 * p.y) / 10 }]));
 // The clustered arrangement only while it's offered (CLUSTERED_LAYOUT): its search is the slow part.
 const components = layout.CLUSTERED_LAYOUT ? layout.searchConceptLayout(input).map(round) : [];
 // The map's second arrangement, Even (Decision 47): no gravity, even spacing — one per font.
-const even = Object.fromEntries(
-  fonts.map((f) => [f, evenLayout.searchEvenLayout(f === layout.DEFAULT_MAP_FONT ? input : layout.conceptLayoutInput(base, f)).map(round)]),
-);
+const layOut = (font) =>
+  new Promise((done, fail) => {
+    const child = spawn(process.execPath, [fileURLToPath(import.meta.url), '--font', font], { stdio: ['ignore', 'pipe', 'inherit'] });
+    let out = '';
+    child.stdout.setEncoding('utf8').on('data', (d) => (out += d));
+    child.on('error', fail);
+    child.on('close', (code) => (code === 0 ? done([font, JSON.parse(out)]) : fail(new Error(`laying out the map in ${font} failed`))));
+  });
+const even = Object.fromEntries(await Promise.all(fonts.map(layOut)));
 writeFileSync(OUT, JSON.stringify({ key: input.key, code: codeHash, components, even }) + '\n');
 console.log(
   `✓ laid out ${input.components.length} groups, ${layout.CLUSTERED_LAYOUT ? 'both views' : 'Even only'}, in ${fonts.join(' and ')}, in ${((Date.now() - started) / 1000).toFixed(1)} s → src/data/conceptLayout.json`,

@@ -19,7 +19,6 @@ import {
   DEFAULT_MAP_FONT,
   EDGE_WIDTH,
   glyphMeasureFor,
-  MAP_FONTS,
   mapFontFamily,
   insideIcon,
   MIN_LABEL_PX,
@@ -30,9 +29,13 @@ import {
   relationWrapEm,
   searchSeeds,
   wrappedLineCount,
+  wrapWidths,
 } from '../graph/conceptLayout';
 import type { MapFont } from '../graph/conceptLayout';
-import { useMapFont } from '../lib/useReading';
+import { nameCrosses, NAME_READABLE_PX, placeNames, RELATION_MIN_PX } from '../graph/mapNames';
+import type { MapName } from '../graph/mapNames';
+import { PAPERS, useMapFontLoaded, useReading } from '../lib/useReading';
+import type { Paper } from '../lib/useReading';
 import shippedLayout from '../data/conceptLayout.json';
 import { quickEvenLayout } from '../graph/evenLayout';
 import { placeAround } from '../graph/satellites';
@@ -83,7 +86,9 @@ const PINNED = [
  */
 const FILTER_IMPORTANCE_BOOST = 2;
 const FILTER_TEXT = 1.2;
-const FILTER_READABLE_PX = 12;
+const FILTER_READABLE_PX = 14;
+/** Where a concept's name wraps when it's written beside its circle zoomed out, in screen px. */
+const NAME_WRAP_PX = 130;
 const FILTER_GROW_MAX = 4;
 /** Neither layer of reviewed content: the proposals and the proposer's own draft. */
 const NOT_CONFIRMED = '.overlay, .draft';
@@ -297,12 +302,41 @@ function settleStyles(eles: cytoscape.Collection | cytoscape.NodeCollection) {
   });
 }
 
+/**
+ * A concept's box with its name at its own size and place, as offsets from its centre:
+ * what counts when the view is fitted, also while the name is written larger zoomed out.
+ */
+function ownBox(n: cytoscape.NodeSingular): NodeBox {
+  const radius = n.data('radius') as number;
+  const font = n.data('fontSize') as number;
+  const widths = wrapWidths(String(n.data('label')), font, n.data('labelWidth') as number, glyphMeasureFor(mapFont), true);
+  const half = Math.max(radius, ...widths.map((w) => w / 2));
+  const height = widths.length * font * 1.15;
+  const bottom = n.hasClass('label-inside') ? Math.max(radius, (n.data('labelShift') as number) + height / 2) : radius + 4 + height;
+  return { radius, left: -half, right: half, top: -radius, bottom };
+}
+
+/** The bounds of `eles`, names at their own size. */
+function boundsOf(eles: cytoscape.CollectionReturnValue): { x1: number; y1: number; w: number; h: number } {
+  const out = eles.filter('node.name-out');
+  if (out.empty()) return eles.boundingBox();
+  const boxes = out.toArray().map((e) => {
+    const n = e as cytoscape.NodeSingular;
+    const [p, b] = [n.position(), ownBox(n)];
+    return { x1: p.x + b.left, x2: p.x + b.right, y1: p.y + b.top, y2: p.y + b.bottom };
+  });
+  const rest = eles.not(out);
+  if (rest.nonempty()) boxes.push(rest.boundingBox());
+  const [x1, y1] = [Math.min(...boxes.map((b) => b.x1)), Math.min(...boxes.map((b) => b.y1))];
+  return { x1, y1, w: Math.max(...boxes.map((b) => b.x2)) - x1, h: Math.max(...boxes.map((b) => b.y2)) - y1 };
+}
+
 /** The zoom at which the whole graph fits — the level-of-detail reference. */
 function overviewZoom(cy: cytoscape.Core, insets: Insets): number {
   const w = Math.max(cy.width() - insets.left - insets.right - 2 * FIT_PADDING, 1);
   const h = Math.max(cy.height() - insets.bottom - 2 * FIT_PADDING, 1);
   settleStyles(cy.elements());
-  return fitZoom(cy.elements().boundingBox(), w, h);
+  return fitZoom(boundsOf(cy.elements()), w, h);
 }
 
 /**
@@ -352,7 +386,7 @@ function fitBeside(
   if (insets.left + insets.right > cy.width() * 0.75) insets = { ...insets, left: 0 };
   if (insets.right > cy.width() * 0.75) insets = { ...insets, right: 0 };
   settleStyles(eles);
-  const bb = eles.boundingBox();
+  const bb = boundsOf(eles);
   const w = cy.width() - insets.left - insets.right - 2 * FIT_PADDING;
   const h = cy.height() - insets.bottom - 2 * FIT_PADDING;
   if (w <= 0 || h <= 0 || eles.empty()) return;
@@ -366,12 +400,16 @@ function fitBeside(
   else cy.animate({ zoom, pan }, { duration: 700, easing: 'ease-in-out-cubic' });
 }
 
-const styleFor = (light: boolean, font: MapFont) => {
+/** How strongly circles are filled: lighter on paper, so a name reads on its fill without an outline (Decision 77). */
+const LIGHT_FILL: Record<string, number> = { 0.55: 0.35, 0.6: 0.4, 0.7: 0.42, 0.85: 0.5 };
+
+const styleFor = (light: boolean, font: MapFont, paper: Paper) => {
+  const fill = (opacity: number) => (light ? (LIGHT_FILL[opacity] ?? opacity) : opacity);
   const family = mapFontFamily(font);
   const ink = light ? '#1c2333' : '#eef2fb';
-  const surface = light ? '#f3f5fa' : '#070b14';
-  // Relation names: full-contrast ink, told apart from concept names by italics
-  // and their background plate rather than by a dimmer grey.
+  const surface = light ? PAPERS.find((p) => p.key === paper)!.page : '#070b14';
+  // Relation names: full-contrast ink, told apart from the bold concept names by
+  // their weight and background plate rather than by a dimmer grey.
   const relationInk = light ? '#2f3a52' : '#e3e9f6';
   const fadeDuration = reducedMotion() ? '0s' : '0.3s';
   // A line's opacity follows the more important of its two concepts
@@ -419,13 +457,14 @@ const styleFor = (light: boolean, font: MapFont) => {
       width: 'data(size)',
       height: 'data(size)',
       padding: '0px',
-      'background-opacity': 0.55,
+      'background-opacity': fill(0.55),
       'text-valign': 'bottom',
       'text-margin-y': 4,
       'text-max-width': 'data(labelWidth)',
       // More important concepts get bigger names, like a map's city labels;
       // names too small to read on screen are dropped.
       'font-size': 'data(fontSize)',
+      'font-weight': 'bold',
       'min-zoomed-font-size': MIN_LABEL_PX,
       // Names are outlined in the page colour instead of sitting on a plate:
       // readable over lines, fills and other names, without boxing them in.
@@ -454,7 +493,7 @@ const styleFor = (light: boolean, font: MapFont) => {
     style: {
       'text-valign': 'center',
       'text-margin-y': 'data(labelShift)',
-      'text-outline-width': 3,
+      'text-outline-width': light ? 0 : 3,
       'background-position-y': 'data(iconTop)',
       'background-width': 'data(iconSize)',
       'background-height': 'data(iconSize)',
@@ -672,7 +711,6 @@ const styleFor = (light: boolean, font: MapFont) => {
       label: 'data(relation)',
       color: relationInk,
       'font-size': 'data(fontSize)',
-      'font-style': 'italic',
       // Cytoscape drops a label whose on-screen size falls below this, so
       // relation names vanish when zoomed out instead of piling up.
       'min-zoomed-font-size': MIN_LABEL_PX,
@@ -681,7 +719,7 @@ const styleFor = (light: boolean, font: MapFont) => {
       'text-wrap': 'wrap',
       'text-max-width': 'data(labelMax)',
       'text-background-color': surface,
-      'text-background-opacity': 0.75,
+      'text-background-opacity': light ? 1 : 0.9,
       'text-background-padding': 2,
       'transition-duration': fadeDuration,
     },
@@ -699,7 +737,9 @@ const styleFor = (light: boolean, font: MapFont) => {
   { selector: 'edge.dimmed', style: { opacity: 0.08 } },
   // A name a circle still covers (the layout couldn't clear it) stays hidden
   // until its relation is highlighted — the states below bring it back.
-  { selector: 'edge.label-covered', style: { 'text-opacity': 0 } },
+  { selector: 'edge.label-covered, edge.name-small', style: { 'text-opacity': 0 } },
+  // Zoomed out, a name with no room beside more important ones (graph/mapNames.ts).
+  { selector: 'node.name-hidden', style: { 'text-opacity': 0 } },
   // Persistent selection tree (a click) — same silver/gold coding as hover,
   // but sticky. Defined before hover so a live hover still wins on top.
   { selector: 'node.sel-soft', style: { opacity: 0.4 } },
@@ -742,7 +782,7 @@ const styleFor = (light: boolean, font: MapFont) => {
   { selector: 'edge.concept-edge.sel-soft', style: { opacity: 0.26 } },
   {
     selector: 'node.concept-node.sel-pre, node.concept-node.sel-post',
-    style: { opacity: 1, 'text-opacity': 1, 'background-opacity': 0.7 },
+    style: { opacity: 1, 'text-opacity': 1, 'background-opacity': fill(0.7) },
   },
   // What the selected concept assumes (and what assumes it): no line, so a dotted outline.
   {
@@ -750,7 +790,7 @@ const styleFor = (light: boolean, font: MapFont) => {
     style: {
       opacity: 1,
       'text-opacity': 1,
-      'background-opacity': 0.6,
+      'background-opacity': fill(0.6),
       'border-style': 'dotted',
       'border-width': 3,
       'border-color': silver,
@@ -766,7 +806,7 @@ const styleFor = (light: boolean, font: MapFont) => {
       'font-size': 'data(fontSizeEmph)',
       'text-max-width': 'data(labelMaxEmph)',
       'font-weight': 'bold',
-      'text-background-opacity': 0.85,
+      'text-background-opacity': 1,
       'z-index': 15,
     },
   },
@@ -863,7 +903,7 @@ const styleFor = (light: boolean, font: MapFont) => {
       'font-size': 'data(fontSizeEmph)',
       'text-max-width': 'data(labelMaxEmph)',
       'font-weight': 'bold',
-      'text-background-opacity': 0.85,
+      'text-background-opacity': 1,
       'z-index': 15,
     },
   },
@@ -882,7 +922,7 @@ const styleFor = (light: boolean, font: MapFont) => {
       'font-size': 'data(fontSizeHover)',
       'text-max-width': 'data(labelMaxHover)',
       'font-weight': 'bold',
-      'text-background-opacity': 0.95,
+      'text-background-opacity': 1,
       'text-background-padding': 3,
       'z-index': 20,
     },
@@ -892,14 +932,14 @@ const styleFor = (light: boolean, font: MapFont) => {
   { selector: 'node.concept-node.hovered', style: { padding: '3px', 'font-size': 'data(fontSizeEmph)' } },
   {
     selector: 'node.concept-node.chosen, node.concept-node.hovered',
-    style: { 'background-opacity': 0.85 },
+    style: { 'background-opacity': fill(0.85) },
   },
   {
     selector: 'node.concept-node.edge-end, node.concept-node.edge-sel-end',
     style: {
       opacity: 1,
       'text-opacity': 1,
-      'background-opacity': 0.85,
+      'background-opacity': fill(0.85),
       'border-width': 3,
       color: ink,
       'font-size': 'data(fontSizeEmph)',
@@ -915,7 +955,32 @@ const styleFor = (light: boolean, font: MapFont) => {
   // A name written inside its circle stays where it is, under the glyph.
   {
     selector: 'node.concept-node.label-inside.edge-end, node.concept-node.label-inside.edge-sel-end',
-    style: { 'text-margin-y': 'data(labelShift)' },
+    style: { 'text-margin-y': 'data(labelShift)', 'text-outline-width': light ? 0 : 3.6 },
+  },
+  // Zoomed out, a name too small at its own size is written beside its circle at a
+  // readable one, whatever else is on it (placed in applyFade).
+  {
+    selector: 'node.concept-node.name-out',
+    style: {
+      'text-valign': 'bottom',
+      'text-margin-y': 'data(nameGap)',
+      'font-size': 'data(nameFont)',
+      'text-max-width': 'data(nameWidth)',
+      'text-outline-width': 'data(nameOutline)',
+    },
+  },
+  { selector: 'node.concept-node.name-out.name-above', style: { 'text-valign': 'top', 'text-margin-y': 'data(nameGapUp)' } },
+  {
+    selector: 'node.concept-node.name-out.name-right',
+    style: { 'text-valign': 'center', 'text-halign': 'right', 'text-margin-y': 0, 'text-margin-x': 'data(nameGap)' },
+  },
+  {
+    selector: 'node.concept-node.name-out.name-left',
+    style: { 'text-valign': 'center', 'text-halign': 'left', 'text-margin-y': 0, 'text-margin-x': 'data(nameGapUp)' },
+  },
+  {
+    selector: 'node.concept-node[icon].name-out',
+    style: { 'background-width': '76%', 'background-height': '76%', 'background-position-y': '50%' },
   },
   // Kept by a type filter: a larger name, whatever else is on it (set in applyFade).
   {
@@ -1117,7 +1182,7 @@ function conceptNodeElement(n: GraphNode, degree: number, iconColor: string, cla
   const label = nodeLabel(n.label, { badge });
   const fontSizeEmph = Math.max(fontSize, 15);
   const icon = inside
-    ? insideIcon(radius, labelShift, wrappedLineCount(label, fontSizeEmph, labelWidth), fontSizeEmph)
+    ? insideIcon(radius, labelShift, wrappedLineCount(label, fontSizeEmph, labelWidth, glyphMeasureFor(mapFont), true), fontSizeEmph)
     : undefined;
   return {
     data: {
@@ -1302,6 +1367,10 @@ function nodeBoxes(nodes: cytoscape.NodeCollection): Record<string, NodeBox> {
   const boxes: Record<string, NodeBox> = {};
   settleStyles(nodes);
   nodes.forEach((n) => {
+    if (n.hasClass('name-out')) {
+      boxes[n.id()] = ownBox(n);
+      return;
+    }
     const p = n.position();
     const bb = n.boundingBox({ includeLabels: true });
     boxes[n.id()] = { radius: n.width() / 2, left: bb.x1 - p.x, right: bb.x2 - p.x, top: bb.y1 - p.y, bottom: bb.y2 - p.y };
@@ -1394,7 +1463,10 @@ export default function GraphView({
   // any zoom, for learners who'd rather not hunt for detail by zooming.
   // The map's font (Decision 69): the module-level `mapFont` the layout and
   // the names measure in follows it; once its file is in, the map redraws in it.
-  const { font, setFont, loaded: fontLoaded } = useMapFont();
+  const { font, paper } = useReading();
+  const paperRef = useRef(paper);
+  paperRef.current = paper;
+  const fontLoaded = useMapFontLoaded(font);
   mapFont = font;
   useEffect(() => {
     const cy = cyRef.current;
@@ -1402,6 +1474,10 @@ export default function GraphView({
     cy.style().update();
     refreshCovers();
   }, [fontLoaded, font]);
+  // Another paper only recolours the map: no rebuild, the view stays where it is.
+  useEffect(() => {
+    if (theme === 'light') cyRef.current?.style(styleFor(true, mapFont, paper));
+  }, [paper, theme]);
   const [showAll, setShowAll] = useState(false);
   const showAllRef = useRef(showAll);
   showAllRef.current = showAll;
@@ -1474,7 +1550,7 @@ export default function GraphView({
     const cy = cytoscape({
       container: containerRef.current,
       elements,
-      style: styleFor(theme === 'light', mapFont),
+      style: styleFor(theme === 'light', mapFont, paperRef.current),
       wheelSensitivity: 1,
     });
     sharpRendering(cy);
@@ -1560,6 +1636,64 @@ export default function GraphView({
     // they hold however large the graph grows. rAF-throttled — 'zoom' fires
     // per wheel tick.
     let fadeFrame = 0;
+    const measure = glyphMeasureFor(mapFont);
+    // Concept names at a readable size zoomed out, and no relation name too small to
+    // read or written over one (Decision 77). Cytoscape's own cutoff rounds the zoom up
+    // to a power of two, so it lets names through at little more than half the size.
+    const writeNames = (z: number) => {
+      const shown = (e: cytoscape.NodeSingular | cytoscape.EdgeSingular) =>
+        !['zoom-hidden', 'zoom-past', 'layer-hidden'].some((c) => e.hasClass(c));
+      const names: MapName[] = [];
+      cy.nodes('.concept-node').forEach((n) => {
+        // A type filter sizes the small concepts' names itself.
+        if (!shown(n) || n.data('fontSizeFilter') !== undefined) {
+          n.removeClass('name-out name-above name-right name-left name-hidden');
+          return;
+        }
+        const own = ownBox(n);
+        const widths = wrapWidths(String(n.data('label')), NAME_READABLE_PX, NAME_WRAP_PX, measure, true);
+        names.push({
+          id: n.id(),
+          x: n.position('x') * z,
+          y: n.position('y') * z,
+          r: own.radius * z,
+          importance: n.data('importance') as number,
+          ownPx: (n.data('fontSize') as number) * z,
+          own: { left: own.left * z, right: own.right * z, top: own.top * z, bottom: own.bottom * z },
+          width: Math.max(...widths),
+          lines: widths.length,
+          pinned: PINNED.some((c) => n.hasClass(c)),
+        });
+      });
+      const { places, boxes } = placeNames(names);
+      for (const { id, width } of names) {
+        const n = cy.$id(id);
+        const place = places.get(id)!;
+        if (place !== 'own' && n.data('nameZoom') !== z)
+          n.data({
+            nameZoom: z,
+            nameFont: NAME_READABLE_PX / z,
+            nameWidth: ((width + 1) * WRAP_SLACK) / z,
+            nameGap: 3 / z,
+            nameGapUp: -3 / z,
+            nameOutline: 2.5 / z,
+          });
+        n.toggleClass('name-out', place !== 'own');
+        for (const side of ['above', 'right', 'left', 'hidden'] as const) n.toggleClass(`name-${side}`, place === side);
+      }
+      cy.edges('.concept-edge').forEach((e) => {
+        if (!shown(e)) return;
+        const px = (e.data('fontSize') as number) * z;
+        let hide = px < RELATION_MIN_PX;
+        if (!hide) {
+          const [a, b] = [e.source().position(), e.target().position()];
+          const text = String(e.data('relation'));
+          const widths = wrapWidths(text, px, (e.data('labelMax') as number) * z, measure);
+          hide = nameCrosses(((a.x + b.x) / 2) * z, ((a.y + b.y) / 2) * z, Math.atan2(b.y - a.y, b.x - a.x), Math.max(...widths), widths.length * px, boxes);
+        }
+        e.toggleClass('name-small', hide);
+      });
+    };
     const applyFade = () => {
       fadeFrame = 0;
       // A map rebuilt (theme, React's development double mount) can still be called through the old ref.
@@ -1622,6 +1756,7 @@ export default function GraphView({
           });
           e.toggleClass('label-covered', covered);
         });
+        writeNames(z);
       });
       // A speech bubble shows and hides with its concept.
       placeBubblesRef.current?.();
@@ -2475,15 +2610,6 @@ export default function GraphView({
             Reset positions
           </button>
         )}
-        <button
-          type="button"
-          className="graph-control graph-control-text"
-          aria-pressed={font === 'opendyslexic'}
-          onClick={() => setFont(font === 'opendyslexic' ? DEFAULT_MAP_FONT : 'opendyslexic')}
-          title="Write the map in OpenDyslexic, a font some readers with dyslexia find easier; the map is laid out again for it"
-        >
-          {MAP_FONTS.find((f) => f.key === 'opendyslexic')!.label}
-        </button>
         {extraControls}
       </div>
       {lost && (

@@ -1,5 +1,5 @@
 import type { RefObject } from 'react';
-import { NODE_TYPE_LABELS, relationCategory } from '../../data/types';
+import { NODE_TYPE_LABELS, edgeCategory } from '../../data/types';
 import type { GraphEdge } from '../../data/types';
 import { normalizeRelationship, sentenceParts } from '../../graph/concepts';
 import type { ConceptIndex } from '../../graph/concepts';
@@ -31,7 +31,7 @@ export default function RelationPage({
   onShowOnMap: (id: string) => void;
 }) {
   const type = normalizeRelationship(edge.relationship) ?? edge.relationship.trim();
-  const category = relationCategory(type);
+  const category = edgeCategory(type, edge);
   const source = index.byId.get(edge.source), target = index.byId.get(edge.target);
   const title = sentenceParts(edge, index.byId)
     .map((p) => (typeof p === 'string' ? p : p.label))

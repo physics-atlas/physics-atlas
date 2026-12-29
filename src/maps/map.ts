@@ -1,5 +1,6 @@
 import type { ConceptGraph, GraphEdge, GraphNode } from '../data/types';
-import { EDGE_SENTENCE_TEMPLATES, NODE_TYPE_LABELS } from '../data/types';
+import { NODE_TYPE_LABELS, RELATION_CATEGORIES } from '../data/types';
+import { relationPhrase, relationTypeProblems } from '../community/relationTypes';
 import { normalizeRelationship } from '../graph/concepts';
 import { tagProblems } from '../data/tags';
 
@@ -124,14 +125,25 @@ export function mapProblems(map: PersonalMap, atlas: ConceptGraph): string[] {
   for (const id of map.refs) if (own.has(id)) out.push(`${where}: "${id}" is both its own concept and a reference`);
   const atlasEdgeIds = new Set(atlas.edges.map((e) => e.id));
   const edgeIds = new Set<string>();
+  const categories = RELATION_CATEGORIES.map((c) => c.key);
+  const ownTypes = new Map<string, string>();
   for (const e of map.edges) {
     if (edgeIds.has(e.id)) out.push(`${where}: relation id "${e.id}" is used twice`);
     edgeIds.add(e.id);
     if (atlasEdgeIds.has(e.id)) out.push(`${where}: relation id "${e.id}" is an atlas relation's`);
     for (const end of [e.source, e.target])
       if (!own.has(end) && !refs.has(end)) out.push(`${where}: relation "${e.id}" points at "${end}", which isn't in the map`);
-    if (!normalizeRelationship(e.relationship) && !(e.relationship in EDGE_SENTENCE_TEMPLATES))
+    if (normalizeRelationship(e.relationship)) continue;
+    // A type of the map's own (Decision 75): its words, and one category wherever it's used.
+    if (!e.category || typeof e.relationship !== 'string' || e.relationship !== relationPhrase(e.relationship)) {
       out.push(`${where}: relation "${e.id}" has an unknown relationship "${e.relationship}"`);
+      continue;
+    }
+    for (const message of relationTypeProblems({ type: e.relationship, category: e.category }, [], categories))
+      out.push(`${where}: relation "${e.id}": ${message}`);
+    if ((ownTypes.get(e.relationship) ?? e.category) !== e.category)
+      out.push(`${where}: "${e.relationship}" is in two broader kinds of relation; give it one`);
+    ownTypes.set(e.relationship, e.category);
   }
   const goals = map.courseGoals ?? [];
   if (goals.length > COURSE_GOAL_LIMITS.perMap) out.push(`${where}: more than ${COURSE_GOAL_LIMITS.perMap} course goals`);

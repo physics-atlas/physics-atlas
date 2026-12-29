@@ -1,8 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
-import { EDGE_SENTENCE_TEMPLATES } from '../data/types';
-import type { EdgeType } from '../data/types';
-import { OTHER_RELATION } from '../community/relationTypes';
+import { OTHER_RELATION, relationWords } from '../community/relationTypes';
+import { relationTemplate } from '../graph/concepts';
 
 // Picks a relation's type, each choice shown as its sentence with the relation
 // in bold and the two concept names quieter around it ("Vlasov eq. **is a
@@ -11,7 +10,8 @@ import { OTHER_RELATION } from '../community/relationTypes';
 // button that opens a listbox, with the keyboard of a native select. Its last
 // choice, "Other…", asks for one that isn't listed (relationTypes.ts).
 
-type Choice = EdgeType | typeof OTHER_RELATION;
+/** A relation type (the vocabulary's, or a personal map's own), or OTHER_RELATION */
+type Choice = string;
 
 /** The template's runs: the two ends, and the relation's own words between them. */
 function Sentence({ type, from, to }: { type: Choice; from: string; to: string }) {
@@ -21,7 +21,7 @@ function Sentence({ type, from, to }: { type: Choice; from: string; to: string }
         <strong className="relation-name">Other…</strong> <span className="relation-end">another relation, or a new one</span>
       </span>
     );
-  const runs = EDGE_SENTENCE_TEMPLATES[type]
+  const runs = relationTemplate(type)
     .replace(/\.$/, '')
     .split(/(\{s\}|\{t\})/)
     .filter((run) => run.trim() !== '');
@@ -55,7 +55,7 @@ export default function RelationPicker({
   /** The button's id — what the field's <label htmlFor> points at */
   id: string;
   value: Choice;
-  types: EdgeType[];
+  types: string[];
   from: string;
   to: string;
   /** Offer "Other…" — not where a rule fixes the relations a pair may have (relationRules.ts) */
@@ -90,7 +90,7 @@ export default function RelationPicker({
     const now = performance.now();
     typed.current = { text: (now - typed.current.at < 700 ? typed.current.text : '') + key.toLowerCase(), at: now };
     const words = (t: Choice) =>
-      t === OTHER_RELATION ? 'other' : EDGE_SENTENCE_TEMPLATES[t].replace(/\{s\}|\{t\}/g, '').trim().toLowerCase();
+      t === OTHER_RELATION ? 'other' : relationWords(t).toLowerCase();
     const hit = choices.findIndex((t) => words(t).startsWith(typed.current.text) || t.startsWith(typed.current.text));
     if (hit >= 0) openAt(hit);
   };

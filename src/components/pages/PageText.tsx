@@ -64,7 +64,7 @@ function Blocks({ blocks, section, link }: { blocks: PageBlock[]; section: strin
         return (
           <div key={i} className={`atlas-tblock atlas-tblock-${b.box === 'lemma' ? 'theorem' : b.box}`}>
             <p className="atlas-tblock-label">
-              {b.box === 'proof' ? <em>{name}.</em> : <strong>{name}</strong>}
+              {<strong>{b.box === 'proof' ? `${name}.` : name}</strong>}
               {b.title && <> ({b.title})</>}
             </p>
             <Blocks blocks={b.body} section={section} link={link} />

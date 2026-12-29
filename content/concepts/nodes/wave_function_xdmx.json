@@ -1,7 +1,7 @@
 {
   "id": "wave_function_xdmx",
   "label": "Wave function",
-  "type": "formalism",
+  "type": "mathematical_object",
   "importance": 8,
   "generality": 8,
   "attrs": {

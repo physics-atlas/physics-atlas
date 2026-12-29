@@ -6,6 +6,57 @@
 
 <!-- ROADMAP-INSERT-HERE: planner inserts new entries directly below this line, newest first -->
 
+## feature-103: dyslexia-friendly reading
+
+**Status:** ✅ Implemented <!-- status-line: feature-103 -->
+**Planned:** 2026-12-29 — requested: light mode and typography, map names, and one reading menu, after checking the site against the BDA's dyslexia style guide
+**Implemented:** 2026-12-29
+
+### Implemented
+- Decision 77. Cream light theme and two more papers, opaque panels, no italics or capitals, larger text, shorter lines
+- Map: upright relation names, bold concept names, readable names on the whole-map view, layouts for three fonts
+- **Reading** menu in the header; the theme follows the device until chosen
+
+### Open
+- Text to speech on cards and pages
+- Simpler descriptions (Sophie)
+
+### Review
+Not run — direct session.
+
+
+## feature-102: mathematical objects and methods, methods under Knowledge, Other
+
+**Status:** ✅ Implemented <!-- status-line: feature-102 -->
+**Planned:** 2026-12-29 — requested: Method/technique under Knowledge; Mathematical formalism split into object and method; an "Other" kind
+**Implemented:** 2026-12-29
+
+### Implemented
+- Decision 76. Vocabulary, definitions, colours, card sections, validator, AUTHORING; 21 concepts re-filed
+- Drafts and personal maps saved with the old kind read as Mathematical object
+
+### Open
+- Glyphs for Mathematical method and Other (Sophie)
+
+### Review
+Not run — direct session.
+
+
+## feature-101: a personal map's own relation types
+
+**Status:** ✅ Implemented <!-- status-line: feature-101 -->
+**Planned:** 2026-12-28 — requested: new connection types in a personal map, for subjects the atlas's types don't cover
+**Implemented:** 2026-12-28
+
+### Implemented
+- Decision 75. `category` on a personal map's relation; `mapRelationTypes()`, `edgeCategory()`, `relationTypeGroups()`; checked in `mapProblems()`
+- Fixed: two different relation types outside the vocabulary counted as the same one in the duplicate check
+- Tests: adding a type, using it again, one kind per type, the duplicate check
+
+### Review
+Not run — direct session.
+
+
 ## feature-100: concepts that stand alone in a personal map
 
 **Status:** ✅ Implemented <!-- status-line: feature-100 -->

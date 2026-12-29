@@ -1,6 +1,6 @@
 :root {
+  color-scheme: dark;
   --page: #070b14;
-  --surface: rgba(15, 21, 38, 0.66);
   --surface-solid: #101728;
   --ink: #eef2fb;
   --ink-2: #dbe2f1;
@@ -12,7 +12,6 @@
   --accent-soft: rgba(57, 135, 229, 0.16);
   --glow: rgba(143, 183, 255, 0.35);
   --glass-rgb: 9, 13, 25;
-  --panel-rgb: 14, 20, 36;
   --display: 'Sora', system-ui, sans-serif;
   --gold: #e6b566;
   --silver: #cdd6e8;
@@ -25,7 +24,7 @@
   --terra-soft: rgba(224, 122, 82, 0.16);
   --terra-rgb: 224, 122, 82;
   /* Two quieter accents beside the terracotta: --second (sage green) for
-     small-caps labels, navigation panels' edges and the legend's open type;
+     labels, navigation panels' edges and the legend's open type;
      --third (creme) for finishing touches — rules, the wordmark, the light
      end of a limewash highlight. Same floors: marks >= 3:1, text >= 4.5:1 on
      a panel (sage 8.0 / 11.3, creme 11.7 / 14.2 dark; 5.0 / 7.0 and 3.7 / 6.8 light). */
@@ -42,30 +41,29 @@
   --wash-faint: 0.1;
 }
 
+/* Light: dark ink on cream, not white (Decision 77). The other papers change only these surfaces. */
 :root[data-theme='light'] {
-  --page: #f3f5fa;
-  --surface: rgba(255, 255, 255, 0.72);
-  --surface-solid: #ffffff;
+  --page: #f8f1e0;
+  --surface-solid: #fffaee;
   --ink: #1c2333;
   --ink-2: #2f3a52;
   --muted: #3a4560;
   --hairline: rgba(28, 40, 70, 0.14);
   --border: rgba(28, 40, 70, 0.2);
-  --accent: #2f6fc4;
-  --accent-ink: #2f6fc4;
-  --accent-soft: rgba(47, 111, 196, 0.12);
+  --accent: #2a62ad;
+  --accent-ink: #194780;
+  --accent-soft: rgba(42, 98, 173, 0.12);
   --glow: rgba(47, 111, 196, 0.25);
-  --glass-rgb: 255, 255, 255;
-  --panel-rgb: 244, 246, 251;
-  --gold: #8a6514;
-  --silver: #5c6a88;
+  --glass-rgb: 255, 250, 238;
+  --gold: #7a570c;
+  --silver: #4d5a76;
   /* 4.1:1 on a panel; text 6.1:1, 5.3:1 on the highlight */
   --terra: #c2582f;
-  --terra-ink: #9a4220;
+  --terra-ink: #86371a;
   --terra-soft: rgba(194, 88, 47, 0.12);
   --terra-rgb: 194, 88, 47;
   --second: #4d7a57;
-  --second-ink: #3b6145;
+  --second-ink: #2f5239;
   --second-rgb: 77, 122, 87;
   --third: #9a7a45;
   --third-ink: #6b5226;
@@ -75,22 +73,30 @@
   color-scheme: light;
 }
 
+:root[data-theme='light'][data-paper='blue'] {
+  --page: #e6eef8;
+  --surface-solid: #f4f8fd;
+  --glass-rgb: 244, 248, 253;
+}
+
+:root[data-theme='light'][data-paper='grey'] {
+  --page: #ebebe8;
+  --surface-solid: #f7f7f5;
+  --glass-rgb: 247, 247, 245;
+}
+
 body {
   background: var(--page);
   color: var(--ink);
 }
 
-/* Cosmic backdrop is a dark-theme thing: nebulas barely-there in light */
+/* The backdrop is a dark-theme thing: light is one flat colour behind the text (Decision 77). */
 :root[data-theme='light'] .nebula {
-  opacity: 0.18;
-}
-
-:root[data-theme='light'] .app-header {
-  background: rgba(255, 255, 255, 0.78);
+  display: none;
 }
 
 :root[data-theme='light'] .app-title {
-  background: linear-gradient(100deg, #1c2333 0%, #2f6fc4 45%, var(--third-ink) 70%, var(--terra-ink) 100%);
+  background: linear-gradient(100deg, #1c2333 0%, #194780 45%, var(--third-ink) 70%, var(--terra-ink) 100%);
   -webkit-background-clip: text;
   background-clip: text;
 }
@@ -101,7 +107,7 @@ body {
   background: rgba(var(--glass-rgb), 0.5);
   color: var(--ink-2);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1;
   padding: 7px 10px;
   border-radius: 999px;
@@ -195,9 +201,7 @@ body {
   justify-content: space-between;
   gap: 16px;
   padding: 12px 20px;
-  background: rgba(10, 15, 28, 0.55);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: var(--surface-solid);
   border-bottom: 1px solid var(--hairline);
 }
 
@@ -228,7 +232,7 @@ body {
   background: transparent;
   padding: 6px 15px;
   border-radius: 999px;
-  font-size: 13px;
+  font-size: 14px;
   font-family: inherit;
   color: var(--ink-2);
   cursor: pointer;
@@ -262,7 +266,7 @@ body {
   background: rgba(var(--glass-rgb), 0.6);
   border-radius: 999px;
   padding: 7px 14px;
-  font-size: 13px;
+  font-size: 14px;
   font-family: inherit;
   color: var(--ink);
   transition:
@@ -289,9 +293,7 @@ body {
   list-style: none;
   margin: 0;
   padding: 4px;
-  background: rgba(var(--panel-rgb), 0.92);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: var(--surface-solid);
   border: 1px solid var(--border);
   border-radius: 12px;
   box-shadow: 0 12px 40px rgba(2, 4, 10, 0.6);
@@ -306,7 +308,7 @@ body {
   background: transparent;
   padding: 7px 10px;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: 14px;
   font-family: inherit;
   color: var(--ink);
   text-align: left;
@@ -360,12 +362,10 @@ body {
   flex-wrap: wrap;
   gap: 6px 14px;
   padding: 7px 14px;
-  background: var(--surface);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--surface-solid);
   border: 1px solid var(--border);
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--ink-2);
   pointer-events: none;
 }
@@ -387,13 +387,11 @@ body {
   gap: 8px 16px;
   max-width: min(640px, calc(100% - 32px));
   padding: 9px 18px;
-  background: var(--surface);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--surface-solid);
   border: 1px solid var(--border);
   border-radius: 999px;
   box-shadow: 0 16px 50px rgba(2, 4, 10, 0.35);
-  font-size: 13px;
+  font-size: 14px;
   animation: view-in 0.4s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -410,7 +408,7 @@ body {
 .goal-bar-clear {
   border-radius: 999px;
   font-family: inherit;
-  font-size: 13px;
+  font-size: 14px;
   cursor: pointer;
   min-height: 40px;
   padding: 0 16px;
@@ -467,11 +465,9 @@ body {
   padding: 8px 18px;
   max-width: 60ch;
   text-align: center;
-  font-size: 12.5px;
+  font-size: 14px;
   color: var(--ink-2);
-  background: var(--surface);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--surface-solid);
   border: 1px solid var(--border);
   border-radius: 999px;
   pointer-events: none;
@@ -485,9 +481,7 @@ body {
   max-height: calc(100% - 32px);
   overflow-y: auto;
   padding: 16px 18px;
-  background: rgba(var(--panel-rgb), 0.82);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  background: var(--surface-solid);
   border: 1px solid var(--border);
   border-radius: 16px;
   box-shadow: 0 16px 50px rgba(2, 4, 10, 0.55);
@@ -508,9 +502,7 @@ body {
 
 .map-card-category {
   margin: 0 0 8px;
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
+  font-size: 14px;
   color: var(--muted);
 }
 
@@ -538,10 +530,9 @@ body {
 
 .rel-count {
   margin-left: auto;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
-  text-transform: none;
-  letter-spacing: 0;
+  letter-spacing: inherit;
   font-variant-numeric: tabular-nums;
 }
 
@@ -563,13 +554,12 @@ body {
 
 /* ---------- concept map (pilot) ---------- */
 .legend-type {
-  max-width: min(560px, calc(100% - 24px));
+  max-width: min(640px, calc(100% - 24px));
   border-radius: 14px;
 }
 
 .legend-size-note {
   color: var(--muted);
-  font-style: italic;
 }
 
 /* Last in the legend, across its full width: the categories are a proposal, not a verdict. */
@@ -578,8 +568,7 @@ body {
   margin: 4px 0 0;
   padding-top: 6px;
   border-top: 1px solid var(--hairline);
-  font-size: 12px;
-  font-style: italic;
+  font-size: 14px;
   color: var(--ink-2);
 }
 
@@ -620,8 +609,6 @@ body {
   color: var(--ink);
   font: inherit;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   cursor: pointer;
 }
 
@@ -662,7 +649,7 @@ body {
 /* One row per family of types: its name in a fixed column, the types beside it */
 .legend-type-group {
   display: grid;
-  grid-template-columns: 76px 1fr;
+  grid-template-columns: 90px 1fr;
   align-items: baseline;
   gap: 0 8px;
   width: 100%;
@@ -671,10 +658,8 @@ body {
 }
 
 .legend-type-group-name {
-  font-size: 10.5px;
+  font-size: 14px;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--muted);
 }
 
@@ -719,14 +704,12 @@ body {
   max-height: min(60vh, 520px);
   overflow-y: auto;
   padding: 16px 20px;
-  background: rgba(var(--panel-rgb), 0.92);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  background: var(--surface-solid);
   border: 1px solid var(--border);
   border-radius: 14px;
   box-shadow: 0 16px 50px rgba(2, 4, 10, 0.55);
   color: var(--ink);
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.55;
   animation: view-in 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -741,7 +724,7 @@ body {
 
 .type-definition-term {
   margin: 0;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
 }
 
@@ -775,12 +758,10 @@ body {
   padding: 4px 14px;
   border: 1px solid var(--border);
   border-radius: 999px;
-  background: var(--surface);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--surface-solid);
   color: var(--ink);
   font: inherit;
-  font-size: 12.5px;
+  font-size: 14px;
   cursor: pointer;
 }
 
@@ -824,16 +805,14 @@ a.map-hint-toggle[aria-current='page'] {
 .concept-index,
 .concept-path {
   padding: 10px 14px;
-  background: rgba(var(--panel-rgb), 0.82);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  background: var(--surface-solid);
   border: 1px solid var(--border);
   border-radius: 12px;
 }
 
 .concept-index-summary {
   cursor: pointer;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--ink);
 }
@@ -858,7 +837,7 @@ a.map-hint-toggle[aria-current='page'] {
   background: transparent;
   color: var(--ink-2);
   padding: 4px 8px;
-  font-size: 12.5px;
+  font-size: 14px;
   font-family: inherit;
   cursor: pointer;
 }
@@ -874,7 +853,7 @@ a.map-hint-toggle[aria-current='page'] {
   align-items: center;
   gap: 8px;
   margin: 0 0 8px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--ink);
 }
@@ -882,7 +861,7 @@ a.map-hint-toggle[aria-current='page'] {
 .concept-path-steps {
   margin: 0;
   padding-left: 20px;
-  font-size: 12.5px;
+  font-size: 14px;
   color: var(--ink-2);
 }
 
@@ -906,7 +885,7 @@ a.map-hint-toggle[aria-current='page'] {
   background: transparent;
   color: var(--ink);
   padding: 3px 6px;
-  font-size: 12.5px;
+  font-size: 14px;
   font-family: inherit;
   cursor: pointer;
 }
@@ -917,13 +896,13 @@ a.map-hint-toggle[aria-current='page'] {
 
 .concept-path-type {
   display: block;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
 }
 
 .concept-path-step .learned-toggle {
   margin: 2px 0 0 6px;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .concept-path-step-done .concept-path-label {
@@ -941,7 +920,7 @@ a.map-hint-toggle[aria-current='page'] {
 }
 
 .concept-path-resources .concept-resource-link {
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .concept-path-resources .concept-resource-meta {
@@ -967,7 +946,7 @@ a.map-hint-toggle[aria-current='page'] {
 /* The LaTeX source, shown for a moment while KaTeX loads. */
 .concept-equation-source {
   font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .concept-representations {
@@ -982,14 +961,14 @@ a.map-hint-toggle[aria-current='page'] {
 
 .concept-representation-name {
   margin: 0 0 4px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--ink);
 }
 
 .concept-variables {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 14px;
 }
 
 .concept-variable {
@@ -1013,7 +992,7 @@ a.map-hint-toggle[aria-current='page'] {
 .concept-relations {
   margin: 0;
   padding-left: 18px;
-  font-size: 12.5px;
+  font-size: 14px;
   line-height: 1.5;
   color: var(--ink-2);
 }
@@ -1028,7 +1007,7 @@ a.map-hint-toggle[aria-current='page'] {
 
 .concept-relations-heading {
   margin: 8px 0 4px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--ink);
 }
@@ -1038,7 +1017,7 @@ a.map-hint-toggle[aria-current='page'] {
   background: none;
   padding: 0;
   font: inherit;
-  color: var(--accent);
+  color: var(--accent-ink);
   text-decoration: underline;
   text-underline-offset: 2px;
   cursor: pointer;
@@ -1049,15 +1028,15 @@ a.map-hint-toggle[aria-current='page'] {
 }
 
 .concept-resource-link {
-  color: var(--accent);
-  font-size: 13px;
+  color: var(--accent-ink);
+  font-size: 14px;
   font-weight: 600;
 }
 
 .concept-resource-meta,
 .concept-empty {
   margin: 4px 0 0;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
 }
 
@@ -1074,7 +1053,6 @@ a.map-hint-toggle[aria-current='page'] {
 .concept-variable-plain {
   display: block;
   margin-top: 2px;
-  font-style: italic;
 }
 
 /* Who a resource works for — a box of its own, so it's found before opening the link. */
@@ -1095,7 +1073,7 @@ a.map-hint-toggle[aria-current='page'] {
   align-items: center;
   gap: 8px;
   margin: 4px 0 8px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--muted);
 }
 
@@ -1104,7 +1082,7 @@ a.map-hint-toggle[aria-current='page'] {
   border: 1px solid var(--border);
   border-radius: 999px;
   color: var(--ink);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   line-height: 20px;
 }
@@ -1117,10 +1095,8 @@ a.map-hint-toggle[aria-current='page'] {
 
 .resource-access-category {
   margin: 8px 0 2px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--muted);
 }
 
@@ -1128,7 +1104,7 @@ a.map-hint-toggle[aria-current='page'] {
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 14px;
+  font-size: 16px;
   color: var(--ink);
 }
 
@@ -1142,7 +1118,7 @@ a.map-hint-toggle[aria-current='page'] {
 
 .resource-access-more {
   margin-top: 8px;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .resource-access-more summary {
@@ -1207,7 +1183,7 @@ a.map-hint-toggle[aria-current='page'] {
 
 .access-question legend {
   padding: 0;
-  font-size: 14px;
+  font-size: 16px;
   color: var(--ink);
 }
 
@@ -1223,7 +1199,7 @@ a.map-hint-toggle[aria-current='page'] {
   align-items: center;
   gap: 6px;
   min-height: 28px;
-  font-size: 14px;
+  font-size: 16px;
   color: var(--ink);
   cursor: pointer;
 }
@@ -1266,7 +1242,7 @@ a.map-hint-toggle[aria-current='page'] {
 
 .concept-status {
   margin: 6px 0 0;
-  font-size: 12.5px;
+  font-size: 14px;
   color: var(--ink-2);
 }
 
@@ -1282,7 +1258,7 @@ a.map-hint-toggle[aria-current='page'] {
   align-items: center;
   gap: 4px;
   margin: 6px 0 0;
-  font-size: 12.5px;
+  font-size: 14px;
   color: var(--ink-2);
 }
 
@@ -1295,12 +1271,12 @@ a.map-hint-toggle[aria-current='page'] {
   border-radius: 999px;
   background: var(--terra-soft);
   color: var(--ink);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .tag-chip-static {
   padding: 1px 9px;
-  font-size: 12.5px;
+  font-size: 14px;
 }
 
 .tag-chip-remove {
@@ -1367,7 +1343,7 @@ a.map-hint-toggle[aria-current='page'] {
   background: transparent;
   color: var(--ink-2);
   font: inherit;
-  font-size: 12.5px;
+  font-size: 14px;
   cursor: pointer;
 }
 
@@ -1382,7 +1358,7 @@ a.map-hint-toggle[aria-current='page'] {
   padding: 0 7px;
   border: 1px dashed var(--ink-2);
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: 0.03em;
   color: var(--ink-2);
@@ -1408,7 +1384,7 @@ a.map-hint-toggle[aria-current='page'] {
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .concept-section-list .concept-relation-link {
@@ -1416,7 +1392,7 @@ a.map-hint-toggle[aria-current='page'] {
 }
 
 .concept-via {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
 }
 
@@ -1428,30 +1404,28 @@ a.map-hint-toggle[aria-current='page'] {
 .concept-assumption-detail {
   flex-basis: 100%;
   margin: 0;
-  font-size: 13px;
+  font-size: 16px;
   line-height: 1.45;
 }
 
 /* A relation's card: "From" / "To" before each concept, the sentence on top. */
 .edge-card-sentence {
   margin: 4px 0 0;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.5;
   color: var(--ink);
 }
 
 .edge-card-role {
   min-width: 2.6em;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--ink-2);
 }
 
 /* "Details" after each relation in a concept card's list — the keyboard route to its card. */
 .concept-relation-details {
-  font-size: 12px;
+  font-size: 14px;
 }
 
 /* The editor: what a concept assumes (chips), and a relation's optional description and derivation. */
@@ -1473,7 +1447,7 @@ a.map-hint-toggle[aria-current='page'] {
   align-items: center;
   gap: 6px;
   margin: 6px 0 0;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .draft-relation-more {
@@ -1482,7 +1456,7 @@ a.map-hint-toggle[aria-current='page'] {
 
 .draft-relation-more > summary {
   cursor: pointer;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-2);
 }
 
@@ -1501,15 +1475,13 @@ a.map-hint-toggle[aria-current='page'] {
 }
 
 .block-heading {
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
+  font-size: 14px;
   color: var(--muted);
   margin: 16px 0 6px;
 }
 
 .topic-description {
-  font-size: 13px;
+  font-size: 16px;
   line-height: 1.5;
   color: var(--ink-2);
   margin: 0 0 4px;
@@ -1520,7 +1492,7 @@ a.map-hint-toggle[aria-current='page'] {
   align-items: center;
   gap: 7px;
   margin: 8px 0 2px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-2);
   cursor: pointer;
   user-select: none;
@@ -1535,7 +1507,7 @@ a.map-hint-toggle[aria-current='page'] {
 
 .search-result-context {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 14px;
 }
 
 /* The card's decision block: learned checkbox on top, then the two routes
@@ -1638,7 +1610,7 @@ a.map-hint-toggle[aria-current='page'] {
   overflow-y: auto;
   padding: 12px 16px 20px;
   border-left: 3px solid var(--terra);
-  background: rgba(var(--panel-rgb), 0.94);
+  background: var(--surface-solid);
   color: var(--ink);
 }
 
@@ -1655,7 +1627,7 @@ a.map-hint-toggle[aria-current='page'] {
 
 .comments-form-heading {
   margin: 0;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 @media (max-width: 720px) {
@@ -1689,7 +1661,7 @@ a.map-hint-toggle[aria-current='page'] {
   background: var(--terra);
   color: var(--surface-solid);
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   line-height: 20px;
   pointer-events: auto;
@@ -1774,7 +1746,7 @@ a.map-hint-toggle[aria-current='page'] {
   border-left: 3px solid var(--exit-color);
   border-radius: 6px;
   background: var(--surface-solid);
-  font-size: 12.5px;
+  font-size: 14px;
   white-space: nowrap;
 }
 
@@ -1816,15 +1788,15 @@ a.map-hint-toggle[aria-current='page'] {
   padding: 4px 14px;
   border: 1px solid var(--border);
   border-radius: 999px;
-  background: var(--surface);
+  background: var(--surface-solid);
   color: var(--ink);
-  font-size: 12.5px;
+  font-size: 14px;
   text-decoration: none;
 }
 
 button.header-feedback {
   font: inherit;
-  font-size: 12.5px;
+  font-size: 14px;
   cursor: pointer;
 }
 
@@ -1838,7 +1810,7 @@ button.header-feedback {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: 14px;
 }
 
 .header-feedback:hover,
@@ -1858,7 +1830,7 @@ button.header-feedback {
   max-width: 680px;
   margin: 0 auto;
   padding: 24px 28px;
-  background: rgba(var(--panel-rgb), 0.88);
+  background: var(--surface-solid);
   border: 1px solid var(--border);
   border-radius: 14px;
   color: var(--ink);
@@ -1881,10 +1853,6 @@ button.header-feedback {
   border: 0;
   display: grid;
   gap: 4px;
-}
-
-.feedback-note {
-  font-style: italic;
 }
 
 .feedback-problem {
@@ -1924,55 +1892,174 @@ button.header-feedback {
   flex: none;
 }
 
-/* The pages' text size (Decision 66): a slider in the pages' own toolbar. */
-.text-size {
+/* The Reading menu (Decision 77): how the whole site reads. */
+.reading-menu {
+  position: relative;
+}
+
+.reading-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 30;
+  display: grid;
+  gap: 14px;
+  width: min(340px, calc(100vw - 24px));
+  max-height: calc(100vh - 90px);
+  overflow-y: auto;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--second);
+  border-radius: 12px;
+  background: var(--surface-solid);
+  color: var(--ink);
+  box-shadow: 0 12px 40px rgba(2, 4, 10, 0.35);
+}
+
+/* Under the whole header on a narrow screen, where the button may be anywhere in it. */
+@media (max-width: 720px) {
+  .reading-menu {
+    position: static;
+  }
+
+  .reading-panel {
+    top: 100%;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-height: 60vh;
+  }
+}
+
+/* A card's text at a reading size, 60–70 characters a line. */
+.map-card :is(p, li) {
+  max-width: 58ch;
+}
+
+.reading-panel[hidden] {
+  display: none;
+}
+
+.reading-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.reading-group legend,
+.reading-size span {
+  margin-bottom: 6px;
+  padding: 0;
+  font-weight: 600;
+}
+
+.reading-choice {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 3px 8px;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 12px;
   border: 1px solid var(--border);
   border-radius: 999px;
-  background: rgba(var(--glass-rgb), 0.5);
-  color: var(--ink-2);
-  font-size: 13px;
-}
-
-.text-size input {
-  width: 64px;
-  accent-color: var(--accent);
-}
-
-.reading-font select {
-  border: none;
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
   cursor: pointer;
 }
 
-.reading-font option {
-  background: var(--surface-solid);
-  color: var(--ink);
+.reading-choice:has(:checked) {
+  border: 2px solid var(--accent-ink);
+  padding: 3px 11px;
+  font-weight: 600;
 }
 
-/* The reader's font (Decision 67), for the contents and the page — headings included, maths and code left as they are. */
-.atlas-pages[data-font='opendyslexic'] {
+.reading-choice:has(:focus-visible) {
+  outline: 3px solid var(--accent-ink);
+  outline-offset: 2px;
+}
+
+.reading-choice input {
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+/* Each choice shows what it does. */
+.reading-font-lexend {
+  font-family: 'Lexend', sans-serif;
+}
+
+.reading-font-opendyslexic {
+  font-family: 'OpenDyslexic', sans-serif;
+}
+
+.reading-font-open-sans {
+  font-family: 'Open Sans', sans-serif;
+}
+
+.reading-size {
+  display: grid;
+}
+
+.reading-size input {
+  width: 100%;
+  min-height: 24px;
+  accent-color: var(--accent);
+}
+
+.reading-note {
+  margin: 0;
+  font-size: 14px;
+}
+
+/* The reader's font, everywhere but code and maths. */
+:root[data-font='opendyslexic'] {
   --reading-font: 'OpenDyslexic', system-ui, sans-serif;
+  --display: var(--reading-font);
 }
 
-.atlas-pages[data-font='open-sans'] {
+:root[data-font='open-sans'] {
   --reading-font: 'Open Sans', system-ui, sans-serif;
+  --display: var(--reading-font);
 }
 
-.atlas-pages:not([data-font='default']) :is(.atlas-page, .atlas-sidebar),
-.atlas-pages:not([data-font='default']) :is(.atlas-page, .atlas-sidebar) :not(code, pre, kbd, .katex, .katex *) {
-  font-family: var(--reading-font);
+:root[data-spacing='wide'] {
+  --reading-line: 1.75;
+  --reading-letter: 0.05em;
+  --reading-word: 0.1em;
 }
 
-.text-size-value {
-  min-width: 4ch;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
+/* At least WCAG 1.4.12's text spacing. */
+:root[data-spacing='widest'] {
+  --reading-line: 2;
+  --reading-letter: 0.12em;
+  --reading-word: 0.16em;
+}
+
+:is(.view, .atlas-pages) {
+  line-height: var(--reading-line, 1.5);
+  letter-spacing: var(--reading-letter, normal);
+  word-spacing: var(--reading-word, normal);
+}
+
+.katex,
+code,
+pre {
+  letter-spacing: normal;
+  word-spacing: normal;
+}
+
+/* Emphasis in written content is bold: slanted letters are harder to read. */
+em {
+  font-style: normal;
+  font-weight: 700;
+}
+
+/* The reader's text size, on what's read rather than on the map itself. */
+.map-card,
+.concept-side,
+.feedback-panel,
+.map-panel {
+  zoom: var(--page-text-scale, 1);
 }
 
 /* Toggle state is in the text (aria-pressed is announced) and in the fill */
@@ -2030,14 +2117,12 @@ input[type='checkbox'] {
   flex-wrap: wrap;
   justify-content: flex-end;
   align-items: center;
-  /* Bottom-right, beside the legend (bottom-left, max 560px): wrap instead of overlapping it */
-  max-width: calc(100% - 600px);
+  /* Bottom-right, beside the legend (bottom-left, max 640px): wrap instead of overlapping it */
+  max-width: calc(100% - 680px);
   min-width: 168px;
   gap: 4px;
   padding: 4px;
-  background: var(--surface);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--surface-solid);
   border: 1px solid var(--border);
   border-radius: 12px;
 }
@@ -2062,7 +2147,7 @@ input[type='checkbox'] {
 
 .graph-control-text {
   padding: 0 10px;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .graph-control[aria-pressed='true'] {
@@ -2108,9 +2193,7 @@ input[type='checkbox'] {
   bottom: calc(100% + 10px);
   width: min(320px, calc(100vw - 32px));
   padding: 12px;
-  background: var(--surface);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--surface-solid);
   border: 1px solid var(--border);
   border-radius: 12px;
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
@@ -2140,14 +2223,14 @@ input[type='checkbox'] {
 
 .graph-filter-menu legend {
   padding: 0;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--ink);
 }
 
 .graph-filter-note {
   margin: 4px 0 8px;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
 }
 
@@ -2180,7 +2263,7 @@ input[type='checkbox'] {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
   color: var(--ink);
 }
@@ -2197,7 +2280,7 @@ input[type='checkbox'] {
 }
 
 .graph-filter-description {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
 }
 
@@ -2209,7 +2292,7 @@ input[type='checkbox'] {
   background: transparent;
   color: var(--ink);
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   cursor: pointer;
 }
 
@@ -2238,7 +2321,7 @@ input[type='checkbox'] {
     transform: none;
     min-height: 36px;
     padding: 4px 16px;
-    font-size: 15px;
+    font-size: 16px;
   }
 }
 
@@ -2281,6 +2364,11 @@ input[type='checkbox'] {
   z-index: 0;
 }
 
+/* Over the legend, which a card at a large text size reaches; under the map controls. */
+.concept-map-view .graph-pane > .concept-map-card {
+  z-index: 2;
+}
+
 .concept-map-view .graph-pane > .graph-controls {
   z-index: 5;
 }
@@ -2309,7 +2397,6 @@ input[type='checkbox'] {
   background: var(--surface-solid);
   color: var(--ink);
   font: inherit;
-  font-style: italic;
   line-height: 1.3;
   text-align: left;
   pointer-events: auto;
@@ -2361,8 +2448,8 @@ input[type='checkbox'] {
 /* ---------- secondary text: hierarchy without grey ----------
    --ink-2 / --muted are high-contrast (12–14:1 dark, 8.7–10:1 light), so
    "secondary" is carried by typography, not by a dimmer colour:
-   label → uppercase + tracking + semibold · count → outlined pill ·
-   note / hint / empty state / context → italic · done → strikethrough
+   label → semibold · count → outlined pill ·
+   note / hint / empty state / context → plain text in its own place · done → strikethrough
    (beside the ticked checkbox / ✓). */
 
 .block-heading,
@@ -2371,10 +2458,8 @@ input[type='checkbox'] {
 }
 
 .concept-path-type {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
 }
 
 .rel-count {
@@ -2388,17 +2473,8 @@ input[type='checkbox'] {
   text-align: center;
 }
 
-.type-definition-term,
-.concept-empty,
-.concept-via,
-.search-result-context {
-  font-style: italic;
-}
-
-/* A placeholder must not read as typed text — italic, at full opacity
-   (Firefox dims placeholders by default). */
+/* Firefox dims placeholders by default. */
 .search-input::placeholder {
-  font-style: italic;
   opacity: 1;
 }
 
@@ -2418,10 +2494,8 @@ input[type='checkbox'] {
   padding: 2px 10px;
   border: 2px dashed var(--ink);
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .proposal-status-changes {
@@ -2457,7 +2531,7 @@ input[type='checkbox'] {
 
 .proposal-meta {
   margin: 8px 0 0;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .verified-badge {
@@ -2466,7 +2540,7 @@ input[type='checkbox'] {
   padding: 0 7px;
   border: 1px solid var(--accent-ink);
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -2484,8 +2558,7 @@ input[type='checkbox'] {
 }
 
 .proposal-evidence-note {
-  font-size: 12px;
-  font-style: italic;
+  font-size: 14px;
 }
 
 .proposal-tally {
@@ -2495,7 +2568,7 @@ input[type='checkbox'] {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 16px;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .proposal-tally-count {
@@ -2544,18 +2617,18 @@ input[type='checkbox'] {
 
 /* ---------- community preview: proposal editor (Phase 2) ----------
    A form beside the map. Field borders use --muted (≥ 8.7:1) so every
-   control's edge is visible (WCAG 1.4.11); hints are italic, labels use the
-   label cue (uppercase + tracking), warnings carry a ⚠ / ≈ glyph and words. */
+   control's edge is visible (WCAG 1.4.11); labels are
+   semibold, warnings carry a ⚠ / ≈ glyph and words. */
 
 .concept-propose {
   min-height: 40px;
   padding: 8px 14px;
   border: 2px dashed var(--accent-ink);
   border-radius: 12px;
-  background: rgba(var(--panel-rgb), 0.92);
+  background: var(--surface-solid);
   color: var(--ink);
   font: inherit;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
   text-align: left;
   cursor: pointer;
@@ -2577,7 +2650,6 @@ input[type='checkbox'] {
 
 .draft-status {
   margin: 8px 0 0;
-  font-style: italic;
 }
 
 .draft-status:empty {
@@ -2596,24 +2668,19 @@ input[type='checkbox'] {
 
 .draft-label {
   margin: 0;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--ink);
 }
 
 .draft-optional {
   font-weight: 400;
-  font-style: italic;
-  text-transform: none;
-  letter-spacing: 0;
+  letter-spacing: inherit;
 }
 
 .draft-hint {
   margin: 0;
-  font-size: 13px;
-  font-style: italic;
+  font-size: 14px;
   color: var(--ink-2);
 }
 
@@ -2626,7 +2693,7 @@ input[type='checkbox'] {
   background: var(--surface-solid);
   color: var(--ink);
   font: inherit;
-  font-size: 14px;
+  font-size: 16px;
   box-sizing: border-box;
 }
 
@@ -2708,7 +2775,7 @@ textarea.draft-input {
 .relation-picker-option {
   padding: 6px 8px;
   border-radius: 6px;
-  font-size: 13px;
+  font-size: 14px;
   cursor: pointer;
 }
 
@@ -2753,7 +2820,7 @@ textarea.draft-input {
 }
 
 .draft-variable-label {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--ink-2);
 }
 
@@ -2874,7 +2941,7 @@ textarea.draft-input {
   align-items: center;
   gap: 8px;
   min-height: 28px;
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .draft-check input {
@@ -2908,7 +2975,7 @@ textarea.draft-input {
   background: transparent;
   color: var(--ink);
   font: inherit;
-  font-size: 14px;
+  font-size: 16px;
   cursor: pointer;
 }
 
@@ -2966,7 +3033,7 @@ textarea.draft-input {
   background: transparent;
   color: var(--ink);
   font: inherit;
-  font-size: 14px;
+  font-size: 16px;
   cursor: pointer;
 }
 
@@ -2993,7 +3060,7 @@ textarea.draft-input {
   background: none;
   color: var(--accent-ink);
   font: inherit;
-  font-size: 14px;
+  font-size: 16px;
   text-decoration: underline;
   text-underline-offset: 2px;
   cursor: pointer;
@@ -3037,7 +3104,7 @@ textarea.draft-input {
   border-radius: 8px;
   background: var(--surface-solid);
   font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
-  font-size: 12px;
+  font-size: 14px;
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -3066,7 +3133,7 @@ textarea.draft-input {
 .draft-pair .search-input {
   min-height: 36px;
   border: 1.5px solid var(--muted);
-  font-size: 14px;
+  font-size: 16px;
 }
 
 /* Several drafts, edits, dependencies (community preview) */
@@ -3093,7 +3160,7 @@ textarea.draft-input {
   background: transparent;
   color: var(--ink);
   font: inherit;
-  font-size: 14px;
+  font-size: 16px;
   cursor: pointer;
 }
 
@@ -3109,7 +3176,6 @@ textarea.draft-input {
 
 .draft-chip-note {
   font-weight: 400;
-  font-style: italic;
 }
 
 .draft-chip-add {
@@ -3169,10 +3235,8 @@ textarea.draft-input {
 }
 
 .proposal-change dt {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .proposal-change dd {
@@ -3204,8 +3268,8 @@ textarea.draft-input {
   padding: 10px 14px;
   border: 1px solid var(--border);
   border-radius: 12px;
-  background: rgba(var(--panel-rgb), 0.92);
-  font-size: 13px;
+  background: var(--surface-solid);
+  font-size: 14px;
 }
 
 .community-account p {
@@ -3255,7 +3319,6 @@ textarea.draft-input {
 
 .community-account-summary {
   font-weight: 400;
-  font-style: italic;
 }
 
 .community-account-who {
@@ -3266,10 +3329,6 @@ textarea.draft-input {
 
 .community-avatar {
   border-radius: 50%;
-}
-
-.community-account-note {
-  font-style: italic;
 }
 
 .community-signin {
@@ -3312,7 +3371,7 @@ a.mode-tab {
   border: 1.5px solid var(--border);
   border-radius: 999px;
   color: var(--ink);
-  font-size: 14.5px;
+  font-size: 16px;
   font-weight: 700;
   text-align: center;
   text-decoration: none;
@@ -3333,7 +3392,7 @@ a.mode-tab {
   display: grid;
   /* The contents widen with the text size (Decision 66), up to 40% of the width. */
   grid-template-columns: minmax(260px, min(calc(320px * var(--page-text-scale, 1)), 40%)) 1fr;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: 1fr;
   background: var(--page);
 }
 
@@ -3343,9 +3402,8 @@ a.mode-tab {
 
 .atlas-toolbar {
   grid-column: 1 / -1;
-  display: flex;
+  display: none;
   align-items: center;
-  justify-content: flex-end;
   gap: 8px;
   padding: 6px 16px;
   border-bottom: 1px solid var(--border);
@@ -3357,7 +3415,7 @@ a.mode-tab {
   padding: 18px 16px 32px;
   border-right: 1px solid var(--border);
   background: var(--surface-solid);
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .atlas-sidebar-title {
@@ -3365,15 +3423,13 @@ a.mode-tab {
   font-size: 16px;
 }
 
-/* Labels and metadata: uppercase + letter-spacing + semibold (the "secondary text" rules). */
+/* Labels and metadata: semibold (the "secondary text" rules). */
 .atlas-small-label {
   display: block;
   margin: 0 0 6px;
   padding: 0;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .atlas-views {
@@ -3430,7 +3486,6 @@ a.mode-tab {
 
 .atlas-filter-note {
   margin: 0 0 4px;
-  font-style: italic;
 }
 
 .atlas-check {
@@ -3444,11 +3499,6 @@ a.mode-tab {
 .atlas-filter-status {
   min-height: 1em;
   margin: 0 0 8px;
-  font-style: italic;
-}
-
-.atlas-empty {
-  font-style: italic;
 }
 
 .atlas-tree,
@@ -3495,11 +3545,6 @@ a.mode-tab {
   background: var(--accent-soft);
 }
 
-/* A section shown only because something under it matches the filter. */
-.atlas-context > .atlas-row > a {
-  font-style: italic;
-}
-
 .atlas-disclosure,
 .atlas-disclosure-space {
   flex: none;
@@ -3512,7 +3557,7 @@ a.mode-tab {
   border: none;
   background: transparent;
   color: var(--ink);
-  font-size: 13px;
+  font-size: 14px;
   cursor: pointer;
 }
 
@@ -3526,10 +3571,6 @@ a.mode-tab {
   align-items: center;
   gap: 6px;
   margin: 2px 0;
-}
-
-.atlas-how {
-  font-style: italic;
 }
 
 .atlas-neighbours section,
@@ -3556,11 +3597,12 @@ a.mode-tab {
   overflow-y: auto;
   padding: 24px clamp(16px, 5vw, 56px) 56px;
   font-size: 16px;
-  line-height: 1.6;
+  line-height: var(--reading-line, 1.6);
 }
 
 .atlas-page > * {
-  max-width: 72ch;
+  /* 58 of Lexend's wide zeros: about 70 characters a line */
+  max-width: 58ch;
 }
 
 .atlas-page a {
@@ -3612,10 +3654,8 @@ a.mode-tab {
 .atlas-page-number,
 .atlas-page-meta {
   margin: 0 0 6px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .atlas-page-meta {
@@ -3650,12 +3690,8 @@ a.mode-tab {
   flex-direction: column;
   gap: 2px;
   margin-top: 6px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.45;
-}
-
-.concept-figure-credit {
-  font-style: italic;
 }
 
 /* The proposal editor's pictures: a preview above each picture's fields. */
@@ -3679,13 +3715,11 @@ a.mode-tab {
 
 .atlas-relation-under {
   margin: 4px 0;
-  font-style: italic;
 }
 
 /* Why the page sits where it does in the contents. */
 .atlas-placed {
   margin: 0 0 12px;
-  font-style: italic;
 }
 
 .atlas-pagenav ul {
@@ -3696,16 +3730,12 @@ a.mode-tab {
   margin: 0 0 16px;
   padding: 0;
   list-style: none;
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .atlas-pagenav a {
   display: inline-block;
   padding: 4px 0;
-}
-
-.atlas-pagenav-none {
-  font-style: italic;
 }
 
 .atlas-page > .atlas-pagenav:last-child {
@@ -3721,7 +3751,7 @@ a.mode-tab {
   margin: 0 0 14px;
   padding: 0;
   list-style: none;
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .atlas-trail li + li::before {
@@ -3794,7 +3824,7 @@ a.mode-tab {
   }
 
   .atlas-toolbar {
-    justify-content: space-between;
+    display: flex;
   }
 
   .atlas-contents-toggle {
@@ -3860,7 +3890,6 @@ a.mode-tab {
 
 .atlas-filter-count {
   font-weight: 400;
-  font-style: italic;
 }
 
 .atlas-check-all {
@@ -3985,12 +4014,12 @@ a.mode-tab {
 }
 
 .atlas-diagram-label0 {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
 }
 
 .atlas-diagram-label1 {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -4004,12 +4033,11 @@ a.mode-tab {
 
 .atlas-diagram-figure figcaption {
   margin-top: 6px;
-  font-size: 14px;
-  font-style: italic;
+  font-size: 16px;
 }
 
 .atlas-page .atlas-about {
-  font-size: 14px;
+  font-size: 16px;
   white-space: nowrap;
 }
 
@@ -4028,7 +4056,7 @@ a.mode-tab {
   align-items: center;
   gap: 6px;
   margin: 4px 0;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 /* A relation's page: its two ends. */
@@ -4073,7 +4101,7 @@ a.mode-tab {
 /* ---------- warm accents (Decision 48) ----------
    Blue stays the colour of links and focus. Three warm accents beside it:
    terracotta leads (selection markers, the main action, cards, section
-   titles); sage green follows (small-caps labels, navigation panels, the
+   titles); sage green follows (labels, navigation panels, the
    legend's open type); creme finishes (the light end of a highlight, rules,
    the wordmark, the line under the header). Decoration only: none of them
    says anything the words don't.
@@ -4225,7 +4253,7 @@ a.mode-tab {
   border: 1px solid var(--border);
   border-left: 3px solid var(--terra);
   border-radius: 12px;
-  background: rgba(var(--panel-rgb), 0.6);
+  background: var(--surface-solid);
 }
 
 .atlas-page-editor h2 {
@@ -4254,7 +4282,7 @@ a.mode-tab {
   padding: 6px 20px;
   border-bottom: 1px solid var(--border);
   border-left: 3px solid var(--terra);
-  background: rgba(var(--panel-rgb), 0.82);
+  background: var(--surface-solid);
 }
 
 .map-bar-title {
@@ -4265,9 +4293,7 @@ a.mode-tab {
 
 .map-bar-kind {
   margin-right: 6px;
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  font-size: 14px;
   color: var(--terra-ink);
 }
 
@@ -4291,7 +4317,6 @@ a.mode-tab {
 .map-bar-note {
   flex-basis: 100%;
   margin: 0;
-  font-style: italic;
 }
 
 /* The bar's buttons sit together on the right: the first one pushes them there. */
@@ -4312,7 +4337,7 @@ a.mode-tab {
   padding: 8px 20px 12px;
   border-bottom: 1px solid var(--border);
   border-left: 3px solid var(--terra);
-  background: rgba(var(--panel-rgb), 0.94);
+  background: var(--surface-solid);
   color: var(--ink);
 }
 
@@ -4344,10 +4369,8 @@ a.mode-tab {
   border-radius: 4px;
   background: linear-gradient(90deg, var(--terra-soft), rgba(var(--third-rgb), 0.06) 55%, transparent 85%);
   color: var(--terra-ink);
-  font-size: 12.5px;
+  font-size: 14px;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
 }
 
 .map-panel-concept {
@@ -4379,7 +4402,7 @@ a.mode-tab {
   border: 1px solid var(--border);
   border-left: 3px solid var(--terra);
   border-radius: 10px;
-  background: rgba(var(--panel-rgb), 0.6);
+  background: var(--surface-solid);
   color: var(--ink);
   text-decoration: none;
   transition: background 0.15s, border-color 0.15s;
@@ -4387,7 +4410,7 @@ a.mode-tab {
 
 .maps-row:hover,
 .maps-row:focus-visible {
-  background: linear-gradient(90deg, var(--terra-soft), rgba(var(--third-rgb), 0.06) 70%, rgba(var(--panel-rgb), 0.6));
+  background: linear-gradient(90deg, var(--terra-soft), rgba(var(--third-rgb), 0.06) 70%, var(--surface-solid));
   border-color: rgba(var(--terra-rgb), 0.6);
 }
 
@@ -4415,7 +4438,7 @@ a.mode-tab {
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 12px;
-  font-size: 13.5px;
+  font-size: 14px;
 }
 
 .maps-row-meta .role-chip {
@@ -4435,7 +4458,7 @@ a.mode-tab {
   border: 1px solid var(--border);
   border-radius: 999px;
   color: var(--ink);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   line-height: 20px;
   vertical-align: 1px;
@@ -4494,13 +4517,13 @@ a.mode-tab {
 .map-panel-remove {
   min-height: 24px;
   padding: 0 8px;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .map-panel-role,
 .map-panel-note {
   color: var(--ink);
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .map-panel-note {
@@ -4597,12 +4620,12 @@ a.mode-tab {
 
 .comments-about {
   margin: 0;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .comments-state,
 .comments-meta {
-  font-size: 14px;
+  font-size: 16px;
   font-weight: normal;
 }
 
@@ -4654,7 +4677,7 @@ a.mode-tab {
 
 .goals-name {
   margin: 0 0 4px;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .goals-name-form {
@@ -4683,7 +4706,7 @@ a.mode-tab {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .goals-done input {
@@ -4728,7 +4751,7 @@ a.mode-tab {
 .map-panel-share input {
   width: 100%;
   font-family: var(--font-mono, monospace);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 /* A concept a personal map uses from the atlas — said in words on its card and page. */
@@ -4760,7 +4783,7 @@ a.mode-tab {
   top: -10px;
   right: -16px;
   border-radius: 999px;
-  background: rgba(var(--panel-rgb), 0.92);
+  background: var(--surface-solid);
 }
 
 .draft-card .draft-footer {
@@ -4769,7 +4792,7 @@ a.mode-tab {
   z-index: 2;
   margin: 14px -24px -20px;
   padding: 12px 24px 16px;
-  background: rgba(var(--panel-rgb), 0.96);
+  background: var(--surface-solid);
   border-radius: 0 0 16px 16px;
   box-shadow: 0 -8px 16px -12px rgba(2, 4, 10, 0.5);
 }

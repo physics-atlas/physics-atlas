@@ -74,7 +74,7 @@ export function conceptSource(node: GraphNode, index: ConceptIndex, depths: stri
     section('Conditions', node.attrs.conditions.map((c) => `- ${oneLine(c)}`).join('\n'));
     section('Other forms', ...node.attrs.representations.flatMap((r) => [`### ${r.name}`, ...formula(r)]));
   }
-  if (node.type === 'formalism')
+  if ('formulas' in node.attrs)
     section('Formulas', ...(node.attrs.formulas ?? []).flatMap((f) => [f.name && `### ${f.name}`, ...formula(f)]));
   section('How it is written', ...(node.expressions ?? []).flatMap((x) => [x.note, ...formula({ ...x, equation: x.tex })]));
 

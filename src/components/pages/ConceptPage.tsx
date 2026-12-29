@@ -1,6 +1,6 @@
 import { useContext, useEffect, useState } from 'react';
 import type { ReactNode, RefObject } from 'react';
-import { NODE_TYPE_LABELS, RELATION_CATEGORIES, relationCategory } from '../../data/types';
+import { NODE_TYPE_LABELS, RELATION_CATEGORIES, edgeCategory } from '../../data/types';
 import type { GraphEdge, GraphNode } from '../../data/types';
 import { PageSourceContext } from '../../data/pageSources';
 import { assumptionsOf, effectiveGenerality, GENERALITY_MAX, normalizeRelationship } from '../../graph/concepts';
@@ -255,7 +255,7 @@ export default function ConceptPage({
           <EquationView attrs={node.attrs} />
         </section>
       )}
-      {node.type === 'formalism' && node.attrs.formulas && node.attrs.formulas.length > 0 && (
+      {'formulas' in node.attrs && node.attrs.formulas && node.attrs.formulas.length > 0 && (
         <section aria-labelledby="atlas-formulas">
           <h2 id="atlas-formulas">Formulas</h2>
           <FormulaView formulas={node.attrs.formulas} />
@@ -299,7 +299,7 @@ export default function ConceptPage({
             </figcaption>
           </figure>
           {RELATION_CATEGORIES.map((c) => {
-            const mine = edges.filter((e) => relationCategory(typeOf(e)).key === c.key);
+            const mine = edges.filter((e) => edgeCategory(typeOf(e), e).key === c.key);
             if (mine.length === 0) return null;
             return (
               <section key={c.key} aria-labelledby={`atlas-cat-${c.key}`}>

@@ -15,26 +15,37 @@ export function normalizeRelationship(raw: string): EdgeType | null {
   return key in EDGE_SENTENCE_TEMPLATES ? (key as EdgeType) : null;
 }
 
+/** An edge's type as shown and compared: the vocabulary's, or its own words where a map or a proposal adds one. */
+export const edgeTypeOf = (e: { relationship: string }): string => normalizeRelationship(e.relationship) ?? e.relationship.trim();
+
+/** A type's sentence; one the vocabulary doesn't have reads as its own words: "{s} is a limit of {t}." */
+export const relationTemplate = (type: string): string =>
+  EDGE_SENTENCE_TEMPLATES[type as EdgeType] ?? `{s} ${type} {t}.`;
+
 /**
  * The relation types the graphs already have between two kinds, in either
- * direction and in the vocabulary's order.
+ * direction: the vocabulary's in its order, then a personal map's own.
  */
 export function relationTypesByKinds(
-  graphs: { nodes: { id: string; type: NodeType }[]; edges: { source: string; target: string; relationship: string }[] }[],
-): (a: NodeType, b: NodeType) => EdgeType[] {
-  const pairs = new Map<string, Set<EdgeType>>();
+  graphs: { nodes: { id: string; type: NodeType }[]; edges: { source: string; target: string; relationship: string; category?: string }[] }[],
+): (a: NodeType, b: NodeType) => string[] {
+  const pairs = new Map<string, Set<string>>();
   const pair = (a: NodeType, b: NodeType) => [a, b].sort().join('|');
   for (const { nodes, edges } of graphs) {
     const kinds = new Map(nodes.map((n) => [n.id, n.type]));
     for (const e of edges) {
-      const [source, target, type] = [kinds.get(e.source), kinds.get(e.target), normalizeRelationship(e.relationship)];
+      const [source, target] = [kinds.get(e.source), kinds.get(e.target)];
+      const type = normalizeRelationship(e.relationship) ?? (e.category ? e.relationship : null);
       if (!source || !target || !type) continue;
       const key = pair(source, target);
       pairs.set(key, (pairs.get(key) ?? new Set()).add(type));
     }
   }
-  const order = Object.keys(EDGE_SENTENCE_TEMPLATES) as EdgeType[];
-  return (a, b) => order.filter((t) => pairs.get(pair(a, b))?.has(t));
+  const order = Object.keys(EDGE_SENTENCE_TEMPLATES);
+  return (a, b) => {
+    const used = pairs.get(pair(a, b)) ?? new Set();
+    return [...order.filter((t) => used.has(t)), ...[...used].filter((t) => !order.includes(t)).sort()];
+  };
 }
 
 /**
@@ -46,9 +57,7 @@ export function relationTypesByKinds(
 export function sentenceParts(edge: GraphEdge, byId: ConceptMap): (string | { id: string; label: string })[] {
   const s = { id: edge.source, label: byId.get(edge.source)?.label ?? edge.source };
   const t = { id: edge.target, label: byId.get(edge.target)?.label ?? edge.target };
-  const type = normalizeRelationship(edge.relationship);
-  const template = type ? EDGE_SENTENCE_TEMPLATES[type] : `{s} ${edge.relationship.trim()} {t}.`;
-  return template
+  return relationTemplate(edgeTypeOf(edge))
     .split(/(\{s\}|\{t\})/)
     .filter((part) => part !== '')
     .map((part) => (part === '{s}' ? s : part === '{t}' ? t : part));

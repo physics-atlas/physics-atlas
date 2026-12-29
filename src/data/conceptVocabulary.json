@@ -6,7 +6,8 @@
     "process": "Process/dynamics",
     "model_regime": "Model",
     "theory": "Theory/framework",
-    "formalism": "Mathematical formalism",
+    "mathematical_object": "Mathematical object",
+    "mathematical_method": "Mathematical method",
     "equation": "Law/equation",
     "method": "Method/technique",
     "experiment": "Experiment/evidence",
@@ -16,6 +17,7 @@
     "learning_goal": "Learning goal",
     "resource": "Educational resource",
     "misconception": "Misconception",
+    "other": "Other",
     "fluff": "Fluff"
   },
   "nodeTypeDefinitions": {
@@ -88,12 +90,23 @@
         "Model versus theory: a model is a particular representation; a theory or framework can organise multiple models, laws, and explanatory principles. The boundary is not absolute in scientific practice."
       ]
     },
-    "formalism": {
-      "term": "Mathematical structure / formalism",
-      "definition": "A mathematical language, structure, or set of tools used to formulate, analyse, or solve scientific problems.",
-      "examples": ["Hilbert space", "differential geometry", "group theory", "Fourier analysis", "probability theory"],
+    "mathematical_object": {
+      "term": "Mathematical object",
+      "definition": "A mathematical entity, such as a function, operator, space, distribution, or map, in its own right or standing for something physical.",
+      "examples": ["Vector space", "wave function", "Hamiltonian", "probability density function", "coordinate transformation"],
       "distinctions": [
-        "Law versus mathematical formalism: Maxwell's equations are specific relations; differential geometry is mathematical machinery used to formulate theories."
+        "Mathematical object versus mathematical method: a tangent space is an object; parallel transport is something done with objects.",
+        "Mathematical object versus law: a Hamiltonian is an object; the Schrödinger equation is a relation that uses it."
+      ]
+    },
+    "mathematical_method": {
+      "term": "Mathematical method",
+      "definition": "A mathematical procedure, or a field of mathematics used as a toolkit, for formulating, analysing, or solving scientific problems.",
+      "examples": ["Linear algebra", "differential geometry", "parallel transport", "Fourier analysis"],
+      "distinctions": [
+        "Mathematical method versus mathematical object: a tangent space is an object; parallel transport is something done with objects.",
+        "Mathematical method versus method / technique: linear algebra is mathematics in its own right; an N-body simulation or a free body diagram applies to physical systems.",
+        "Law versus mathematical method: Maxwell's equations are specific relations; differential geometry is mathematical machinery used to formulate theories."
       ]
     },
     "equation": {
@@ -101,7 +114,7 @@
       "definition": "A specific mathematical or logical relation expressing a constraint, regularity, or dynamical relationship within a stated domain of applicability.",
       "examples": ["Schrödinger equation", "Maxwell's equations", "Navier–Stokes equations", "Hardy–Weinberg principle"],
       "distinctions": [
-        "Law versus mathematical formalism: Maxwell's equations are specific relations; differential geometry is mathematical machinery used to formulate theories."
+        "Law versus mathematical method: Maxwell's equations are specific relations; differential geometry is mathematical machinery used to formulate theories."
       ]
     },
     "method": {
@@ -135,6 +148,12 @@
       "definition": "A documented, recurrent conception or reasoning pattern that conflicts with a specified scientific account, model, or body of evidence.",
       "examples": ["Confusing temperature with heat", "believing seasons are caused by Earth's changing distance from the Sun", "assuming heavier objects fall faster in a vacuum"],
       "distinctions": []
+    },
+    "other": {
+      "term": "Other",
+      "definition": "A concept that belongs on the map but doesn't fit any of the other kinds.",
+      "examples": [],
+      "distinctions": ["Look for a closer kind first: Other says only that none fits."]
     },
     "fluff": {
       "term": "Fluff",
@@ -185,7 +204,7 @@
     { "key": "learning", "label": "Learning order", "description": "One concept comes before another in learning, or helps someone understand it.", "types": ["strict prerequisite for", "is a prerequisite for", "helps understand"] },
     { "key": "dependence", "label": "Dependence", "description": "One concept needs, relies on or makes use of another.", "types": ["depends on", "requires", "uses"] },
     { "key": "derivation", "label": "Derivation", "description": "One concept follows from another: derived, approximated, or led to.", "types": ["is derived from", "is derived by", "approximates", "leads to"], "nests": true },
-    { "key": "description", "label": "Description", "description": "One concept is described or expressed by another — a model, an equation, a formalism.", "types": ["describes", "described by", "expressed by", "can be described by"], "nests": true },
+    { "key": "description", "label": "Description", "description": "One concept is described or expressed by another — a model, an equation, a mathematical object.", "types": ["describes", "described by", "expressed by", "can be described by"], "nests": true },
     { "key": "explanation", "label": "Explanation and prediction", "description": "One concept accounts for another, or says what will happen.", "types": ["explains", "predicts"] },
     { "key": "evidence", "label": "Evidence", "description": "Claims, findings and data: what tests, supports or concerns what.", "types": ["tested by", "supported by", "addresses", "concerns"] },
     { "key": "classification", "label": "Classification and parts", "description": "What a concept is a kind of, what it has, and what it is a property of.", "types": ["is a", "is a class of", "has a", "is one property of"], "nests": true },

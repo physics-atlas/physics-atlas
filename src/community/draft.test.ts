@@ -7,6 +7,7 @@ import {
   draftDependencies,
   draftEdges,
   draftGroup,
+  mapRelationTypes,
   draftNode,
   draftPage,
   draftProblems,
@@ -30,7 +31,7 @@ import type { GraphNode, ResourceAttrs } from '../data/types';
 import { ACCESS_FORMATS, accessProblems, accessQuestions } from '../data/access';
 import { proposalChanges } from '../maps/api';
 import { applyChanges } from '../maps/items';
-import { mapProblems } from '../maps/map';
+import { mapProblems, resolveMap } from '../maps/map';
 import { proposalProblems, resolveDependencies } from './proposals';
 import { fixtureProposals } from './store';
 import vocabulary from '../data/conceptVocabulary.json?raw';
@@ -143,10 +144,14 @@ describe('what a draft becomes', () => {
     const old = parseDraft({ ...jeans(), assumes: ['structure_formation'] });
     expect(old?.assumes).toEqual([{ label: '', description: '', concept: 'structure_formation' }]);
   });
-  it('a formalism carries its formulas: the LaTeX, a name and variables when given', () => {
+  it('a stored draft of a kind that was renamed reads as the new one (Decision 76)', () => {
+    expect(parseDraft({ ...jeans(), type: 'formalism' })?.type).toBe('mathematical_object');
+    expect(parseDraft({ ...jeans(), type: 'constructor' })).toBeNull();
+  });
+  it('a mathematical object or method carries its formulas: the LaTeX, a name and variables when given', () => {
     const d: Draft = {
       ...jeans(),
-      type: 'formalism',
+      type: 'mathematical_object',
       formulas: [
         { name: ' A vector in a basis ', equation: ' v = v^i e_i ', plain: '', variables: [{ symbol: 'e_i', meaning: 'Basis vectors' }] },
         { name: '', equation: '', plain: '', variables: [] },
@@ -157,7 +162,8 @@ describe('what a draft becomes', () => {
     });
     const nameOnly = { ...d, formulas: [{ name: 'To do', equation: '', plain: '', variables: [] }] };
     expect(draftProblems(nameOnly, alone(nameOnly)).map((p) => [p.field, p.index])).toEqual([['formulas', 0]]);
-    // Formulas only belong to formalisms.
+    expect('formulas' in draftNode({ ...d, type: 'mathematical_method' }, concepts).attrs).toBe(true);
+    // Formulas only belong to mathematical objects and methods.
     expect('formulas' in draftNode({ ...d, type: 'property' }, concepts).attrs).toBe(false);
   });
   it('a concept carries its tags (role, representation) and expressions, cleaned; a learning goal none', () => {
@@ -455,6 +461,32 @@ describe('drafts in a personal map', () => {
   it('a new concept may stand alone there, and not on the atlas', () => {
     expect(draftProblems(a, inMap(a))).toEqual([]);
     expect(draftProblems(a, alone(a)).map((p) => p.field)).toEqual(['relations']);
+  });
+  it('adds a relation type of the map’s own, offered again after with its category', () => {
+    const map = { id: 'm', title: 'Sample map', nodes: [], edges: [], refs: [] };
+    const other = (d: Draft, target: string, relationship: string, newCategory?: string): Draft => ({
+      ...d,
+      relations: [{ key: 'r1', source: NEW_CONCEPT, target, relationship, ...(newCategory !== undefined ? { newCategory } : {}) }],
+    });
+    const x = other(a, draftRef('bbbb'), ' Is a sample Of ', 'classification');
+    const ctx = inMap(x, b);
+    expect(draftProblems(x, ctx)).toEqual([]);
+    const saved = applyChanges(map, proposalChanges(map, ...draftGroup(x, ctx).map((d) => draftProposal(d, ctx))).changes);
+    expect(saved.edges).toMatchObject([{ relationship: 'is a sample of', category: 'classification' }]);
+    expect(mapProblems(saved, concepts)).toEqual([]);
+
+    const after = (d: Draft): DraftContext => ({ confirmed: resolveMap(saved, concepts).graph, drafts: [d], proposals: [], personalMap: true });
+    const target = saved.nodes[0].id;
+    // Picked from the list, or written under "Other…" (its kind isn't asked again).
+    for (const d of [{ ...jeans(), suffix: 'cccc' }].flatMap((c) => [other(c, target, 'is a sample of'), other(c, target, 'is a sample of', '')])) {
+      expect(mapRelationTypes(after(d))).toEqual([{ type: 'is a sample of', category: 'classification' }]);
+      expect(draftProblems(d, after(d))).toEqual([]);
+      const { changes, problems } = proposalChanges(saved, draftProposal(d, after(d)));
+      expect(problems).toEqual([]);
+      expect(mapProblems(applyChanges(saved, changes), concepts)).toEqual([]);
+    }
+    // The atlas doesn't know it.
+    expect(mapRelationTypes({ ...after(a), personalMap: false })).toEqual([]);
   });
   it('drafts connected to each other, even both ways, are one group that saves into an empty map', () => {
     const [x, y] = [to(a, b), to(b, a)];

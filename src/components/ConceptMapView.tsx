@@ -978,7 +978,7 @@ export default function ConceptMapView({
                 </Suspense>
               )}
 
-              {selected.type === 'formalism' && (
+              {(selected.type === 'mathematical_object' || selected.type === 'mathematical_method') && (
                 <Suspense fallback={<p className="concept-empty">Loading the formulas…</p>}>
                   <FormulaView formulas={selected.attrs.formulas ?? []} />
                 </Suspense>

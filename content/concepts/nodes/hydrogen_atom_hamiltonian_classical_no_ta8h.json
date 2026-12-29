@@ -1,7 +1,7 @@
 {
   "id": "hydrogen_atom_hamiltonian_classical_no_ta8h",
   "label": "Hydrogen atom Hamiltonian (classical-no corrections)",
-  "type": "formalism",
+  "type": "mathematical_object",
   "importance": 7,
   "generality": 4,
   "assumes": [

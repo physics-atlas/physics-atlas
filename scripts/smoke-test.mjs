@@ -241,24 +241,35 @@ if (!guide.hidden || guide.button !== 'Atlas guide') errors.push(`the map guide 
     errors.push(`the type filter: ${JSON.stringify({ opened, menuShown, found, filtered, knowledge, cleared })}`);
 }
 
-// --- The map's font (Decision 69): Lexend by default; OpenDyslexic redraws the
-//     map in it, on its own layout, and the choice is kept; names wrap to 3 lines at most ---
+// --- The Reading menu (Decision 77): Lexend by default; OpenDyslexic redraws the map in it,
+//     on its own layout, and the choice is kept; names wrap to 3 lines at most ---
 {
   const fontState = () =>
     page.evaluate(() => {
       const cy = window.__cy;
-      const button = [...document.querySelectorAll('.graph-control')].find((b) => b.textContent === 'OpenDyslexic');
       return {
-        pressed: button?.getAttribute('aria-pressed'),
+        pressed: String(document.querySelector('.reading-font-opendyslexic input')?.checked),
         family: cy.nodes()[0].style('font-family'),
         positions: Object.fromEntries(cy.nodes().map((n) => [n.id(), { ...n.position() }])),
-        kept: localStorage.getItem('physics-atlas-map-font'),
+        kept: localStorage.getItem('physics-atlas-reading-font'),
       };
     });
-  const pressFont = () =>
-    page.evaluate(() => [...document.querySelectorAll('.graph-control')].find((b) => b.textContent === 'OpenDyslexic')?.click());
+  const pickFont = (key) => page.evaluate((k) => document.querySelector(`.reading-font-${k} input`).click(), key);
+  // Zoomed out, every name that's written is readable, and nothing is italic.
+  const names = await page.evaluate(() => {
+    const cy = window.__cy;
+    const z = cy.zoom();
+    const off = ['zoom-hidden', 'zoom-past', 'layer-hidden', 'name-hidden', 'name-small', 'label-covered'];
+    const written = cy.elements().filter((e) => !off.some((c) => e.hasClass(c)));
+    return {
+      written: written.nodes().length,
+      small: written.filter((e) => e.numericStyle('font-size') * z < 11.9).map((e) => e.id()),
+      italic: written.filter((e) => e.style('font-style') !== 'normal').length,
+    };
+  });
+  if (names.written < 10 || names.small.length || names.italic) errors.push(`names on the map: ${JSON.stringify(names)}`);
   const lexend = await fontState();
-  await pressFont();
+  await pickFont('opendyslexic');
   await new Promise((r) => setTimeout(r, 1200));
   const dyslexic = await fontState();
   // Every name wraps into 3 lines at most (a status line below it aside), as drawn.
@@ -277,7 +288,7 @@ if (!guide.hidden || guide.button !== 'Atlas guide') errors.push(`the map guide 
       })
       .map((e) => e.data('relation'));
   });
-  await pressFont();
+  await pickFont('lexend');
   await new Promise((r) => setTimeout(r, 1200));
   const back = await fontState();
   const moved = Object.keys(lexend.positions).filter((id) => {

@@ -1,6 +1,6 @@
 {
   "id": "pdf",
-  "type": "formalism",
+  "type": "mathematical_object",
   "label": "PDF",
   "importance": 4,
   "generality": 6,

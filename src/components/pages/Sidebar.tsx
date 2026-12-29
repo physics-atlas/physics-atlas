@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { NODE_TYPE_LABELS, RELATION_CATEGORIES } from '../../data/types';
+import { NODE_TYPE_LABELS } from '../../data/types';
 import type { ConceptIndex } from '../../graph/concepts';
-import { filterContents, matchesFilter, neighbourGroups, trail, typeGroups } from '../../graph/contents';
+import { filterContents, matchesFilter, neighbourGroups, relationTypeGroups, trail, typeGroups } from '../../graph/contents';
 import type { Contents, PageFilter } from '../../graph/contents';
 import { TYPE_GROUPS } from '../../graph/typeColors';
 import TypeBadge from '../TypeBadge';
@@ -69,11 +69,15 @@ export default function Sidebar({
         ),
       })),
   })).filter((g) => g.items.length > 0);
-  const relationGroups = RELATION_CATEGORIES.map((c) => ({
-    key: c.key,
-    label: c.label,
-    items: c.types.filter((t) => allRelations.includes(t)).map((t) => ({ key: t, label: t })),
-  })).filter((g) => g.items.length > 0);
+  const relationGroups = useMemo(
+    () =>
+      relationTypeGroups([...index.outgoing.values()].flat()).map((g) => ({
+        key: g.key,
+        label: g.label,
+        items: g.types.map((t) => ({ key: t, label: t })),
+      })),
+    [index],
+  );
 
   return (
     <>

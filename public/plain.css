@@ -11,16 +11,16 @@
 @media (prefers-color-scheme: light) {
   :root {
     color-scheme: light;
-    --page: #f3f5fa;
+    --page: #f8f1e0;
     --ink: #1c2333;
     --muted: #3a4560;
     --border: rgba(28, 40, 70, 0.2);
-    --accent-ink: #2f6fc4;
+    --accent-ink: #194780;
   }
 }
 body {
   margin: 0 auto;
-  max-width: 44rem;
+  max-width: 38rem;
   padding: 1.5rem 1.25rem 3rem;
   background: var(--page);
   color: var(--ink);

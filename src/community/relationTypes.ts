@@ -6,6 +6,7 @@
 // since every type has to fit one (Decision 37). Pure: shared by the editor,
 // the proposal checks and the backend.
 import { EDGE_SENTENCE_TEMPLATES } from '../data/types';
+import { relationTemplate } from '../graph/concepts';
 import type { EdgeType } from '../data/types';
 import type { ProposedRelationType } from './types';
 
@@ -19,7 +20,7 @@ const PHRASE = /^[a-z][a-z' -]{0,46}[a-z]$/;
 export const relationPhrase = (raw: string) => raw.trim().replace(/\s+/g, ' ').toLowerCase();
 
 /** A type's own words, as its sentence says them: "is described by" for "described by". */
-export const relationWords = (type: EdgeType) => EDGE_SENTENCE_TEMPLATES[type].replace(/\{s\}|\{t\}|\.$/g, '').trim();
+export const relationWords = (type: string) => relationTemplate(type).replace(/\{s\}|\{t\}|\.$/g, '').trim();
 
 /** The type the vocabulary already has for this phrase, by its key or its sentence's words. */
 export function knownRelationType(raw: string): EdgeType | null {

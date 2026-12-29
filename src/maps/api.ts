@@ -128,8 +128,9 @@ export function deleteConceptChanges(map: PersonalMap, id: string): MapChange[] 
 /**
  * Drafts from the editor, as proposals carry them, turned into one save into the
  * map (Phase 2): each one's concept, relations, removals and page. What a map can't hold
- * yet — new kinds of relation, pictures, removing the atlas's own relations — is
- * named in `problems` instead.
+ * yet — pictures, removing the atlas's own relations — is
+ * named in `problems` instead. A relation of a type the vocabulary doesn't have
+ * carries its category, so the type is the map's own (Decision 75).
  */
 export function proposalChanges(map: PersonalMap, ...proposals: Proposal[]): { changes: MapChange[]; problems: string[] } {
   const problems: string[] = [];
@@ -147,9 +148,18 @@ export function proposalChanges(map: PersonalMap, ...proposals: Proposal[]): { c
     pages: proposals.flatMap((x) => x.pages ?? []),
     relationTypes: proposals.flatMap((x) => x.relationTypes ?? []),
   };
+  const categoryOf = new Map<string, string>();
+  for (const t of p.relationTypes) {
+    if ((categoryOf.get(t.type) ?? t.category) !== t.category)
+      problems.push(`“${t.type}” is in two broader kinds in the drafts saved together: give it the same one in each.`);
+    categoryOf.set(t.type, t.category);
+  }
   const changes: MapChange[] = [
     ...[...p.nodes, ...p.edits].map((n) => ({ kind: 'node' as const, id: n.id, body: strip(n) })),
-    ...p.edges.map((e) => ({ kind: 'edge' as const, id: e.id, body: e })),
+    ...p.edges.map((e) => {
+      const category = categoryOf.get(e.relationship);
+      return { kind: 'edge' as const, id: e.id, body: category ? { ...e, category } : e };
+    }),
   ];
   for (const id of p.removals) {
     if (own.has(id)) changes.push({ kind: 'edge', id, body: null });
@@ -159,8 +169,6 @@ export function proposalChanges(map: PersonalMap, ...proposals: Proposal[]): { c
     const depths = page.depths.filter((d) => d.trim());
     changes.push({ kind: 'page', id: page.concept, body: depths.length ? depths : null });
   }
-  if (p.relationTypes.length)
-    problems.push(`A map can’t add new kinds of relation yet (${p.relationTypes.map((t) => `“${t.type}”`).join(', ')}): choose one from the list.`);
   if ([...p.nodes, ...p.edits].some((n) => n.figures?.length)) problems.push('A map can’t hold pictures yet.');
   // A page the map never had, written empty, is no change.
   return { changes: changes.filter((c) => !(c.kind === 'page' && c.body === null && !map.pages?.[c.id])), problems: [...new Set(problems)] };

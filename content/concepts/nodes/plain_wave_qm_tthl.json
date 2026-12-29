@@ -1,7 +1,7 @@
 {
   "id": "plain_wave_qm_tthl",
   "label": "Plain wave (QM)",
-  "type": "formalism",
+  "type": "mathematical_object",
   "importance": 7,
   "generality": 6,
   "assumes": [

@@ -1,6 +1,6 @@
 {
   "id": "orthogonal_projection",
-  "type": "method",
+  "type": "mathematical_method",
   "label": "Orthogonal Projection",
   "importance": 4,
   "generality": 4,

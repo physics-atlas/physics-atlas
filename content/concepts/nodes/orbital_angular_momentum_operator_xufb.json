@@ -1,7 +1,7 @@
 {
   "id": "orbital_angular_momentum_operator_xufb",
   "label": "Orbital Angular Momentum Operator",
-  "type": "formalism",
+  "type": "mathematical_object",
   "importance": 7,
   "generality": 5,
   "attrs": {

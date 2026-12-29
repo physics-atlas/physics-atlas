@@ -1,85 +1,117 @@
-import { useCallback, useEffect, useState } from 'react';
-import { DEFAULT_MAP_FONT, MAP_FONTS } from '../graph/conceptLayout';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { mapFontFamily } from '../graph/conceptLayout';
 import type { MapFont } from '../graph/conceptLayout';
 
-// How the atlas pages read: the text size (Decision 66) and the font (Decision 67).
-// Both kept in this browser, like the theme.
+// How the whole site reads (Decision 77): font, text size, spacing and the light
+// theme's paper, set in the header's Reading menu and kept in this browser. One store,
+// because the menu, the pages and the map's canvas all follow it; the page's own
+// styles read it from <html> (App.css).
 
-const SIZE_KEY = 'physics-atlas-text-size';
-const FONT_KEY = 'physics-atlas-reading-font';
 export const TEXT_SIZE_MIN = 100;
 export const TEXT_SIZE_MAX = 200;
 export const TEXT_SIZE_STEP = 10;
 
-const clamp = (n: number) =>
-  Math.min(TEXT_SIZE_MAX, Math.max(TEXT_SIZE_MIN, Math.round(n / TEXT_SIZE_STEP) * TEXT_SIZE_STEP));
-
-/**
- * The fonts offered, each named as the reader sees it (src/assets/fonts/fonts.css).
- * The site's own font is Lexend (Decision 69), so it's the default here.
- */
-export const READING_FONTS = [
-  { key: 'default', label: 'Lexend (default)' },
+/** The fonts offered, each named as the reader sees it (src/assets/fonts/fonts.css); the map is laid out for each. */
+export const READING_FONTS: { key: MapFont; label: string }[] = [
+  { key: 'lexend', label: 'Lexend' },
   { key: 'opendyslexic', label: 'OpenDyslexic' },
   { key: 'open-sans', label: 'Open Sans' },
+];
+export const SPACINGS = [
+  { key: 'standard', label: 'Standard' },
+  { key: 'wide', label: 'Wide' },
+  { key: 'widest', label: 'Widest' },
 ] as const;
-export type ReadingFont = (typeof READING_FONTS)[number]['key'];
-const isFont = (v: string | null): v is ReadingFont => READING_FONTS.some((f) => f.key === v);
+/** `page` is App.css's --page for each: the canvas can't use CSS variables. */
+export const PAPERS = [
+  { key: 'cream', label: 'Cream', page: '#f8f1e0' },
+  { key: 'blue', label: 'Pale blue', page: '#e6eef8' },
+  { key: 'grey', label: 'Pale grey', page: '#ebebe8' },
+] as const;
 
-function read<T>(key: string, parse: (v: string | null) => T): T {
-  try {
-    return parse(localStorage.getItem(key));
-  } catch {
-    return parse(null);
-  }
+export type Spacing = (typeof SPACINGS)[number]['key'];
+export type Paper = (typeof PAPERS)[number]['key'];
+export interface Reading {
+  font: MapFont;
+  size: number;
+  spacing: Spacing;
+  paper: Paper;
 }
 
-function keep(key: string, value: string) {
+const KEYS: Record<keyof Reading, string> = {
+  font: 'physics-atlas-reading-font',
+  size: 'physics-atlas-text-size',
+  spacing: 'physics-atlas-spacing',
+  paper: 'physics-atlas-paper',
+};
+/** The map's font was a choice of its own before (Decision 69). */
+const OLD_MAP_FONT_KEY = 'physics-atlas-map-font';
+
+const oneOf = <K extends string>(options: readonly { key: K }[], value: string | null, fallback: K): K =>
+  options.find((o) => o.key === value)?.key ?? fallback;
+
+export const clampSize = (n: number) =>
+  Math.min(TEXT_SIZE_MAX, Math.max(TEXT_SIZE_MIN, Math.round(n / TEXT_SIZE_STEP) * TEXT_SIZE_STEP));
+
+/** The settings as stored; anything missing or unknown falls back to the default. */
+export function readingFrom(get: (key: string) => string | null): Reading {
+  return {
+    font: oneOf(READING_FONTS, get(KEYS.font), oneOf(READING_FONTS, get(OLD_MAP_FONT_KEY), 'lexend')),
+    size: clampSize(Number(get(KEYS.size)) || TEXT_SIZE_MIN),
+    spacing: oneOf(SPACINGS, get(KEYS.spacing), 'standard'),
+    paper: oneOf(PAPERS, get(KEYS.paper), 'cream'),
+  };
+}
+
+function apply(r: Reading) {
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement;
+  root.dataset.font = r.font;
+  root.dataset.spacing = r.spacing;
+  root.dataset.paper = r.paper;
+  root.style.setProperty('--page-text-scale', String(r.size / 100));
+}
+
+let current = readingFrom((key) => {
   try {
-    localStorage.setItem(key, value);
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+});
+apply(current);
+const listeners = new Set<() => void>();
+
+export function setReading(change: Partial<Reading>) {
+  current = { ...current, ...change };
+  apply(current);
+  try {
+    for (const key of Object.keys(change) as (keyof Reading)[]) localStorage.setItem(KEYS[key], String(current[key]));
+    if (change.font) localStorage.removeItem(OLD_MAP_FONT_KEY);
   } catch {
     // private mode / quota — the choice just won't persist
   }
+  listeners.forEach((l) => l());
 }
 
-export function useTextSize(): { size: number; setSize: (percent: number) => void } {
-  const [size, setState] = useState<number>(() => read(SIZE_KEY, (v) => (Number(v) ? clamp(Number(v)) : TEXT_SIZE_MIN)));
-  useEffect(() => {
-    document.documentElement.style.setProperty('--page-text-scale', String(size / 100));
-    keep(SIZE_KEY, String(size));
-  }, [size]);
-  const setSize = useCallback((percent: number) => setState(clamp(percent)), []);
-  return { size, setSize };
-}
-
-export function useReadingFont(): { font: ReadingFont; setFont: (font: ReadingFont) => void } {
-  // 'lexend' was its own choice before Lexend became the default.
-  const [font, setFont] = useState<ReadingFont>(() => read(FONT_KEY, (v) => (isFont(v) ? v : 'default')));
-  useEffect(() => keep(FONT_KEY, font), [font]);
-  return { font, setFont };
-}
-
-const MAP_FONT_KEY = 'physics-atlas-map-font';
-const isMapFont = (v: string | null): v is MapFont => MAP_FONTS.some((f) => f.key === v);
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => void listeners.delete(l);
+};
+export const useReading = (): Reading => useSyncExternalStore(subscribe, () => current);
 
 /**
- * The concept map's font (Decision 69), kept in this browser. The map is laid
- * out from glyph tables, so it needn't wait for the font; `loaded` turns true
- * once the font's file is in, and the map is drawn again in it.
+ * Whether the map's font file is in: the map is laid out from glyph tables, so it
+ * needn't wait for the font, and is drawn again in it once this turns true.
  */
-export function useMapFont(): { font: MapFont; setFont: (font: MapFont) => void; loaded: boolean } {
-  const [font, setFont] = useState<MapFont>(() => read(MAP_FONT_KEY, (v) => (isMapFont(v) ? v : DEFAULT_MAP_FONT)));
+export function useMapFontLoaded(font: MapFont): boolean {
   const [loaded, setLoaded] = useState<MapFont | null>(null);
   useEffect(() => {
-    keep(MAP_FONT_KEY, font);
     let live = true;
-    const family = MAP_FONTS.find((f) => f.key === font)!.label;
     const fonts = typeof document !== 'undefined' ? document.fonts : undefined;
-    // Every face the map draws in: concept names upright, relation names italic, and both
-    // bold when hovered or highlighted. A canvas never loads a face itself — it draws in
-    // the next font of the list instead — so each is loaded before the map redraws.
-    const faces = ['', 'italic ', 'bold ', 'italic bold '].map((style) => `${style}16px "${family}"`);
-    Promise.all(fonts ? faces.map((f) => fonts.load(f)) : [])
+    // Both faces the map draws in: relation names regular, concept names bold. A canvas
+    // never loads a face itself — it draws in the next font of the list instead.
+    Promise.all(fonts ? ['', 'bold '].map((style) => fonts.load(`${style}16px ${mapFontFamily(font)}`)) : [])
       .catch(() => undefined)
       .then(() => {
         if (live) setLoaded(font);
@@ -88,5 +120,5 @@ export function useMapFont(): { font: MapFont; setFont: (font: MapFont) => void;
       live = false;
     };
   }, [font]);
-  return { font, setFont, loaded: loaded === font };
+  return loaded === font;
 }

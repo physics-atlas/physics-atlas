@@ -7,12 +7,13 @@ import {
   NODE_TYPE_LABELS,
   RELATION_CATEGORIES,
   UNCHARACTERISED_TYPES,
+  isMathematical,
 } from '../data/types';
-import type { EdgeType, EquationVariable, GraphEdge, GraphNode, NodeType } from '../data/types';
+import type { EquationVariable, GraphEdge, GraphNode, NodeType } from '../data/types';
 import { figureUrl } from '../data/media';
 import vocabularyText from '../data/conceptVocabulary.json?raw';
 import { FIGURE_MAX_SIDE, FIGURE_TYPES, MAX_FIGURES } from '../community/figures';
-import { OTHER_RELATION, knownRelationType, relationWords } from '../community/relationTypes';
+import { OTHER_RELATION, knownRelationType, relationPhrase, relationWords } from '../community/relationTypes';
 import { prepareImage } from '../lib/prepareImage';
 import {
   EVIDENCE_LABELS,
@@ -25,6 +26,7 @@ import {
   exportFiles,
   isDraftRef,
   mapId,
+  mapRelationTypes,
   proposalId,
   proposalTitle,
   pullRequestText,
@@ -118,7 +120,7 @@ export interface MapSave {
   onSave: () => Promise<{ ok: true } | { ok: false; error: string; problems?: string[] }>;
 }
 
-const RELATION_TYPES = Object.keys(EDGE_SENTENCE_TEMPLATES) as EdgeType[];
+const RELATION_TYPES = Object.keys(EDGE_SENTENCE_TEMPLATES);
 const EVIDENCE_KINDS = Object.keys(EVIDENCE_LABELS) as EvidenceKind[];
 /**
  * A learning goal's importance and generality for each concept it's a goal of: no longer
@@ -267,11 +269,14 @@ export default function DraftEditor({
   );
   // The relations already in use between two kinds: on the atlas, and in the personal map being edited.
   const typesBetween = useMemo(() => relationTypesByKinds([atlasConcepts, ctx.confirmed]), [ctx.confirmed]);
+  // Every type on hand: the vocabulary's, then the ones this personal map added.
+  const allTypes = useMemo(() => [...RELATION_TYPES, ...mapRelationTypes(ctx).map((t) => t.type)], [ctx]);
+  const ownType = (raw: string) => allTypes.find((t) => t === relationPhrase(raw)) ?? null;
   /** What the picker offers: what the two kinds already use, the neutral "relates", and the relation's own type. */
-  const offeredTypes = (a: NodeType | '' | undefined, b: NodeType | '' | undefined, current: EdgeType | null) => {
-    if (!a || !b) return RELATION_TYPES;
+  const offeredTypes = (a: NodeType | '' | undefined, b: NodeType | '' | undefined, current: string | null) => {
+    if (!a || !b) return allTypes;
     const used = typesBetween(a, b);
-    return RELATION_TYPES.filter((t) => t === 'relates' || t === current || used.includes(t));
+    return allTypes.filter((t) => t === 'relates' || t === current || used.includes(t));
   };
   const original = draft.editOf ? index.byId.get(draft.editOf) : undefined;
   const existing = draft.editOf
@@ -554,13 +559,13 @@ export default function DraftEditor({
       </section>
 
       {/* The kind's optional details stay beside its required fields (Decision 52). */}
-      {(draft.type === 'equation' || draft.type === 'formalism' || draft.type === 'resource') && (
+      {(draft.type === 'equation' || isMathematical(draft.type) || draft.type === 'resource') && (
         <section className="rel-block draft-section" aria-labelledby={fieldId('h-more')}>
         <h3 className="block-heading" id={fieldId('h-more')}>
-          {draft.type === 'equation' ? 'The equation in detail' : draft.type === 'formalism' ? 'Formulas' : 'More about access'} <span className="draft-optional">optional</span>
+          {draft.type === 'equation' ? 'The equation in detail' : isMathematical(draft.type) ? 'Formulas' : 'More about access'} <span className="draft-optional">optional</span>
         </h3>
         {draft.type === 'equation' && <EquationFields part="optional" draft={draft} update={update} fieldId={fieldId} />}
-        {draft.type === 'formalism' && <FormulaFields draft={draft} update={update} fieldId={fieldId} />}
+        {isMathematical(draft.type) && <FormulaFields draft={draft} update={update} fieldId={fieldId} />}
         {draft.type === 'resource' && <ResourceFields part="optional" draft={draft} update={update} fieldId={fieldId} />}
       </section>
       )}
@@ -689,11 +694,11 @@ export default function DraftEditor({
             });
             const from = byId.get(edge.source)?.label ?? edge.source;
             const to = byId.get(edge.target)?.label ?? edge.target;
-            const type = normalizeRelationship(r.relationship) ?? 'relates';
+            const type = normalizeRelationship(r.relationship) ?? ownType(r.relationship) ?? 'relates';
             const kindOf = (x: string) => (x === own ? draft.type : byId.get(x)?.type);
             const rule = relationRule(kindOf(edge.source), kindOf(edge.target));
             const other = r.newCategory !== undefined;
-            const known = other ? knownRelationType(r.relationship) : null;
+            const known = other ? (knownRelationType(r.relationship) ?? ownType(r.relationship)) : null;
             const types = rule ? rule.types : offeredTypes(kindOf(edge.source), kindOf(edge.target), other ? null : type);
             const waitingOn = [edge.source, edge.target]
               .filter((x) => x !== own && !index.byId.has(x))
@@ -734,7 +739,7 @@ export default function DraftEditor({
                     <Field
                       id={fieldId(`rel-${r.key}-new`)}
                       label="The relation"
-                      hint={`How it reads between the two — “${from} … ${to}” — in lower case, e.g. “is a limit of”. Relations used elsewhere on the map are suggested as you type; a new one is proposed with this connection.`}
+                      hint={`How it reads between the two — “${from} … ${to}” — in lower case, e.g. “is a limit of”. Relations used elsewhere on the map are suggested as you type; a new one is ${mapSave ? 'added to this map' : 'proposed'} with this connection.`}
                     >
                       <input
                         id={fieldId(`rel-${r.key}-new`)}
@@ -746,13 +751,13 @@ export default function DraftEditor({
                         list={fieldId(`rel-${r.key}-known`)}
                       />
                       <datalist id={fieldId(`rel-${r.key}-known`)}>
-                        {RELATION_TYPES.filter((t) => !types.includes(t)).map((t) => (
+                        {allTypes.filter((t) => !types.includes(t)).map((t) => (
                           <option key={t} value={relationWords(t)} />
                         ))}
                       </datalist>
                     </Field>
                     <p className="draft-hint" role="status">
-                      {known && `“${relationWords(known)}” is already a relation on the atlas, so there's nothing more to fill in.`}
+                      {known && `“${relationWords(known)}” is already a relation, so there's nothing more to fill in.`}
                     </p>
                     {!known && (
                       <Field
@@ -1945,7 +1950,7 @@ function ResourceFields({
 /** How a kind of resource reads in the editor (conceptVocabulary.json "mediaTypes"). */
 const MEDIA_TYPE_NAMES: Record<string, string> = { text: 'Text', video: 'Video', quiz: 'Quiz', other: 'Other' };
 
-/** A mathematical formalism's formulas: how it works, each typeset, named and with its variables. */
+/** A mathematical object's or method's formulas: how it works, each typeset, named and with its variables. */
 function FormulaFields({
   draft,
   update,
@@ -1963,7 +1968,7 @@ function FormulaFields({
         Formulas <span className="draft-optional">optional</span>
       </legend>
       <p className="draft-hint">
-        Formulas and equations that show how the formalism works — a definition, a rule, a worked identity — each with
+        Formulas and equations that show how it works — a definition, a rule, a worked identity — each with
         its variables.
       </p>
       {draft.formulas.map((f, i) => (

@@ -16,7 +16,7 @@ import type {
   NodeType,
   ResourceAccess,
 } from '../data/types';
-import { UNCHARACTERISED_TYPES } from '../data/types';
+import { UNCHARACTERISED_TYPES, currentType, isMathematical } from '../data/types';
 import { FIGURE_MAX_BYTES, FIGURE_TYPES, MAX_FIGURES, figurePath, figureSlug } from './figures';
 import type { FigureExt, FigureUpload } from './figures';
 import { knownRelationType, relationPhrase, relationTypeProblems, withRelationTypes } from './relationTypes';
@@ -132,7 +132,7 @@ export interface Draft {
   equationPlain: string;
   variables: EquationVariable[];
   representations: DraftRepresentation[];
-  /** Mathematical formalisms: formulas that show how it works (name optional) */
+  /** Mathematical objects and methods: formulas that show how it works (name optional) */
   formulas: DraftRepresentation[];
   /** Educational resources: where it is, what kind it is, how long it takes (free text, a range fits) and who it works for */
   link: string;
@@ -316,7 +316,7 @@ export const proposalTitle = (d: Draft): string =>
 const clamp = (v: number, max: number) => Math.min(max, Math.max(1, Math.round(v)));
 const inRange = (v: number, max: number) => Number.isInteger(v) && v >= 1 && v <= max;
 const EQUATION_ONLY = ['equation', 'variables', 'conditions', 'representations'];
-const FORMALISM_ONLY = ['formulas'];
+const MATHEMATICAL_ONLY = ['formulas'];
 /** A resource's fields the form edits, and the ones it keeps (a curated rating) */
 const RESOURCE_EDITED = ['link', 'mediaType', 'mediaTypeOther', 'estimatedTime', 'readingTime', 'listeningTime', 'accessibility', 'access'];
 const RESOURCE_ONLY = ['rating', 'reviewCount'];
@@ -378,7 +378,7 @@ const cleanRepresentations = (rs: DraftRepresentation[]): EquationRepresentation
       ...(r.variables.length ? { variables: r.variables } : {}),
     }));
 
-/** A formalism's formulas as stored: the formula, its name and variables when given. */
+/** A mathematical concept's formulas as stored: the formula, its name and variables when given. */
 const cleanFormulas = (fs: DraftRepresentation[]) =>
   fs
     .map((f) => ({ name: f.name.trim(), equation: f.equation.trim(), plain: f.plain.trim(), variables: cleanVariables(f.variables) }))
@@ -428,7 +428,7 @@ export function draftNode(d: Draft, confirmed: ConceptGraph, id = conceptId(d)):
       ([k]) =>
         !['description', 'domain', 'equation', 'plain', 'variables', 'representations', 'formulas', ...RESOURCE_EDITED].includes(k) &&
         (type === 'equation' || !EQUATION_ONLY.includes(k)) &&
-        (type === 'formalism' || !FORMALISM_ONLY.includes(k)) &&
+        (isMathematical(type) || !MATHEMATICAL_ONLY.includes(k)) &&
         (type === 'resource' || !RESOURCE_ONLY.includes(k)),
     ),
   );
@@ -484,7 +484,7 @@ export function draftNode(d: Draft, confirmed: ConceptGraph, id = conceptId(d)):
           }
       : type === 'learning_goal'
         ? { description }
-        : type === 'formalism'
+        : isMathematical(type)
           ? (() => {
               const formulas = cleanFormulas(d.formulas);
               return { description, ...(formulas.length ? { formulas } : {}), ...kept, ...(domain ? { domain } : {}) };
@@ -660,12 +660,24 @@ export const pageFile = (concept: string, depth: number) => `content/pages/${con
 /** What an "Other…" relation is: a type the vocabulary has, when its words name one, or the new phrase. */
 const otherRelation = (raw: string) => knownRelationType(raw) ?? relationPhrase(raw);
 
-/** The relation types the draft's "Other…" relations add, each once. */
-export function draftRelationTypes(d: Draft): ProposedRelationType[] {
+/** The relation types a personal map has of its own: the ones its relations carry a category for. */
+export function mapRelationTypes(ctx: DraftContext): ProposedRelationType[] {
+  if (!ctx.personalMap) return [];
+  const own = new Map(
+    ctx.confirmed.edges.flatMap((e) => (e.category && !normalizeRelationship(e.relationship) ? [[e.relationship, e.category] as const] : [])),
+  );
+  return [...own].map(([type, category]) => ({ type, category })).sort((a, b) => a.type.localeCompare(b.type));
+}
+
+/** The relation types outside the vocabulary the draft's relations use, each once: "Other…" ones, and in a personal map its own. */
+export function draftRelationTypes(d: Draft, ctx: DraftContext): ProposedRelationType[] {
+  const own = new Map(mapRelationTypes(ctx).map((t) => [t.type, t.category]));
   const out = new Map<string, ProposedRelationType>();
-  for (const r of d.relations)
-    if (r.newCategory !== undefined && !knownRelationType(r.relationship) && relationPhrase(r.relationship) && !out.has(relationPhrase(r.relationship)))
-      out.set(relationPhrase(r.relationship), { type: relationPhrase(r.relationship), category: r.newCategory });
+  for (const r of d.relations) {
+    const type = relationPhrase(r.relationship);
+    const category = own.get(type) ?? r.newCategory;
+    if (type && category !== undefined && !knownRelationType(type) && !out.has(type)) out.set(type, { type, category });
+  }
   return [...out.values()];
 }
 
@@ -704,7 +716,7 @@ export function draftProposal(d: Draft, ctx: DraftContext): Proposal {
   const node = draftNode(d, ctx.confirmed, id);
   const deps = draftDependencies(d, ctx).map((x) => x.id);
   const page = draftPage(d, id);
-  const relationTypes = draftRelationTypes(d);
+  const relationTypes = draftRelationTypes(d, ctx);
   return {
     id: proposalId(d),
     title: proposalTitle(d),
@@ -811,7 +823,7 @@ export function draftProblems(d: Draft, ctx: DraftContext): DraftProblem[] {
         });
     });
   }
-  if (d.type === 'formalism')
+  if (isMathematical(d.type))
     d.formulas.forEach((f, index) => {
       if (!f.equation.trim() && (f.name.trim() || cleanVariables(f.variables).length))
         out.push({ field: 'formulas', index, message: `Write formula ${index + 1} in LaTeX.` });
@@ -892,6 +904,7 @@ export function draftProblems(d: Draft, ctx: DraftContext): DraftProblem[] {
   ]);
   const categories = RELATION_CATEGORIES.map((c) => c.key);
   const newTypes = new Map<string, string>();
+  const ownTypes = new Set(mapRelationTypes(ctx).map((t) => t.type));
   const kindOf = (ref: string): NodeType | '' | undefined =>
     ref === NEW_CONCEPT || ref === d.editOf
       ? d.type
@@ -912,7 +925,7 @@ export function draftProblems(d: Draft, ctx: DraftContext): DraftProblem[] {
         index,
         message: `Relation ${n} points at a concept that's no longer proposed — remove it.`,
       });
-    if (r.newCategory !== undefined && !knownRelationType(r.relationship)) {
+    if (r.newCategory !== undefined && !knownRelationType(r.relationship) && !ownTypes.has(relationPhrase(r.relationship))) {
       for (const message of relationTypeProblems({ type: r.relationship, category: r.newCategory }, Object.keys(EDGE_SENTENCE_TEMPLATES), categories))
         out.push({ field: 'relations', index, message: `Relation ${n}: ${message}` });
       const phrase = relationPhrase(r.relationship);
@@ -976,7 +989,7 @@ const formatEntity = (entity: unknown) => JSON.stringify(entity, null, 2) + '\n'
  */
 export function exportFiles(d: Draft, ctx: DraftContext, vocabulary?: string): ExportFile[] {
   const id = conceptId(d);
-  const relationTypes = draftRelationTypes(d);
+  const relationTypes = draftRelationTypes(d, ctx);
   return [
     { path: `content/concepts/nodes/${id}.json`, content: formatEntity(draftNode(d, ctx.confirmed, id)) },
     ...draftEdges(d, ctx).map((e) => ({ path: `content/concepts/edges/${e.id}.json`, content: formatEntity(e) })),
@@ -1067,7 +1080,7 @@ export function pullRequestText(d: Draft, ctx: DraftContext): string {
     '## Files',
     '',
     ...exportFiles(d, ctx).map((f) => `- \`${f.path}\``),
-    ...(draftRelationTypes(d).length ? [`- \`${VOCABULARY_FILE}\` — adds ${draftRelationTypes(d).map((t) => `“${t.type}”`).join(', ')}`] : []),
+    ...(draftRelationTypes(d, ctx).length ? [`- \`${VOCABULARY_FILE}\` — adds ${draftRelationTypes(d, ctx).map((t) => `“${t.type}”`).join(', ')}`] : []),
     ...removedFiles(d, ctx.confirmed).map((f) => `- Delete \`${f}\``),
     '',
     `Proposed by ${p.author.name}.`,
@@ -1137,7 +1150,8 @@ const isString = (v: unknown): v is string => typeof v === 'string';
  */
 export function parseDraft(raw: unknown): Draft | null {
   if (!raw || typeof raw !== 'object') return null;
-  const d = raw as Record<string, unknown>;
+  const d = { ...raw } as Record<string, unknown>;
+  if (isString(d.type)) d.type = currentType(d.type);
   if (![1, 2, 3].includes(d.version as number) || !isString(d.suffix) || !/^[a-z0-9]{4}$/.test(d.suffix)) return null;
   for (const key of ['label', 'description', 'equation', 'author', 'createdAt'] as const)
     if (!isString(d[key])) return null;
@@ -1277,6 +1291,7 @@ export function parseDraft(raw: unknown): Draft | null {
   void [_m, _c, _r, _k];
   return {
     ...stored,
+    type: d.type as Draft['type'],
     version: 3,
     equationPlain: text('equationPlain'),
     estimatedTime,

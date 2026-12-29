@@ -1,6 +1,6 @@
 # Authoring Guide — adding concepts & relations
 
-All content is the **concept graph**: concept-level nodes with 16 types and typed,
+All content is the **concept graph**: concept-level nodes with 19 types and typed,
 directional relations that read as sentences ("Einstein Field Equations leads to
 Newtonian Gravity"). It renders as the "Concept map" tab (`?mode=concepts`), and the
 "Community" tab (`?mode=community`) is where others propose additions and edits.
@@ -79,7 +79,7 @@ domain, add it to the list first, and `npm run validate` points out any typo.
 
 ## Node types
 
-The 17 types (key → what it means), from `src/data/conceptVocabulary.json`:
+The 19 types (key → what it means), from `src/data/conceptVocabulary.json`:
 
 | Type | Meaning |
 |---|---|
@@ -89,9 +89,10 @@ The 17 types (key → what it means), from `src/data/conceptVocabulary.json`:
 | `process` | Process/dynamics — a change or evolution over time or space (diffusion, radioactive decay). |
 | `model_regime` | Model — a simplified representation of a physical system or phenomenon that helps us understand or predict its behaviour (ideal gas, Bohr model, ΛCDM). The id stays `model_regime`; its name and definition are in conceptVocabulary.json. |
 | `theory` | Theory/framework — an organised body of concepts and principles (general relativity, quantum field theory). |
-| `formalism` | Mathematical formalism — the math machinery used (linear algebra, differential geometry). |
+| `mathematical_object` | Mathematical object — a function, operator, space, distribution or map (a wave function, a Hamiltonian, a vector space). |
+| `mathematical_method` | Mathematical method — a mathematical procedure, or a field of maths used as a toolkit (parallel transport, linear algebra). |
 | `equation` | Law/equation — a named equation, with its own attribute shape (below). |
-| `method` | Method/technique — a technique applied to get a result (parallel transport, orthogonal projection). |
+| `method` | Method/technique — a technique applied to get a result (free body diagrams, an N-body simulation). |
 | `experiment` | Experiment/evidence — an observation or apparatus (the 1919 eclipse expedition, RHIC). |
 | `dataset` | Data/dataset — recorded measurements or simulation output (CMB maps, a galaxy catalogue). |
 | `claim` | Claim/hypothesis — a proposition that can be tested (a dark-matter mass range is excluded). |
@@ -99,6 +100,7 @@ The 17 types (key → what it means), from `src/data/conceptVocabulary.json`:
 | `learning_goal` | Learning goal — a "can do X" outcome; a small, minimal node (no `domain`). |
 | `resource` | Educational resource — a text, video or quiz (no `domain`); proposable in the editor. |
 | `misconception` | Misconception — a common wrong idea, linked to the concept it's about. |
+| `other` | Other — belongs on the map but fits none of the kinds above; look for a closer one first. |
 | `fluff` | Fluff — meant for entertainment and shared suffering, mixed with useful physics information and advice. Only shown in **fun mode** (below). |
 
 ### Fluff and fun mode
@@ -150,7 +152,7 @@ it. Every type currently has one.
 | Type | Fields |
 |---|---|
 | Every type except `equation`, `learning_goal`, `resource` | `description` (required), `domain` (optional) |
-| `formalism` | `description`, `formulas` (optional: `{equation, name?, variables?}[]` — how the formalism works, LaTeX), `domain` (optional) |
+| `mathematical_object`, `mathematical_method` | `description`, `formulas` (optional: `{equation, name?, variables?}[]` — how it works, LaTeX), `domain` (optional) |
 | `equation` | `description`, `equation` (the main formula, LaTeX), `plain` (optional: what it says in plain words, no symbols), `variables` (`{symbol, meaning, plain?}[]`, symbols in LaTeX), `conditions` (`string[]`), `representations` (other forms, below), `domain` (optional) |
 | `learning_goal` | `description` only — **no `domain`** |
 | `resource` | `link` (http/https), `mediaType` (`mediaTypes` in conceptVocabulary.json: text, video, quiz, other — with `other`, say which kind in `mediaTypeOther`, e.g. `"podcast"`), how long it takes as text — `estimatedTime`, `readingTime`, `listeningTime` (at least one; a range fits: `"20–30 min"`), `access` (**required**, its access assessment — see [Access](#access--access-on-a-resource-decision-64) below), `accessibility` (optional, Markdown: anything about access the questions don't cover), `description` (optional: what it covers), `rating` (0–5) and `reviewCount` (integer) — both optional — **no `domain`** |
@@ -176,7 +178,7 @@ the same equation (for, say, `F = ma`) — each with a `name`, and optionally it
 ]
 ```
 
-`plain` — on the equation, a representation, a formalism's formula, or a variable — says it in
+`plain` — on the equation, a representation, a mathematical object's or method's formula, or a variable — says it in
 plain words for someone new to the notation. It's optional; the card shows "In plain words:
 not written yet" under an equation without one.
 
@@ -245,7 +247,7 @@ validator):
 | Physical system | `exhibits` | Phenomenon |
 | Model | `explains` / `predicts` | Phenomenon |
 | Model | `applies to` | Physical system |
-| Model | `uses` | Mathematical formalism |
+| Model | `uses` | Mathematical object or method |
 | Model | `expressed by` | Law/equation |
 | Model | `tested by` | Experiment |
 | Learning goal | `concerns` | any physics node |

@@ -152,6 +152,30 @@ describe('course goals and the editor saving into a map (Phase 2)', () => {
       removals: [atlasEdge],
       relationTypes: [{ type: 'is a sample of', category: 'other' }],
     });
-    expect(refused.problems).toHaveLength(3);
+    expect(refused.problems).toHaveLength(2);
+    const two = proposalChanges(
+      map(),
+      { ...base, nodes: [], edges: [], relationTypes: [{ type: 'is a sample of', category: 'dependence' }] },
+      { ...base, nodes: [], edges: [], relationTypes: [{ type: 'is a sample of', category: 'classification' }] },
+    );
+    expect(two.problems.join()).toContain('two broader kinds');
+  });
+
+  it('a relation type of its own needs a category, the same wherever it is used', () => {
+    const edge = (id: string, category?: string, relationship = 'is a sample of') => ({ id, source: 'goal', target: 'tangent_vector', relationship, ...(category ? { category } : {}) });
+    const problems = (...edges: ReturnType<typeof edge>[]) => mapProblems(map({ edges }), concepts);
+    expect(problems(edge('x1', 'dependence'), edge('x2', 'dependence'))).toEqual([]);
+    expect(problems(edge('x1')).join()).toContain('unknown relationship');
+    expect(problems(edge('x1', 'nonsense')).join()).toContain('Choose which kind');
+    expect(problems(edge('x1', 'dependence', 'Is <b>')).join()).toContain('unknown relationship');
+    expect(problems(edge('x1', 'dependence'), edge('x2', 'classification')).join()).toContain('two broader kinds');
+  });
+});
+
+describe('a kind that was renamed (Decision 76)', () => {
+  it('reads as its new name from a saved map', () => {
+    const body = { id: 'sample_space', label: 'Sample space', type: 'formalism', attrs: { description: 'Sample' } };
+    const map = mapFromItems({ id: 'm', title: 'Sample' }, [{ kind: 'node', id: body.id, body }]);
+    expect(map.nodes[0].type).toBe('mathematical_object');
   });
 });

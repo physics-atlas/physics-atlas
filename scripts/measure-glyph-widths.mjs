@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Measures the advance width of every character the map's names may use, in
-// each of the map's fonts (Decision 69: Lexend, OpenDyslexic), and writes
+// each of the map's fonts (Lexend, OpenDyslexic, Open Sans), and writes
 // src/graph/glyphWidths.json — the tables the concept layout sizes names with,
 // so it can run at build time without a browser (src/graph/conceptLayout.ts).
 // The fonts are the site's own files (src/assets/fonts). A character a font
@@ -36,28 +36,19 @@ const RANGES = [
 ];
 const chars = RANGES.flatMap(([a, b]) => Array.from({ length: b - a + 1 }, (_, i) => String.fromCodePoint(a + i)));
 
-// Each map font: its family and its faces (relation names are italic; Lexend
-// has no italic, so the browser slants the upright face — same widths).
+// Each map font: its family and its faces. Relation names are regular, concept names
+// bold; nothing on the map is italic (Decision 77).
+const face = (dir, sets) =>
+  ['400', '700'].flatMap((weight) => sets.map((set) => ({ file: `${dir}/${dir}-${set}-${weight}-normal.woff2`, weight })));
 const MAP_FONTS = {
-  lexend: {
-    family: 'Lexend',
-    faces: [
-      { file: 'lexend/lexend-latin-400-normal.woff2', style: 'normal' },
-      { file: 'lexend/lexend-latin-ext-400-normal.woff2', style: 'normal' },
-    ],
-  },
-  opendyslexic: {
-    family: 'OpenDyslexic',
-    faces: [
-      { file: 'opendyslexic/opendyslexic-latin-400-normal.woff2', style: 'normal' },
-      { file: 'opendyslexic/opendyslexic-latin-400-italic.woff2', style: 'italic' },
-    ],
-  },
+  lexend: { family: 'Lexend', faces: face('lexend', ['latin', 'latin-ext']) },
+  opendyslexic: { family: 'OpenDyslexic', faces: face('opendyslexic', ['latin']) },
+  'open-sans': { family: 'Open Sans', faces: face('open-sans', ['latin', 'latin-ext']) },
 };
 const fonts = Object.fromEntries(
   Object.entries(MAP_FONTS).map(([key, { family, faces }]) => [
     key,
-    { family, faces: faces.map((f) => ({ style: f.style, data: readFileSync(join(FONTS, f.file)).toString('base64') })) },
+    { family, faces: faces.map((f) => ({ weight: f.weight, data: readFileSync(join(FONTS, f.file)).toString('base64') })) },
   ]),
 );
 
@@ -69,23 +60,23 @@ const tables = await page.evaluate(
     const out = {};
     for (const [key, { family, faces }] of Object.entries(fonts)) {
       for (const f of faces) {
-        const face = new FontFace(family, `url(data:font/woff2;base64,${f.data})`, { style: f.style, weight: '400' });
+        const face = new FontFace(family, `url(data:font/woff2;base64,${f.data})`, { weight: f.weight });
         document.fonts.add(await face.load());
       }
       const STACKS = [`"${family}", system-ui, -apple-system, "Segoe UI", sans-serif`, `"${family}", Arial, sans-serif`];
-      const widths = (style) =>
+      const widths = (weight) =>
         Object.fromEntries(
           chars.map((c) => {
             const w = Math.max(
               ...STACKS.map((stack) => {
-                ctx.font = `${style} 1000px ${stack}`;
+                ctx.font = `${weight} 1000px ${stack}`;
                 return ctx.measureText(c).width;
               }),
             );
             return [c, Math.ceil(w)];
           }),
         );
-      out[key] = { em: 1000, normal: widths('normal'), italic: widths('italic') };
+      out[key] = { em: 1000, normal: widths('400'), bold: widths('700') };
     }
     return out;
   },

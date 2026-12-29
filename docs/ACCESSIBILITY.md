@@ -20,7 +20,7 @@ Every new UI element has to meet the rules below. The reviewer agent checks them
 | Every visual encoding has a text equivalent | Node colour → type name in the label, legend and card; size → generality and "zoom in for more" → importance, both explained in the legend and in the editor's field hints; silver/gold direction → "From this concept" / "Into this concept" in the card's text; proposal status → dashed / double outline **plus** "Proposed · ✓2 ✗0 ?1" / "⚑ Contested" in the label, card, list and legend; the editor's glows → "Draft · not submitted", "＋ Connect?" and "≈ Similar name" in the labels, repeated as lists in the editor |
 | The graph has a non-visual equivalent | **All concepts as a list** panel; every relation as a full sentence ("Zel'dovich approximation approximates Structure Formation under the assumption of linear potential.") in the card |
 | Vocabulary is defined where it's used | Clicking a type in the legend opens its definition, examples and "not to be confused with" notes |
-| The display can be adjusted | Light/dark theme; **Reduce motion**; **Show all concepts** (turns off zoom level of detail); browser zoom up to 400% |
+| The display can be adjusted | **Reading** (header): background (cream, pale blue, pale grey, dark), font, spacing and text size, for the whole site; light/dark follows the device until chosen; **Reduce motion**; **Show all concepts** (turns off zoom level of detail); browser zoom up to 400% |
 | Information comes in layers | Zoom level of detail shows landmarks first and reveals more specific concepts the closer you look (importance is a depth: each 8 points lower, twice as close); **Show all concepts** turns the depth off; the card opens with a description and leaves the full relation list collapsed |
 
 ### Multiple means of action and expression (the "how")
@@ -53,27 +53,34 @@ Every new UI element has to meet the rules below. The reviewer agent checks them
 
   | Token | Dark (page / panel) | Light (page / white) |
   |---|---|---|
-  | `--ink-2` | 15.15 / 13.75 | 10.42 / 11.36 |
-  | `--muted` | 13.50 / 12.26 | 8.75 / 9.55 |
-  | `--gold` | 10.46 / 9.50 | 4.87 / 5.31 |
-  | `--silver` | 13.48 / 12.24 | 4.97 / 5.42 |
-  | `--terra-ink` (text) | 9.39 / 8.76; 7.09 on `--terra-soft` | 6.62 white / 6.12 panel; 5.27 on `--terra-soft` |
-  | `--terra` (borders, marks) | — / 6.18 | — / 4.11 |
+  | `--ink-2` | 15.15 / 13.75 | ≥ 7 on every paper |
+  | `--muted`, `--accent-ink` (links) | ≥ 8.7 | ≥ 7 on every paper |
+  | `--gold` | 10.46 / 9.50 | ≥ 4.5 on every paper |
+  | `--silver` | 13.48 / 12.24 | ≥ 4.5 on every paper |
+  | `--terra-ink` (text) | 9.39 / 8.76; 7.09 on `--terra-soft` | ≥ 4.5 on every paper |
+
+  The light values are held by `scripts/papers.test.mjs`, for each paper of the Reading menu.
 
   Terracotta (Decision 48) is decoration: section titles, side borders, the active tab's
   underline. It never carries meaning on its own — the words and the blue states do.
 
+- **Dyslexia-friendly text** (the British Dyslexia Association's style guide, Decision 77):
+  no italics and no block capitals, in the interface or on the map (bold is the emphasis;
+  mathematical notation keeps its own letterforms); dark text on cream or a pale tint, never
+  white; one flat, opaque colour behind text; line height 1.5 or more; 60–70 characters a
+  line (`58ch` in Lexend); left-aligned. Links in running text stay underlined, against
+  the guide, so that colour isn't their only cue.
 - **No grey text for de-emphasis.** `--ink-2` and `--muted` are high-contrast
-  (≥ 8.7:1). Secondary text is marked by typography, using the shared rules
+  (≥ 7:1). Secondary text is marked by typography, using the shared rules
   under "secondary text" in `App.css`:
 
   | Meaning | Cue |
   |---|---|
-  | Label / metadata (section headings, a card's type line) | uppercase + letter-spacing + semibold |
+  | Label / metadata (section headings, a card's type line) | semibold |
   | Count | outlined pill |
-  | Note, hint, empty state, secondary context ("via …", "— parent topic") | italic |
+  | Note, hint, empty state, secondary context ("via …", "— parent topic") | plain text, in its own place and words |
   | Done / learned | strikethrough, beside the ticked checkbox or ✓ |
-  | Relation name on the map | italic on a background plate (concept names are upright) |
+  | Relation name on the map | regular weight on a background plate (concept names are bold) |
   | Big concept's name (generality 6+) | inside its circle, on a plate (surface colour, 78%) so it reads over the type colour |
   | Zoomed past a concept | its circle fades to a faint outline; the concept is still in the list, search and cards |
   | Proposed concept / changes requested | dashed / double outline + the status and its GitHub review in words in its label ("Proposed · ✓2 approvals · 1 comment", "⚑ Changes requested · …"); never a status colour |
@@ -82,15 +89,16 @@ Every new UI element has to meet the rules below. The reviewer agent checks them
   | Edit (yours / someone else's) | dashed glowing outline + "✎ Editing · draft" / dashed ink outline + "✎ Edit proposed · ✓…" on the confirmed concept |
   | Removal proposed | dotted line + "(removal proposed)" / "(your draft removes this)" on it; in lists, struck through + "removal proposed" or "Removes:" |
   | Not accepted yet / depends on | "(not accepted yet)" in suggestions; "Depends on … — if it's rejected, this relation is dropped" under the relation |
-  | Optional field | the word *optional*, in italic, after the label |
-  | Placeholder | italic |
+  | Optional field | the word "optional", in regular weight, after the label |
+  | Placeholder | `--muted` |
 
   Add a new secondary element to the matching group instead of picking a dimmer
   colour.
 - **Colour never carries meaning alone** — pair it with text, a glyph, a shape, a
   pattern (dashed = optional) or position. Links in running text are underlined.
-- **Minimum text size 12px** in the UI; canvas labels drop out below 9px on screen
-  instead of rendering unreadably small.
+- **Minimum text size 14px** in the UI, 16px for reading text. On the map a concept's name
+  is never written smaller than 14px on screen, nor a relation's below 12px: with no room, it
+  waits until you zoom in (`src/graph/mapNames.ts`).
 - **Images and canvases have a text alternative.** The graph canvas is
   `role="img"` with a name that points to the keyboard route; decorative layers
   (the nebulae) are `aria-hidden`.
@@ -167,9 +175,9 @@ long reading needs:
   scrolled to it without moving the Tab starting point.
 - **Views and filters:** the view is a radio group (Contents / Neighbours / By kind); the
   filters are a name box and checkboxes in fieldsets; how many concepts match is announced
-  in a polite status. While filtering, a section shown only for what's under it is italic and
+  in a polite status. While filtering, a section shown only for what's under it
   says so to screen readers.
-- **Reading:** a 72-character column, 16px text, line height 1.6, links underlined, opaque
+- **Reading:** a column of 60–70 characters, 16px text, line height 1.6 (more in the Reading menu), links underlined, opaque
   surfaces; relation details fold out with `details`. Reflows to 320px with no sideways
   scrolling; on a phone the contents are a drawer behind a "Contents" button
   (`aria-expanded`), and Escape folds it back to the button.
@@ -201,7 +209,7 @@ long reading needs:
 
 - **Described:** every picture's description (`alt`) is required — by the editor, the
   proposal checks and the validator — and is read out in its place; the caption and the
-  credit are text under it (`figcaption`), the credit in italics, not a dimmer colour.
+  credit are text under it (`figcaption`), the credit in words, not a dimmer colour.
 - **In the editor:** "Add a picture…" is a real button (the file input it opens is hidden);
   focus moves to describing the new picture; its preview has an empty `alt`, as the
   description is being written beside it.
@@ -246,7 +254,7 @@ long reading needs:
 - **The ghost can't be moved by keyboard.** By design: its position is a sketch,
   not data, and the keyboard route gets the same help another way (the ghost follows
   what's connected, and suggestions come from those concepts' neighbours).
-- **Type colours are not CVD-safe pairwise.** Sixteen types in one hue family per
+- **Type colours are not CVD-safe pairwise.** Eighteen types in one hue family per
   group (Decision 29) leave some cross-family pairs close under deuteranopia or
   protanopia. The type is always also in words — the label, the legend and the card —
   and `typeColors.test.ts` keeps every fill at ≥ 3:1 on both surfaces.

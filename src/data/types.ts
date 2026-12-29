@@ -2,11 +2,16 @@ import vocab from './conceptVocabulary.json';
 
 /**
  * The concept graph (`src/data/concepts.json`, compiled from content/concepts/**):
- * concept-level nodes with 16 types and typed, directional edges that read as
+ * concept-level nodes with 19 types and typed, directional edges that read as
  * sentences. See docs/AUTHORING.md and docs/DESIGN-DECISIONS.md Decision 12.
  */
 export const NODE_TYPE_LABELS = vocab.nodeTypes;
 export type NodeType = keyof typeof NODE_TYPE_LABELS;
+
+/** Kinds that were renamed, as saved drafts and personal maps may still have them (Decision 76). */
+const FORMER_TYPES: Record<string, NodeType> = { formalism: 'mathematical_object' };
+/** A stored kind as it's called now. */
+export const currentType = (type: string): string => (Object.hasOwn(FORMER_TYPES, type) ? FORMER_TYPES[type] : type);
 
 /** What a node type means — shown when a type is clicked in the legend. */
 export interface NodeTypeDefinition {
@@ -55,6 +60,10 @@ const CATEGORY_OF = new Map(RELATION_CATEGORIES.flatMap((c) => c.types.map((t) =
 export const relationCategory = (type: string): RelationCategory =>
   CATEGORY_OF.get(type) ?? RELATION_CATEGORIES.find((c) => c.key === 'association')!;
 
+/** An edge's category: its type's, or the one a personal map's own type carries. */
+export const edgeCategory = (type: string, edge: GraphEdge): RelationCategory =>
+  CATEGORY_OF.get(type) ?? RELATION_CATEGORIES.find((c) => c.key === edge.category) ?? relationCategory(type);
+
 interface ConceptAttrs {
   description: string;
   domain?: string;
@@ -95,7 +104,7 @@ export interface EquationAttrs {
   domain?: string;
 }
 
-/** A formula that shows how a mathematical formalism works — typeset on its card. */
+/** A formula that shows how a mathematical object or method works — typeset on its card. */
 export interface Formula {
   /** What it shows: "A vector in a basis" */
   name?: string;
@@ -106,8 +115,8 @@ export interface Formula {
   variables?: EquationVariable[];
 }
 
-export interface FormalismAttrs extends ConceptAttrs {
-  /** Formulas and equations that show how the formalism works, each with its variables */
+export interface MathematicalAttrs extends ConceptAttrs {
+  /** Formulas and equations that show how it works, each with its variables */
   formulas?: Formula[];
 }
 
@@ -205,6 +214,10 @@ export interface MathExpression {
  */
 export const UNCHARACTERISED_TYPES: readonly NodeType[] = ['learning_goal', 'resource', 'fluff'];
 
+/** The kinds that may carry formulas (attrs.formulas). */
+export type MathematicalType = 'mathematical_object' | 'mathematical_method';
+export const isMathematical = (type: string): type is MathematicalType => type === 'mathematical_object' || type === 'mathematical_method';
+
 /** A picture of a concept: content/media/<file>, described for people who can't see it. */
 export interface Figure {
   /** "<concept-id>/<name>.<png|jpg|webp|gif>", under content/media/ */
@@ -233,11 +246,11 @@ export interface Assumption {
 
 export type GraphNode =
   | (GraphNodeBase & {
-      type: Exclude<NodeType, 'equation' | 'formalism' | 'learning_goal' | 'resource'>;
+      type: Exclude<NodeType, 'equation' | MathematicalType | 'learning_goal' | 'resource'>;
       attrs: ConceptAttrs;
     })
   | (GraphNodeBase & { type: 'equation'; attrs: EquationAttrs })
-  | (GraphNodeBase & { type: 'formalism'; attrs: FormalismAttrs })
+  | (GraphNodeBase & { type: MathematicalType; attrs: MathematicalAttrs })
   | (GraphNodeBase & { type: 'learning_goal'; attrs: LearningGoalAttrs })
   | (GraphNodeBase & { type: 'resource'; attrs: ResourceAttrs });
 
@@ -247,6 +260,8 @@ export interface GraphEdge {
   target: string;
   /** Verbatim as authored; the resolved EdgeType comes from normalizeRelationship() */
   relationship: string;
+  /** Only in a personal map, on a relation type the vocabulary doesn't have: the key of its RelationCategory */
+  category?: string;
   /** How the two concepts connect, in a few sentences (Markdown + LaTeX) — on the relation's card */
   description?: string;
   /** A derivation of one from the other (Markdown + LaTeX, `$$…$$` for display maths) */

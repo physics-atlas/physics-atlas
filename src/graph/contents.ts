@@ -4,9 +4,9 @@
 // along the map's relations — the kinds that nest one topic in another
 // (classification, description, derivation) as one step, any other kind as
 // two. Reading order walks that tree depth-first. Pure: no React, no DOM.
-import { relationCategory } from '../data/types';
+import { edgeCategory, RELATION_CATEGORIES } from '../data/types';
 import type { GraphEdge, GraphNode, NodeType } from '../data/types';
-import { assumptionsOf, effectiveGenerality, effectiveImportance, GENERALITY_MAX, normalizeRelationship } from './concepts';
+import { assumptionsOf, effectiveGenerality, effectiveImportance, GENERALITY_MAX, edgeTypeOf } from './concepts';
 import type { ConceptIndex } from './concepts';
 import { TYPE_GROUPS } from './typeColors';
 
@@ -58,10 +58,7 @@ function contentsLinks(index: ConceptIndex): Map<string, Map<string, number>> {
     for (const [x, y] of [[a, b], [b, a]]) links.get(x)!.set(y, Math.min(cost, links.get(x)!.get(y) ?? Infinity));
   };
   for (const edges of index.outgoing.values())
-    for (const e of edges) {
-      const type = normalizeRelationship(e.relationship) ?? e.relationship.trim();
-      link(e.source, e.target, relationCategory(type).nests ? 1 : LOOSE_STEP);
-    }
+    for (const e of edges) link(e.source, e.target, edgeCategory(edgeTypeOf(e), e).nests ? 1 : LOOSE_STEP);
   for (const id of index.byId.keys()) for (const a of assumptionsOf(id, index).assumes) if (a.node) link(id, a.node.id, LOOSE_STEP);
   return links;
 }
@@ -230,7 +227,7 @@ export interface NeighbourItem {
 export function neighbourGroups(id: string, index: ConceptIndex, f: PageFilter) {
   const item = (edge: GraphEdge, otherId: string): NeighbourItem | null => {
     const other = index.byId.get(otherId);
-    const relation = normalizeRelationship(edge.relationship) ?? edge.relationship.trim();
+    const relation = edgeTypeOf(edge);
     if (!other || !matchesFilter(other, f) || !f.relations.has(relation)) return null;
     return { edge, other, relation };
   };
@@ -250,7 +247,17 @@ export function neighbourGroups(id: string, index: ConceptIndex, f: PageFilter) 
 
 /** The relation types present in the graph, A→Z — the choices of the relation filter. */
 export function relationTypes(edges: GraphEdge[]): string[] {
-  return [...new Set(edges.map((e) => normalizeRelationship(e.relationship) ?? e.relationship.trim()))].sort();
+  return [...new Set(edges.map(edgeTypeOf))].sort();
+}
+
+/** The same types by broader kind, as the relation filter groups them: the vocabulary's order, then a map's own types. */
+export function relationTypeGroups(edges: GraphEdge[]): { key: string; label: string; types: string[] }[] {
+  const categoryOf = new Map(edges.map((e) => [edgeTypeOf(e), edgeCategory(edgeTypeOf(e), e).key]));
+  return RELATION_CATEGORIES.map((c) => ({
+    key: c.key,
+    label: c.label,
+    types: [...c.types.filter((t) => categoryOf.has(t)), ...[...categoryOf.keys()].filter((t) => categoryOf.get(t) === c.key && !c.types.includes(t)).sort()],
+  })).filter((g) => g.types.length > 0);
 }
 
 /** The by-type view: type groups → types → concepts A→Z, filtered. Empty types are left out. */

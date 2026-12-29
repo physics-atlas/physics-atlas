@@ -1,3 +1,4 @@
+import { currentType } from '../data/types';
 import type { GraphEdge, GraphNode } from '../data/types';
 import type { CourseGoal, PersonalMap } from './map';
 
@@ -66,7 +67,10 @@ export function mapFromItems(meta: { id: string; title: string; description?: st
   if (meta.description) map.description = meta.description;
   const sorted = [...items].sort((a, b) => a.id.localeCompare(b.id));
   for (const it of sorted) {
-    if (it.kind === 'node') map.nodes.push(it.body as GraphNode);
+    if (it.kind === 'node') {
+      const node = it.body as GraphNode;
+      map.nodes.push({ ...node, type: currentType(node.type) } as GraphNode);
+    }
     else if (it.kind === 'edge') map.edges.push(it.body as GraphEdge);
     else if (it.kind === 'ref') map.refs.push(it.id);
     else if (it.kind === 'goal') (map.courseGoals ??= []).push(it.body as CourseGoal);

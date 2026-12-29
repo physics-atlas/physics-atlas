@@ -172,8 +172,12 @@ export default function FeedbackView({ from }: { from: string | null }) {
               </div>
             )}
 
-            <fieldset className="feedback-kinds" aria-describedby={describedBy('kind')}>
+            <fieldset className="feedback-kinds" aria-describedby={describedBy('kind', id('kind-hint'))}>
               <legend className="draft-label">What is it about?</legend>
+              <p className="draft-hint" id={id('kind-hint')}>
+                Several things to tell us? If they don't belong in the same category, please send each one separately, so
+                everything stays organized.
+              </p>
               {(Object.keys(FEEDBACK_KINDS) as FeedbackKind[]).map((k, i) => (
                 <label key={k} className="draft-check">
                   <input

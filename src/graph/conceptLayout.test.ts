@@ -69,23 +69,23 @@ describe('relationLabelBox', () => {
     expect(lines(long, font)).toBeGreaterThan(1);
     expect(lines(long, font)).toBeLessThanOrEqual(RELATION_MAX_LINES);
     // Wrapped, it runs much shorter along its line than written out.
-    expect(long.length).toBeLessThan(glyphMeasure('is a sample relation name long enough to need several lines to fit', font, true) / 2);
+    expect(long.length).toBeLessThan(glyphMeasure('is a sample relation name long enough to need several lines to fit', font, false) / 2);
   });
   it('wraps at a width that holds the words at any size, and never splits a status line', () => {
-    expect(relationWrapEm('uses', glyphMeasure)).toBeCloseTo(glyphMeasure('uses', 1, true));
+    expect(relationWrapEm('uses', glyphMeasure)).toBeCloseTo(glyphMeasure('uses', 1, false));
     const name = 'a sample relation name that wraps over several lines';
     const wrap = relationWrapEm(`${name}\nproposed`, glyphMeasure);
     expect(wrappedLineCount(name, 10, wrap * 10, glyphMeasure)).toBeLessThanOrEqual(RELATION_MAX_LINES);
-    expect(wrap * 10).toBeGreaterThanOrEqual(glyphMeasure('proposed', 10, true));
+    expect(wrap * 10).toBeGreaterThanOrEqual(glyphMeasure('proposed', 10, false));
     // A single long word is never broken.
-    expect(relationWrapEm('Sampleveryverylongunbrokenname', glyphMeasure)).toBeCloseTo(glyphMeasure('Sampleveryverylongunbrokenname', 1, true));
+    expect(relationWrapEm('Sampleveryverylongunbrokenname', glyphMeasure)).toBeCloseTo(glyphMeasure('Sampleveryverylongunbrokenname', 1, false));
   });
 });
 
 describe('the map fonts', () => {
   it('measures each in its own glyph table: OpenDyslexic takes more room, so its layout does too', () => {
     const text = 'Sample relation name';
-    expect(glyphMeasureFor('opendyslexic')(text, 14, true)).toBeGreaterThan(1.2 * glyphMeasureFor('lexend')(text, 14, true));
+    expect(glyphMeasureFor('opendyslexic')(text, 14, false)).toBeGreaterThan(1.2 * glyphMeasureFor('lexend')(text, 14, false));
     const sample = graph(
       [concept('a', { label: 'Sample a' }), concept('b', { label: 'Sample b' })],
       [['a', 'b', 'is a sample relation for']],

@@ -53,7 +53,7 @@ export default function EquationView({ attrs }: { attrs: EquationAttrs }) {
   );
 }
 
-/** A mathematical formalism's formulas — how it works — each typeset, named and with its variables. */
+/** A mathematical object's or method's formulas — how it works — each typeset, named and with its variables. */
 export function FormulaView({ formulas }: { formulas: Formula[] }) {
   return (
     <section className="rel-block concept-equation">

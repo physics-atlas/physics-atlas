@@ -1,6 +1,6 @@
 {
   "id": "kinetic_theory",
-  "type": "formalism",
+  "type": "theory",
   "label": "Kinetic theory",
   "importance": 6,
   "generality": 6,

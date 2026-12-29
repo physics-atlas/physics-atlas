@@ -149,7 +149,8 @@ function relationRuleProblem(type, source, target) {
 
 const ALLOWED_ATTRS = {
   equation: ['description', 'equation', 'plain', 'variables', 'conditions', 'representations', 'domain'],
-  formalism: ['description', 'formulas', 'domain'],
+  mathematical_object: ['description', 'formulas', 'domain'],
+  mathematical_method: ['description', 'formulas', 'domain'],
   learning_goal: ['description'],
   resource: ['description', 'link', 'mediaType', 'mediaTypeOther', 'estimatedTime', 'readingTime', 'listeningTime', 'accessibility', 'access', 'rating', 'reviewCount'],
 };
@@ -239,7 +240,7 @@ function checkNodeAttrs(where, node) {
       });
   }
 
-  if (node.type === 'formalism' && attrs.formulas !== undefined) {
+  if (['mathematical_object', 'mathematical_method'].includes(node.type) && attrs.formulas !== undefined) {
     if (!Array.isArray(attrs.formulas)) errors.push(`${where}: attrs.formulas must be an array`);
     else
       attrs.formulas.forEach((f, i) => {

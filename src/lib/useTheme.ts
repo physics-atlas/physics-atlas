@@ -3,27 +3,37 @@ import { useCallback, useEffect, useState } from 'react';
 export type Theme = 'dark' | 'light';
 
 const STORAGE_KEY = 'physics-atlas-theme';
+const PREFERS_DARK = '(prefers-color-scheme: dark)';
 
-export function useTheme(): { theme: Theme; toggle: () => void } {
-  const [theme, setTheme] = useState<Theme>(() => {
-    try {
-      return localStorage.getItem(STORAGE_KEY) === 'light' ? 'light' : 'dark';
-    } catch {
-      return 'dark';
-    }
-  });
+function stored(): Theme | null {
+  try {
+    const v = localStorage.getItem(STORAGE_KEY);
+    return v === 'light' || v === 'dark' ? v : null;
+  } catch {
+    return null;
+  }
+}
 
-  // Persist only; applying the attribute is the caller's job, so it can force
-  // a per-view override (e.g. the home hero stays dark regardless of choice).
+/** Follows the device's light/dark setting until the reader picks one here (Decision 77). */
+export function useTheme(): { theme: Theme; setTheme: (theme: Theme) => void } {
+  const [chosen, setChosen] = useState<Theme | null>(stored);
+  const [device, setDevice] = useState<Theme>(() => (window.matchMedia(PREFERS_DARK).matches ? 'dark' : 'light'));
+
   useEffect(() => {
+    const query = window.matchMedia(PREFERS_DARK);
+    const follow = () => setDevice(query.matches ? 'dark' : 'light');
+    query.addEventListener('change', follow);
+    return () => query.removeEventListener('change', follow);
+  }, []);
+
+  const setTheme = useCallback((theme: Theme) => {
+    setChosen(theme);
     try {
       localStorage.setItem(STORAGE_KEY, theme);
     } catch {
       // private mode / quota — theme just won't persist
     }
-  }, [theme]);
+  }, []);
 
-  const toggle = useCallback(() => setTheme((t) => (t === 'dark' ? 'light' : 'dark')), []);
-
-  return { theme, toggle };
+  return { theme: chosen ?? device, setTheme };
 }

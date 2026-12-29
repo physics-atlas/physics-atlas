@@ -9,6 +9,7 @@ import { splitFluff } from './graph/concepts';
 import { TYPE_COLORS } from './graph/typeColors';
 import { useProgress } from './lib/useProgress';
 import { useTheme } from './lib/useTheme';
+import ReadingMenu from './components/ReadingMenu';
 import { useMotion } from './lib/motion';
 import { hrefOf, isPlainClick, refFromSearch, relationHref, shareFromHash, shareKey, shareToken } from './lib/pageLinks';
 import type { PageRef } from './lib/pageLinks';
@@ -255,7 +256,7 @@ export default function App() {
     return () => window.clearTimeout(t);
   }, [mode]);
   const progress = useProgress();
-  const { theme, toggle: toggleTheme } = useTheme();
+  const { theme, setTheme } = useTheme();
   const motion = useMotion();
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -280,7 +281,7 @@ export default function App() {
   const themeButton = (
     <button
       className="theme-toggle"
-      onClick={toggleTheme}
+      onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
       aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
       title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
     >
@@ -670,6 +671,7 @@ export default function App() {
               </a>
             ))}
           <div className="header-settings" role="group" aria-label="Display settings">
+            <ReadingMenu theme={theme} onTheme={setTheme} />
             {motionButton}
             {themeButton}
           </div>
