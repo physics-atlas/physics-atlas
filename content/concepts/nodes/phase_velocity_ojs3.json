@@ -1,0 +1,23 @@
+{
+  "id": "phase_velocity_ojs3",
+  "label": "Phase velocity",
+  "type": "property",
+  "importance": 3,
+  "generality": 4,
+  "tags": {
+    "semantic": [
+      "Kinematic"
+    ],
+    "representation": [
+      "Scalar"
+    ]
+  },
+  "expressions": [
+    {
+      "tex": "\\nu_{phase} = \\frac{\\omega}{k}"
+    }
+  ],
+  "attrs": {
+    "description": "The velocity at which a point on a plain wave \n(like a crest) travels. Increases with the frequency and decreases with the wavelength."
+  }
+}
