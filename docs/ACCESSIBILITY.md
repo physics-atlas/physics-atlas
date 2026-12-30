@@ -80,7 +80,7 @@ Every new UI element has to meet the rules below. The reviewer agent checks them
   | Count | outlined pill |
   | Note, hint, empty state, secondary context ("via …", "— parent topic") | plain text, in its own place and words |
   | Done / learned | strikethrough, beside the ticked checkbox or ✓ |
-  | Relation name on the map | regular weight on a background plate (the most important concepts' names are bold and larger) |
+  | Relation name on the map | regular weight on a background plate (concept names are regular too, larger for more important concepts) |
   | Big concept's name (generality 6+) | inside its circle, on a plate (surface colour, 78%) so it reads over the type colour |
   | Zoomed past a concept | its circle fades to a faint outline; the concept is still in the list, search and cards |
   | Proposed concept / changes requested | dashed / double outline + the status and its GitHub review in words in its label ("Proposed · ✓2 approvals · 1 comment", "⚑ Changes requested · …"); never a status colour |

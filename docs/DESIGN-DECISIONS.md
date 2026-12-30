@@ -813,7 +813,7 @@ Requested after the map lagged on a weaker laptop, and Decision 77 made every zo
 | Drawing | At rest everything is drawn directly, so it's sharp; while the map moves, Cytoscape's stored images of each element are used. Its whole-layer images stay off: they made the start of a zoom slower. |
 | Measured | Median frame with the processor slowed 4×: zooming about 450 → 14 ms, sliding about 30 → 14 ms. The first few frames of a movement are slower while the images are made. |
 | Kept so | The browser test fails if anything is resized while the map moves, or a frame is slow at a quarter of the speed. |
-| Names | Zoomed out, 14px up to importance 5, then up to 20px at 10; bold from 9 (it was all bold, all 14px). A name with no room at its size is written at 14px before it's left out. |
+| Names | Zoomed out, 14px up to importance 5, then up to 20px at 10 (it was all 14px). Regular weight, not bold: bold didn't make them easier to read, and the style guide asks for it only as emphasis. Size says importance; a relation's name is told apart by running along its line on a plate, and turns bold when highlighted. The layout still measures concept names in bold, so no concept moved. A name with no room at its size is written at 14px before it's left out. |
 | Inside the circle | A big concept's name is written inside its circle, under a smaller glyph, wherever it fits at 14px or more; else beside it. |
 | Unchanged | Which concepts show at which zoom. Considered: opening with importance 9 and 10 only (21 concepts instead of 42) — for Sophie to decide. |
 
@@ -825,7 +825,7 @@ Requested after checking the site against the British Dyslexia Association's sty
 |---|---|
 | Light theme | Dark ink on cream instead of near-white; panels are opaque in both themes and light has no nebulae, so nothing shows through behind text. Links reach 7:1. Circles are filled lighter and names on them have no outline. |
 | Type | No italics, no block capitals; 14px at least, 16px for reading; about 70 characters a line. |
-| Map names | Concepts bold (since Decision 78 only the most important), relations regular: that replaces upright/italic (Decision 69). Both layouts were redone from regular and bold glyph tables. |
+| Map names | Concepts bold (regular since Decision 78), relations regular: that replaced upright/italic (Decision 69). Both layouts were redone from regular and bold glyph tables. |
 | Zoomed out | Cytoscape's `min-zoomed-font-size` rounds the zoom up to a power of two, so names well under the 9px floor were drawn. Now a concept's name too small at its own size is written at 14px (since Decision 78, up to 20px) below, above or beside its circle, the more important first, and left out where there's no room (`src/graph/mapNames.ts`); a relation's name shows from 12px and never over a concept's. Fitting the view still counts names at their own size, or it would chase itself. |
 | Reading menu | Background, font, spacing and text size in one header menu, for the whole site and the map. It replaces the pages' toolbar (Decisions 66, 67) and the map's OpenDyslexic button (Decision 69); choices made there are kept. Another paper only recolours the map. |
 | Theme | Follows the device until the reader picks one (it was always dark). |

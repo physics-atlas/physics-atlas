@@ -11,8 +11,6 @@ export const NAME_READABLE_PX = 14;
 export const RELATION_MIN_PX = 12;
 /** The most important concepts' names, on screen. */
 export const NAME_TOP_PX = 20;
-/** From this importance a concept's name is bold. */
-export const NAME_BOLD_IMPORTANCE = 9;
 const GAP = 3;
 const LINE = 1.15;
 

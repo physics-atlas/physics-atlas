@@ -14,7 +14,7 @@
 
 ### Implemented
 - Decision 78. Names and lines are sized when the map comes to rest; stored images while it moves; a speed check in the browser test
-- Names from 14px to 20px by importance, bold from 9, inside big circles where they fit
+- Names from 14px to 20px by importance, in regular weight, inside big circles where they fit
 - Mathematical object: three overlapping circles
 
 ### Open

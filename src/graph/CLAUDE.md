@@ -13,5 +13,5 @@
   crossings between relations of the same standing, zoom level by zoom level (Decision 54).
   Learning concepts (goals, resources, misconceptions) are left out of the search and placed
   afterwards around the concept they hang off (`src/graph/satellites.ts`, Decision 62).
-  The map is laid out for three fonts, Lexend, OpenDyslexic and Open Sans (Decisions 69, 77): names (concepts bold, relations regular) are measured from per-font glyph
+  The map is laid out for three fonts, Lexend, OpenDyslexic and Open Sans (Decisions 69, 77): names are measured (concepts in bold, though drawn in regular weight since Decision 78, which leaves room to spare) from per-font glyph
   tables (`src/graph/glyphWidths.json`, `scripts/measure-glyph-widths.mjs`), and the build ships one layout per font.

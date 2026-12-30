@@ -32,7 +32,7 @@ import {
   wrapWidths,
 } from '../graph/conceptLayout';
 import type { MapFont } from '../graph/conceptLayout';
-import { NAME_BOLD_IMPORTANCE, nameCrosses, nameInside, namePx, NAME_READABLE_PX, placeNames, RELATION_MIN_PX } from '../graph/mapNames';
+import { nameCrosses, nameInside, namePx, NAME_READABLE_PX, placeNames, RELATION_MIN_PX } from '../graph/mapNames';
 import type { MapName } from '../graph/mapNames';
 import { PAPERS, useMapFontLoaded, useReading } from '../lib/useReading';
 import type { Paper } from '../lib/useReading';
@@ -307,6 +307,7 @@ function settleStyles(eles: cytoscape.Collection | cytoscape.NodeCollection) {
 /**
  * A concept's box with its name at its own size and place, as offsets from its centre:
  * what counts when the view is fitted, also while the name is written larger zoomed out.
+ * Measured in bold, as the layout does: names are regular now, so there's room to spare.
  */
 function ownBox(n: cytoscape.NodeSingular): NodeBox {
   const radius = n.data('radius') as number;
@@ -410,8 +411,8 @@ const styleFor = (light: boolean, font: MapFont, paper: Paper) => {
   const family = mapFontFamily(font);
   const ink = light ? '#1c2333' : '#eef2fb';
   const surface = light ? PAPERS.find((p) => p.key === paper)!.page : '#070b14';
-  // Relation names: full-contrast ink, told apart from the bold concept names by
-  // their weight and background plate rather than by a dimmer grey.
+  // Relation names: full-contrast ink, told apart from concept names by
+  // running along their line on a background plate rather than by a dimmer grey.
   const relationInk = light ? '#2f3a52' : '#e3e9f6';
   const fadeDuration = reducedMotion() ? '0s' : '0.3s';
   // A line's opacity follows the more important of its two concepts
@@ -466,7 +467,6 @@ const styleFor = (light: boolean, font: MapFont, paper: Paper) => {
       // More important concepts get bigger names, like a map's city labels;
       // names too small to read on screen are dropped.
       'font-size': 'data(fontSize)',
-      'font-weight': 'bold',
       'min-zoomed-font-size': MIN_LABEL_PX,
       // Names are outlined in the page colour instead of sitting on a plate:
       // readable over lines, fills and other names, without boxing them in.
@@ -488,7 +488,6 @@ const styleFor = (light: boolean, font: MapFont, paper: Paper) => {
       'background-image-opacity': 0.95,
     },
   },
-  { selector: `node.concept-node[importance < ${NAME_BOLD_IMPORTANCE}]`, style: { 'font-weight': 'normal' } },
   // A big concept: its name inside the circle, outlined a little heavier to
   // stay readable over the fill, the glyph above it.
   {
@@ -1682,8 +1681,7 @@ export default function GraphView({
         const own = ownBox(n);
         const label = String(n.data('label'));
         const importance = n.data('importance') as number;
-        const bold = importance >= NAME_BOLD_IMPORTANCE;
-        const widths = wrapWidths(label, NAME_READABLE_PX, NAME_WRAP_PX, measure, bold);
+        const widths = wrapWidths(label, NAME_READABLE_PX, NAME_WRAP_PX, measure);
         const ownPx = (n.data('fontSize') as number) * z;
         const px = namePx(importance);
         const ownInside = n.hasClass('label-inside');
@@ -1698,7 +1696,7 @@ export default function GraphView({
           ownInside,
           inside:
             ownInside && ownPx < px
-              ? nameInside(own.radius * z, px, Math.max(NAME_READABLE_PX, ownPx), (size, max) => wrapWidths(label, size, max, measure, bold))
+              ? nameInside(own.radius * z, px, Math.max(NAME_READABLE_PX, ownPx), (size, max) => wrapWidths(label, size, max, measure))
               : undefined,
           own: { left: own.left * z, right: own.right * z, top: own.top * z, bottom: own.bottom * z },
           width: Math.max(...widths),
