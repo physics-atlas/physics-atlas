@@ -5,6 +5,6 @@
   "importance": 10,
   "generality": 9,
   "attrs": {
-    "description": "Object containing information about the energy of a state. Can be in the forma of a differential operator, a matrix, or just the equation for the energy."
+    "description": "Object containing information about the energy of a state. Can be in the form of a differential operator, a matrix, or just the equation for the energy."
   }
 }

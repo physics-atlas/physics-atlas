@@ -6,16 +6,30 @@
 
 <!-- ROADMAP-INSERT-HERE: planner inserts new entries directly below this line, newest first -->
 
-## feature-104: a fluid map, names by importance, new glyph for mathematical objects
+## feature-105: guidelines for new nodes in the guide
+
+**Status:** ✅ Implemented <!-- status-line: feature-105 -->
+**Planned:** 2026-12-30 — requested: guiding principles for a new node at the start of the atlas guide
+**Implemented:** 2026-12-30
+
+### Implemented
+- `content/guide/en.md`: connections add information and stay few; the first explanation is conceptual, later depths go further
+- Other: a plain square as its glyph, for now; Time-evolution Operator is a mathematical object (its kind was the retired `formalism`)
+
+### Review
+Not run — direct session.
+
+
+## feature-104: a fluid map, names by importance, new glyph for mathematical methods
 
 **Status:** ✅ Implemented <!-- status-line: feature-104 -->
-**Planned:** 2026-12-30 — requested: the map lags on a weaker laptop; names should show importance again and stay inside their circles where they fit; a new sketch for the mathematical object's glyph
+**Planned:** 2026-12-30 — requested: the map lags on a weaker laptop; names should show importance again and stay inside their circles where they fit; a new sketch for the mathematical method's glyph
 **Implemented:** 2026-12-30
 
 ### Implemented
 - Decision 78. Names and lines are sized when the map comes to rest; stored images while it moves; a speed check in the browser test
 - Names from 14px to 20px by importance, in regular weight, inside big circles where they fit
-- Mathematical object: three overlapping circles
+- Mathematical method: three overlapping circles; mathematical object keeps the f(x)
 
 ### Open
 - Whether the map opens with fewer concepts, importance 9 and 10 (Sophie)
@@ -55,7 +69,7 @@ Not run — direct session.
 - Drafts and personal maps saved with the old kind read as Mathematical object
 
 ### Open
-- Glyphs for Mathematical method and Other (Sophie)
+- A glyph of its own for Other: a plain square for now (feature-105); Mathematical method got its own in feature-104
 
 ### Review
 Not run — direct session.

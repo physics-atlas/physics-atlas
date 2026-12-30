@@ -32,7 +32,7 @@ content/concepts/
 // content/concepts/nodes/parallel_transport.json
 {
   "id": "parallel_transport",
-  "type": "method",
+  "type": "mathematical_method",
   "label": "Parallel Transport",
   "importance": 8,
   "generality": 8,

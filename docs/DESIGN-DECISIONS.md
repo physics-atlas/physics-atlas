@@ -842,7 +842,7 @@ Requested after checking the site against the British Dyslexia Association's sty
 | Method/technique | Moves from the legend's Research to Knowledge, so the category filter marks it there too; its colour from pink to green (Decision 29: a type's group reads from its colour). |
 | Other | `other`, for a concept that fits no kind. Under Knowledge, in a neutral grey. |
 | Old data | Drafts in a browser and personal maps may still say `formalism`: they're read as `mathematical_object` (`currentType()` in types.ts). No database migration. |
-| Open path | Glyphs for Mathematical method and Other — plain circles until Sophie draws them. Mathematical object kept the f(x) at first; since 2026-12-30 it has three overlapping circles, from a new sketch. |
+| Open path | A glyph of its own for Other — a plain square for now (2026-12-30). Mathematical object keeps the f(x); Mathematical method has three overlapping circles since 2026-12-30, from a new sketch. |
 
 ## Decision 75 — A personal map can have its own relation types (2026-12)
 

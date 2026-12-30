@@ -1,7 +1,7 @@
 {
   "id": "time_evolution_operator_obic",
   "label": "Time-evolution Operator",
-  "type": "formalism",
+  "type": "mathematical_object",
   "tags": {
     "semantic": [
       "Dynamical"
@@ -15,7 +15,7 @@
     "formulas": [
       {
         "equation": "|\\psi(t)\\rangle = \\hat{U}(t,t_0)|\\psi(t_0)\\rangle",
-        "plain": "the state phi at a certain time is the time evolution operator for that time acting on the state at the initial time."
+        "plain": "the state psi at a certain time is the time evolution operator for that time acting on the state at the initial time."
       },
       {
         "name": "the differential equation to solve to find the time evolution operator.",
@@ -35,7 +35,7 @@
           },
           {
             "symbol": "t_{0}",
-            "meaning": "intial time"
+            "meaning": "initial time"
           },
           {
             "symbol": "\\hat{H}",

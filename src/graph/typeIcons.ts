@@ -17,8 +17,11 @@ const ICON_MARKUP: Partial<Record<NodeType, string>> = {
     '<circle cx="8" cy="6" r="1.6" fill="currentColor"/>' +
     '<circle cx="16" cy="12" r="1.6" fill="currentColor"/>' +
     '<circle cx="12" cy="18" r="1.6" fill="currentColor"/>',
-  // three overlapping circles, from the sketch of 2026-12 (it was an f(x))
-  mathematical_object: '<circle cx="14.1" cy="9" r="6.2"/><circle cx="8.9" cy="11.1" r="5.3"/><circle cx="12.8" cy="15.1" r="6.1"/>',
+  mathematical_object:
+    '<path d="M9.1 5.2C7.7 4.2 6.1 5 5.9 7.2L5.1 17.6C4.9 19.6 3.7 20.2 2.5 19.6M3.3 10.2h5.2' +
+    'M11.7 6.5Q9.3 12 11.7 17.5M20.3 6.5Q22.7 12 20.3 17.5M13.5 9.5l5 5M18.5 9.5l-5 5"/>',
+  // three overlapping circles, from the sketch of 2026-12
+  mathematical_method: '<circle cx="14.1" cy="9" r="6.2"/><circle cx="8.9" cy="11.1" r="5.3"/><circle cx="12.8" cy="15.1" r="6.1"/>',
   equation: '<path d="M3.5 8h17M3.5 16h17" stroke-width="3"/>',
   // From Sophie's second sketch (2026-10), drawn in the same line style:
   // a flag (the sketch's summit read as a mountain, not a goal)
@@ -41,6 +44,8 @@ const ICON_MARKUP: Partial<Record<NodeType, string>> = {
   process: '<path d="M19.04 9.72L21.67 10.42L21.67 13.58L19.04 14.28L18.59 15.37L19.96 17.72L17.72 19.96L15.37 18.59L14.28 19.04L13.58 21.67L10.42 21.67L9.72 19.04L8.63 18.59L6.28 19.96L4.04 17.72L5.41 15.37L4.96 14.28L2.33 13.58L2.33 10.42L4.96 9.72L5.41 8.63L4.04 6.28L6.28 4.04L8.63 5.41L9.72 4.96L10.42 2.33L13.58 2.33L14.28 4.96L15.37 5.41L17.72 4.04L19.96 6.28L18.59 8.63Z"/><circle cx="12" cy="12" r="3.3"/>',
   // Newton's apple
   theory: '<path d="M12 8.3c-1.5-1.1-4.6-1.3-6.1.8-1.8 2.4-.9 6.5 1.2 9.1 1.3 1.6 2.7 2.3 3.7 1.8.8-.4 1.6-.4 2.4 0 1 .5 2.4-.2 3.7-1.8 2.1-2.6 3-6.7 1.2-9.1-1.5-2.1-4.6-1.9-6.1-.8z"/><path d="M12 8.3c0-1.9.5-3.3 1.9-4.6"/><path d="M12.9 6c1.6-1 3.4-.9 4.4.2-1.6 1.1-3.2 1.1-4.4-.2z"/>',
+  // a plain square, for now
+  other: '<rect x="5.5" y="5.5" width="13" height="13"/>',
   // A smiley: fluff is told apart by its glyph too, never by colour alone.
   fluff:
     '<circle cx="12" cy="12" r="9.5"/>' +
@@ -55,6 +60,7 @@ const ICON_MARKUP: Partial<Record<NodeType, string>> = {
  * changing or adding a glyph; a glyph not listed is already centred.
  */
 const CENTRING: Partial<Record<NodeType, [number, number]>> = {
+  mathematical_object: [0, -0.3],
   learning_goal: [-1.25, -0.15],
   resource: [0, -0.38],
   misconception: [-0.38, -0.41],

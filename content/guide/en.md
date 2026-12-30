@@ -1,5 +1,17 @@
 The Physics Atlas is a knowledge graph for the physics field. Concepts are stored as nodes which include all the relevant attributes and some explanations. Connections between the nodes are edges, which contain the source and target node and more information about how exactly they are connected. Every edge reads as a sentence: "Energy **is one property of** a physical system."
 
+## Guidelines for creating a new node
+
+### Atlas guiding principles
+
+- **Every connection should add information.** If a connection doesn't provide any extra information, get rid of it.
+- **Keep connections to a minimum.** Include one only where there is a meaningful and strong relationship.
+
+### Start simple, then go deeper
+
+- **The first explanation should be conceptual**, with as little assumption of prior knowledge as possible. This means the description on the card and the first depth of the page.
+- **Each further depth (layer) of the page can include more and more:** more detail, more mathematics and more prior knowledge.
+
 ## How to use the atlas
 
 ### In the map view
