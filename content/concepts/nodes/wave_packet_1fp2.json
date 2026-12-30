@@ -2,8 +2,8 @@
   "id": "wave_packet_1fp2",
   "label": "Wave Packet",
   "type": "mathematical_object",
-  "importance": 6,
-  "generality": 5,
+  "importance": 4,
+  "generality": 3,
   "attrs": {
     "description": "A superposition of waves which have a localised position."
   }
