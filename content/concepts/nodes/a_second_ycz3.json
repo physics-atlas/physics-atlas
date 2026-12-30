@@ -2,8 +2,8 @@
   "id": "a_second_ycz3",
   "label": "A Second",
   "type": "property",
-  "importance": 7,
-  "generality": 4,
+  "importance": 3,
+  "generality": 2,
   "tags": {
     "semantic": [
       "Observational"
