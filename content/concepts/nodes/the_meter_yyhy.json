@@ -2,8 +2,8 @@
   "id": "the_meter_yyhy",
   "label": "The Meter",
   "type": "property",
-  "importance": 7,
-  "generality": 5,
+  "importance": 3,
+  "generality": 3,
   "tags": {
     "semantic": [
       "Measurement"
